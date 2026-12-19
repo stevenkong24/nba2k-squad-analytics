@@ -152,8 +152,8 @@ someone else; an attribute outside its defined range.
 **Warnings the reviewer must acknowledge:** points differ from `2×FGM + 3PM + FTM`; a column does not add up to
 the team total; a side has other than five participants; a possible duplicate.
 
-**Build findings.** Blocking: the rules for saving a build (`out_of_range`, `unknown_attribute`, `unknown_position`). Warnings:
-`unread` for a missing number and `conflict` for screenshots that disagree.
+**Build findings** are about the draft. Blocking: no player, no nickname, and the other rules for saving a build. Warnings:
+`missing` for a number without a value, and `conflict` for screenshots that disagree until the value is filled in.
 
 Numbers are never repaired silently. An unreadable value is `null`.
 

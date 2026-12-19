@@ -44,3 +44,12 @@ SELECT * FROM ingestions WHERE squad_id = $1 AND id = $2;
 
 -- name: GetLatestExtraction :one
 SELECT * FROM extractions WHERE ingestion_id = $1 ORDER BY attempt DESC LIMIT 1;
+
+-- name: LockSquadIngestion :one
+SELECT * FROM ingestions WHERE squad_id = $1 AND id = $2 FOR UPDATE;
+
+-- name: SaveDraft :exec
+UPDATE ingestions SET draft = $2, revision = revision + 1, status = 'needs_review', updated_at = now() WHERE id = $1;
+
+-- name: EndReview :exec
+UPDATE ingestions SET status = $2, updated_at = now() WHERE id = $1;

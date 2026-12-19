@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/ingestion"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/uploads"
@@ -39,19 +41,43 @@ func registerIngestions(mux *http.ServeMux, svc *ingestion.Service) {
 		}
 		return writeJSON(w, r, http.StatusAccepted, out)
 	}))
-	mux.Handle("GET /api/v1/squads/{squad_id}/ingestions/{id}", handler(func(w http.ResponseWriter, r *http.Request) error {
-		squadID, err := pathID(r, "squad_id")
-		if err != nil {
-			return err
+	// one handles a request about a single ingestion.
+	one := func(call func(w http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error)) handler {
+		return func(w http.ResponseWriter, r *http.Request) error {
+			squadID, err := pathID(r, "squad_id")
+			if err != nil {
+				return err
+			}
+			id, err := pathID(r, "id")
+			if err != nil {
+				return err
+			}
+			out, err := call(w, r, squadID, id)
+			if err != nil {
+				return err
+			}
+			return writeJSON(w, r, http.StatusOK, out)
 		}
-		id, err := pathID(r, "id")
+	}
+	const path = "/api/v1/squads/{squad_id}/ingestions/{id}"
+	mux.Handle("GET "+path, one(func(_ http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
+		return svc.Get(r.Context(), squadID, id)
+	}))
+	mux.Handle("PUT "+path+"/draft", one(func(w http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
+		in, err := decode[ingestion.DraftUpdate](w, r)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		out, err := svc.Get(r.Context(), squadID, id)
+		return svc.SaveDraft(r.Context(), squadID, id, in)
+	}))
+	mux.Handle("POST "+path+"/confirm", one(func(w http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
+		in, err := decode[ingestion.Confirmation](w, r)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		return writeJSON(w, r, http.StatusOK, out)
+		return svc.Confirm(r.Context(), squadID, id, in)
+	}))
+	mux.Handle("POST "+path+"/discard", one(func(_ http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
+		return svc.Discard(r.Context(), squadID, id)
 	}))
 }

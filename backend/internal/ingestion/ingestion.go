@@ -32,7 +32,8 @@ type Ingestion struct {
 	Revision   int32         `json:"revision"`
 	UploadIDs  []pgtype.UUID `json:"upload_ids"` // in the order sent
 	Extraction Extraction    `json:"extraction"`
-	Findings   []Finding     `json:"findings"` // nil until something was read
+	Draft      *BuildDraft   `json:"draft"`    // nil until something was read or typed
+	Findings   []Finding     `json:"findings"` // on the draft; nil without one
 	CreatedAt  time.Time     `json:"created_at"`
 	UpdatedAt  time.Time     `json:"updated_at"`
 }
@@ -56,7 +57,7 @@ type File struct {
 	Data io.Reader
 }
 
-// Service creates and reads ingestions.
+// Service takes ingestions from upload to confirmation.
 type Service struct {
 	pool  *pgxpool.Pool
 	store *uploads.Store
@@ -121,7 +122,7 @@ func (s *Service) Create(ctx context.Context, squadID pgtype.UUID, kind, edition
 	return out, err
 }
 
-// Get returns a squad's ingestion with its latest extraction and the findings on it.
+// Get returns a squad's ingestion with its latest extraction, draft and findings.
 func (s *Service) Get(ctx context.Context, squadID, id pgtype.UUID) (Ingestion, error) {
 	return load(ctx, db.New(s.pool), squadID, id)
 }
@@ -144,17 +145,6 @@ func load(ctx context.Context, q *db.Queries, squadID, id pgtype.UUID) (Ingestio
 	out := Ingestion{ID: ing.ID, SquadID: ing.SquadID, Edition: ing.Edition, Kind: ing.Kind, Status: ing.Status, Revision: ing.Revision,
 		UploadIDs: ids, CreatedAt: ing.CreatedAt, UpdatedAt: ing.UpdatedAt,
 		Extraction: Extraction{x.ID, x.Attempt, x.Status, x.Provider, x.Model, x.Payload, x.Error, x.CreatedAt, x.FinishedAt}}
-	if x.Payload == nil || ing.Kind != string(vision.Build) {
-		return out, nil
-	}
-	p, err := vision.Decode[vision.BuildPayload](x.Payload)
-	if err != nil {
-		return Ingestion{}, fmt.Errorf("read payload: %w", err)
-	}
-	defs, err := q.ListAttributeDefinitions(ctx, []string{ing.Edition})
-	if err != nil {
-		return Ingestion{}, fmt.Errorf("list attribute definitions: %w", err)
-	}
-	out.Findings = buildFindings(p, defs)
-	return out, nil
+	out.Draft, out.Findings, err = review(ctx, q, ing, x.Payload)
+	return out, err
 }

@@ -62,20 +62,46 @@ func (q *Queries) GetBuild(ctx context.Context, id pgtype.UUID) (Build, error) {
 	return i, err
 }
 
+const getBuildByIngestion = `-- name: GetBuildByIngestion :one
+SELECT id, player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall, ingestion_id, archived_at, created_at, updated_at FROM builds WHERE ingestion_id = $1
+`
+
+func (q *Queries) GetBuildByIngestion(ctx context.Context, ingestionID pgtype.UUID) (Build, error) {
+	row := q.db.QueryRow(ctx, getBuildByIngestion, ingestionID)
+	var i Build
+	err := row.Scan(
+		&i.ID,
+		&i.PlayerID,
+		&i.Edition,
+		&i.Nickname,
+		&i.Position,
+		&i.HeightIn,
+		&i.WeightLb,
+		&i.WingspanIn,
+		&i.Overall,
+		&i.IngestionID,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertBuild = `-- name: InsertBuild :one
-INSERT INTO builds (player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall, ingestion_id, archived_at, created_at, updated_at
+INSERT INTO builds (player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall, ingestion_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall, ingestion_id, archived_at, created_at, updated_at
 `
 
 type InsertBuildParams struct {
-	PlayerID   pgtype.UUID
-	Edition    string
-	Nickname   string
-	Position   string
-	HeightIn   *int16
-	WeightLb   *int16
-	WingspanIn *int16
-	Overall    *int16
+	PlayerID    pgtype.UUID
+	Edition     string
+	Nickname    string
+	Position    string
+	HeightIn    *int16
+	WeightLb    *int16
+	WingspanIn  *int16
+	Overall     *int16
+	IngestionID pgtype.UUID
 }
 
 func (q *Queries) InsertBuild(ctx context.Context, arg InsertBuildParams) (Build, error) {
@@ -88,6 +114,7 @@ func (q *Queries) InsertBuild(ctx context.Context, arg InsertBuildParams) (Build
 		arg.WeightLb,
 		arg.WingspanIn,
 		arg.Overall,
+		arg.IngestionID,
 	)
 	var i Build
 	err := row.Scan(

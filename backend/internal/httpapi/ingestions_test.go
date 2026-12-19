@@ -59,6 +59,31 @@ func TestIngestions(t *testing.T) {
 		t.Errorf("extraction %v", x)
 	}
 
+	one := path + "/" + created["id"].(string)
+	c.count(`WITH x AS (UPDATE extractions SET status = 'failed', error = 'x', finished_at = now() RETURNING id),
+		i AS (UPDATE ingestions SET status = 'extraction_failed' RETURNING id) SELECT count(*) FROM x, i`)
+	player := c.do("POST", "/players", `{"display_name":"One","gamertag":"One"}`, 201)["id"].(string)
+	saved := c.do("PUT", one+"/draft", `{"revision":0,"draft":{"player_id":"`+player+`","nickname":"Sniper","position":"SG"}}`, 200)
+	if d := saved["draft"].(map[string]any); saved["revision"] != 1.0 || d["nickname"] != "Sniper" || d["height_in"] != nil {
+		t.Errorf("saved %v", saved)
+	}
+	c.do("PUT", one+"/draft", `{"revision":0,"draft":{}}`, 409)
+	c.do("PUT", one+"/draft", `{"revision":1,"draft":{"nick":"x"}}`, 400)
+	if p := c.do("POST", one+"/confirm", `{"revision":1}`, 422); p["type"] != "unacknowledged_warnings" {
+		t.Errorf("got %v", p)
+	}
+	var accepted []string
+	for _, f := range saved["findings"].([]any) {
+		f := f.(map[string]any)
+		accepted = append(accepted, f["field"].(string)+":"+f["code"].(string))
+	}
+	list, _ := json.Marshal(accepted)
+	b := c.do("POST", one+"/confirm", `{"revision":1,"acknowledged_warnings":`+string(list)+`}`, 200)
+	if b["nickname"] != "Sniper" || b["ingestion_id"] != created["id"] || b["player_id"] != player {
+		t.Errorf("confirmed %v", b)
+	}
+	c.do("POST", one+"/discard", "", 409)
+
 	if status, p := send("build"); status != 422 || fields(p) != "images" {
 		t.Errorf("no image: %d %v", status, p)
 	}

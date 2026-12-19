@@ -45,7 +45,7 @@ func TestBuildIngestion(t *testing.T) {
 	for _, f := range ing.Findings {
 		got = append(got, f.Field.Field)
 	}
-	if ing.Status != "needs_review" || strings.Join(got, ",") != "weight_lb,overall,attributes.strength" {
+	if ing.Status != "needs_review" || strings.Join(got, ",") != "player_id,weight_lb,overall,attributes.strength" {
 		t.Errorf("status %s, findings on %v", ing.Status, got)
 	}
 	if p, err := vision.Decode[vision.BuildPayload](ing.Extraction.Payload); err != nil || *p.HeightIn.Value != 75 || p.HeightIn.Confidence != vision.High {

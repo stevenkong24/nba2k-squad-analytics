@@ -1,9 +1,12 @@
 -- name: InsertBuild :one
-INSERT INTO builds (player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *;
+INSERT INTO builds (player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall, ingestion_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *;
 
 -- name: GetBuild :one
 SELECT * FROM builds WHERE id = $1;
+
+-- name: GetBuildByIngestion :one
+SELECT * FROM builds WHERE ingestion_id = $1;
 
 -- name: LockBuild :one
 SELECT * FROM builds WHERE id = $1 FOR UPDATE;

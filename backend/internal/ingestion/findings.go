@@ -1,9 +1,7 @@
 package ingestion
 
 import (
-	"fmt"
 	"math"
-	"slices"
 	"strings"
 
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/builds"
@@ -21,46 +19,47 @@ const (
 	Warning  Severity = "warning"
 )
 
-// Finding is a problem with one extracted value.
+// Finding is a problem with one value of a draft.
 type Finding struct {
 	fault.Field
 	Severity Severity `json:"severity"`
 }
 
-// buildFindings checks an extracted build by the rules for saving one, and points out what was not read.
-func buildFindings(p vision.BuildPayload, defs []db.AttributeDefinition) []Finding {
+// buildFindings checks a draft by the rules for saving a build, and points out what is missing or was shown differently.
+func buildFindings(d BuildDraft, conflicts []vision.Conflict, defs []db.AttributeDefinition) []Finding {
 	out := []Finding{}
-	ratings := map[string]*int32{}
-	for key, f := range p.Attributes {
-		ratings[key] = toInt32(f.Value)
+	if !d.PlayerID.Valid {
+		out = append(out, Finding{fault.Field{Field: "player_id", Code: "required", Message: "Choose a player"}, Blocking})
 	}
-	for _, f := range builds.CheckExtracted(builds.Details{
-		Position:   builds.Optional[string]{Set: true, Value: p.Position.Value},
-		HeightIn:   builds.Optional[int32]{Set: true, Value: toInt32(p.HeightIn.Value)},
-		WeightLb:   builds.Optional[int32]{Set: true, Value: toInt32(p.WeightLb.Value)},
-		WingspanIn: builds.Optional[int32]{Set: true, Value: toInt32(p.WingspanIn.Value)},
-		Overall:    builds.Optional[int32]{Set: true, Value: toInt32(p.Overall.Value)},
-		Attributes: builds.Optional[map[string]*int32]{Set: true, Value: &ratings},
-	}, defs) {
+	for _, f := range builds.Check(d.details(), defs) {
 		out = append(out, Finding{f, Blocking})
 	}
 
-	for _, c := range p.Conflicts {
-		message := fmt.Sprintf("The screenshots disagree: %s", strings.Join(c.Values, ", "))
-		out = append(out, Finding{fault.Field{Field: c.Field, Code: "conflict", Message: message}, Warning})
+	type number struct {
+		field string
+		value *int32
 	}
-	unread := func(field string, value *int) {
-		explained := slices.ContainsFunc(out, func(f Finding) bool { return f.Field.Field == field })
-		if value == nil && !explained {
-			out = append(out, Finding{fault.Field{Field: field, Code: "unread", Message: "Could not be read"}, Warning})
+	numbers := []number{{"height_in", d.HeightIn}, {"weight_lb", d.WeightLb}, {"wingspan_in", d.WingspanIn}, {"overall", d.Overall}}
+	for _, def := range defs {
+		numbers = append(numbers, number{"attributes." + def.Key, d.Attributes[def.Key]})
+	}
+	// A person settles a conflict by filling in the value that it left empty.
+	settled := map[string]bool{"gamertag": d.PlayerID.Valid, "name": d.Nickname != nil, "position": d.Position != nil}
+	for _, n := range numbers {
+		settled[n.field] = n.value != nil
+	}
+	explained := map[string]bool{}
+	for _, c := range conflicts {
+		if !settled[c.Field] {
+			explained[c.Field] = true
+			message := "The screenshots disagree: " + strings.Join(c.Values, ", ")
+			out = append(out, Finding{fault.Field{Field: c.Field, Code: "conflict", Message: message}, Warning})
 		}
 	}
-	unread("height_in", p.HeightIn.Value)
-	unread("weight_lb", p.WeightLb.Value)
-	unread("wingspan_in", p.WingspanIn.Value)
-	unread("overall", p.Overall.Value)
-	for _, d := range defs {
-		unread("attributes."+d.Key, p.Attributes[d.Key].Value)
+	for _, n := range numbers {
+		if n.value == nil && !explained[n.field] {
+			out = append(out, Finding{fault.Field{Field: n.field, Code: "missing", Message: "No value, so it will be saved as unknown"}, Warning})
+		}
 	}
 	return out
 }

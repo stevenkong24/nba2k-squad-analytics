@@ -55,6 +55,20 @@ func (q *Queries) EndExtracting(ctx context.Context, arg EndExtractingParams) er
 	return err
 }
 
+const endReview = `-- name: EndReview :exec
+UPDATE ingestions SET status = $2, updated_at = now() WHERE id = $1
+`
+
+type EndReviewParams struct {
+	ID     pgtype.UUID
+	Status string
+}
+
+func (q *Queries) EndReview(ctx context.Context, arg EndReviewParams) error {
+	_, err := q.db.Exec(ctx, endReview, arg.ID, arg.Status)
+	return err
+}
+
 const finishExtraction = `-- name: FinishExtraction :exec
 UPDATE extractions SET status = $2, provider = $3, model = $4, prompt_version = $5, raw_response = $6, payload = $7,
     error = $8, locked_until = NULL, finished_at = now() WHERE id = $1
@@ -318,6 +332,32 @@ func (q *Queries) LockLeasedExtraction(ctx context.Context, arg LockLeasedExtrac
 	return i, err
 }
 
+const lockSquadIngestion = `-- name: LockSquadIngestion :one
+SELECT id, squad_id, edition, kind, status, draft, revision, created_at, updated_at FROM ingestions WHERE squad_id = $1 AND id = $2 FOR UPDATE
+`
+
+type LockSquadIngestionParams struct {
+	SquadID pgtype.UUID
+	ID      pgtype.UUID
+}
+
+func (q *Queries) LockSquadIngestion(ctx context.Context, arg LockSquadIngestionParams) (Ingestion, error) {
+	row := q.db.QueryRow(ctx, lockSquadIngestion, arg.SquadID, arg.ID)
+	var i Ingestion
+	err := row.Scan(
+		&i.ID,
+		&i.SquadID,
+		&i.Edition,
+		&i.Kind,
+		&i.Status,
+		&i.Draft,
+		&i.Revision,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const releaseExtraction = `-- name: ReleaseExtraction :exec
 UPDATE extractions SET status = 'queued', locked_until = NULL WHERE id = $1 AND status = 'running' AND locked_until = $2
 `
@@ -329,5 +369,19 @@ type ReleaseExtractionParams struct {
 
 func (q *Queries) ReleaseExtraction(ctx context.Context, arg ReleaseExtractionParams) error {
 	_, err := q.db.Exec(ctx, releaseExtraction, arg.ID, arg.LockedUntil)
+	return err
+}
+
+const saveDraft = `-- name: SaveDraft :exec
+UPDATE ingestions SET draft = $2, revision = revision + 1, status = 'needs_review', updated_at = now() WHERE id = $1
+`
+
+type SaveDraftParams struct {
+	ID    pgtype.UUID
+	Draft []byte
+}
+
+func (q *Queries) SaveDraft(ctx context.Context, arg SaveDraftParams) error {
+	_, err := q.db.Exec(ctx, saveDraft, arg.ID, arg.Draft)
 	return err
 }

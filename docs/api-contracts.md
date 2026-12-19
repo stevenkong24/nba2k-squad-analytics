@@ -56,12 +56,12 @@ Every metric has the same shape:
 | ✓ `GET POST /players/{id}/builds`, `GET PATCH /builds/{id}` | Builds; `POST` needs `edition`, `nickname` and `position`; `PATCH` takes `archived`, changes only the fields sent, and `null` makes a number unknown; `include_archived=true` as for players |
 | ✓ `GET /editions/{code}/attributes` | Attribute definitions in the game's order: `key`, `label`, `category`, `min`, `max` |
 | ✓ `POST S/ingestions` | Multipart: `kind` (only `build` so far), `edition`, and one to four files named `images`. Returns 202 and the ingestion |
-| ✓ `GET S/ingestions/{id}` | One ingestion; draft and suggestions follow |
+| ✓ `GET S/ingestions/{id}` | One ingestion |
 | `GET S/ingestions` | List by status |
-| `PUT S/ingestions/{id}/draft` | Save corrections; needs `revision` |
+| ✓ `PUT S/ingestions/{id}/draft` | Replace the draft; needs `revision` and `draft`. Returns the ingestion |
 | `POST S/ingestions/{id}/extractions` | Retry extraction |
-| `POST S/ingestions/{id}/confirm` | Persist; sends `revision` and `acknowledged_warnings` |
-| `POST S/ingestions/{id}/discard` | Abandon |
+| ✓ `POST S/ingestions/{id}/confirm` | Persist; sends `revision` and `acknowledged_warnings`. Returns the build; confirming again returns the same one |
+| ✓ `POST S/ingestions/{id}/discard` | Abandon. Returns the ingestion |
 | ✓ `GET S/uploads/{id}/image` | Original image |
 | `GET S/games`, `GET S/games/{id}` | Filters: result, player, build, position, lineup |
 | `PUT S/games/{id}` | Correct; needs `revision` and `reason` |
@@ -89,7 +89,7 @@ Analytics endpoints accept `from`, `to`, `edition` and `min_games` where relevan
   "id": "…", "player_id": "…", "edition": "nba2k27", "nickname": "Sniper", "position": "SG",
   "height_in": 79, "weight_lb": 180, "wingspan_in": null, "overall": 99,
   "attributes": { "close_shot": 75, "strength": null },
-  "archived_at": null, "created_at": "…", "updated_at": "…"
+  "ingestion_id": null, "archived_at": null, "created_at": "…", "updated_at": "…"
 }
 ```
 
@@ -107,10 +107,16 @@ that is missing or `null` becomes unknown. Errors name the field, such as `attri
     "payload": { "overall": { "value": null, "confidence": "low" } },
     "error": null, "created_at": "…", "finished_at": "…"
   },
-  "findings": [{ "field": "overall", "code": "unread", "message": "…", "severity": "warning" }],
+  "draft": {
+    "player_id": null, "nickname": "Sniper", "position": "SG", "height_in": 79, "weight_lb": 180, "wingspan_in": 84,
+    "overall": null, "attributes": { "steal": 83 }
+  },
+  "findings": [{ "field": "overall", "code": "missing", "message": "…", "severity": "warning" }],
   "created_at": "…", "updated_at": "…"
 }
 ```
 
-`extraction` is the latest attempt. `findings` is `null` until something was read, and `[]` when nothing is wrong. `severity` is
-`blocking` or `warning`. The payload is in [screenshot-ingestion.md](screenshot-ingestion.md#build-payload).
+`extraction` is the latest attempt. `draft` starts as a copy of what was read, without a player, and may be saved incomplete.
+`findings` are about the draft. Both are `null` until something was read or typed; `findings` is `[]` when nothing is wrong.
+`severity` is `blocking` or `warning`. Confirming with blocking findings returns `validation_failed`. Every warning must be in
+`acknowledged_warnings` as `field:code`, such as `overall:missing`, or the answer is `unacknowledged_warnings`. The payload is in [screenshot-ingestion.md](screenshot-ingestion.md#build-payload).

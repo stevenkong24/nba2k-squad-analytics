@@ -27,19 +27,20 @@ var positions = []string{"PG", "SG", "SF", "PF", "C"}
 
 // Build is a character that one player owns. Nil numbers are unknown.
 type Build struct {
-	ID         pgtype.UUID       `json:"id"`
-	PlayerID   pgtype.UUID       `json:"player_id"`
-	Edition    string            `json:"edition"`
-	Nickname   string            `json:"nickname"`
-	Position   string            `json:"position"`
-	HeightIn   *int16            `json:"height_in"`
-	WeightLb   *int16            `json:"weight_lb"`
-	WingspanIn *int16            `json:"wingspan_in"`
-	Overall    *int16            `json:"overall"`
-	Attributes map[string]*int16 `json:"attributes"` // every attribute of the edition
-	ArchivedAt *time.Time        `json:"archived_at"`
-	CreatedAt  time.Time         `json:"created_at"`
-	UpdatedAt  time.Time         `json:"updated_at"`
+	ID          pgtype.UUID       `json:"id"`
+	PlayerID    pgtype.UUID       `json:"player_id"`
+	Edition     string            `json:"edition"`
+	Nickname    string            `json:"nickname"`
+	Position    string            `json:"position"`
+	HeightIn    *int16            `json:"height_in"`
+	WeightLb    *int16            `json:"weight_lb"`
+	WingspanIn  *int16            `json:"wingspan_in"`
+	Overall     *int16            `json:"overall"`
+	Attributes  map[string]*int16 `json:"attributes"`   // every attribute of the edition
+	IngestionID pgtype.UUID       `json:"ingestion_id"` // null when entered by hand
+	ArchivedAt  *time.Time        `json:"archived_at"`
+	CreatedAt   time.Time         `json:"created_at"`
+	UpdatedAt   time.Time         `json:"updated_at"`
 }
 
 // Attribute describes one rating of an edition.
@@ -110,7 +111,17 @@ func (s *Service) Attributes(ctx context.Context, edition string) ([]Attribute, 
 
 // Create adds a build to a player.
 func (s *Service) Create(ctx context.Context, playerID pgtype.UUID, in NewBuild) (Build, error) {
-	return s.change(ctx, "created", func(q *db.Queries) (before *Build, id pgtype.UUID, err error) {
+	var out Build
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		out, err = CreateFrom(ctx, db.New(tx), playerID, in, pgtype.UUID{})
+		return err
+	})
+	return out, err
+}
+
+// CreateFrom adds a build through q, which must belong to a transaction, and links it to its ingestion, if any.
+func CreateFrom(ctx context.Context, q *db.Queries, playerID pgtype.UUID, in NewBuild, ingestionID pgtype.UUID) (Build, error) {
+	return change(ctx, q, "created", func() (before *Build, id pgtype.UUID, err error) {
 		if err := playerExists(ctx, q, playerID); err != nil {
 			return nil, id, err
 		}
@@ -126,7 +137,7 @@ func (s *Service) Create(ctx context.Context, playerID pgtype.UUID, in NewBuild)
 			return nil, id, fault.Invalid(bad...)
 		}
 		row, err := q.InsertBuild(ctx, db.InsertBuildParams{PlayerID: playerID, Edition: b.Edition, Nickname: b.Nickname,
-			Position: b.Position, HeightIn: b.HeightIn, WeightLb: b.WeightLb, WingspanIn: b.WingspanIn, Overall: b.Overall})
+			Position: b.Position, HeightIn: b.HeightIn, WeightLb: b.WeightLb, WingspanIn: b.WingspanIn, Overall: b.Overall, IngestionID: ingestionID})
 		if err != nil {
 			return nil, id, saveError(err)
 		}
@@ -161,7 +172,16 @@ func (s *Service) List(ctx context.Context, playerID pgtype.UUID, includeArchive
 
 // Update edits a build, or archives or restores it. Its player and edition never change.
 func (s *Service) Update(ctx context.Context, id pgtype.UUID, in Changes) (Build, error) {
-	return s.change(ctx, "updated", func(q *db.Queries) (*Build, pgtype.UUID, error) {
+	var out Build
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		out, err = update(ctx, db.New(tx), id, in)
+		return err
+	})
+	return out, err
+}
+
+func update(ctx context.Context, q *db.Queries, id pgtype.UUID, in Changes) (Build, error) {
+	return change(ctx, q, "updated", func() (*Build, pgtype.UUID, error) {
 		row, err := q.LockBuild(ctx, id)
 		before, err := one(ctx, q, row, err)
 		if err != nil {
@@ -261,32 +281,31 @@ func (b *Build) apply(d Details, defs []db.AttributeDefinition) (bad []fault.Fie
 	return bad
 }
 
-// CheckExtracted reports what would stop a build read from a screenshot from being saved. A screenshot has no nickname.
-func CheckExtracted(d Details, defs []db.AttributeDefinition) []fault.Field {
-	b := Build{Nickname: "chosen later"}
-	return b.apply(d, defs)
+// Check reports what would stop a build with these details from being saved.
+func Check(d Details, defs []db.AttributeDefinition) []fault.Field { return new(Build).apply(d, defs) }
+
+// FromIngestion returns the build that an ingestion created.
+func FromIngestion(ctx context.Context, q *db.Queries, ingestionID pgtype.UUID) (Build, error) {
+	row, err := q.GetBuildByIngestion(ctx, ingestionID)
+	return one(ctx, q, row, err)
 }
 
-// change runs fn and its audit entry in one transaction and returns the resulting build.
-func (s *Service) change(ctx context.Context, action string, fn func(*db.Queries) (before *Build, id pgtype.UUID, err error)) (Build, error) {
-	var after Build
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		q := db.New(tx)
-		before, id, err := fn(q)
-		if err != nil {
-			return err
-		}
-		row, err := q.GetBuild(ctx, id)
-		if after, err = one(ctx, q, row, err); err != nil {
-			return err
-		}
-		entry := audit.Entry{EntityType: "build", EntityID: id, Action: action, After: after}
-		if before != nil {
-			entry.Before = before
-		}
-		return audit.Record(ctx, q, entry)
-	})
-	return after, err
+// change runs fn, which works through q, then records the audit entry and returns the resulting build.
+func change(ctx context.Context, q *db.Queries, action string, fn func() (before *Build, id pgtype.UUID, err error)) (Build, error) {
+	before, id, err := fn()
+	if err != nil {
+		return Build{}, err
+	}
+	row, err := q.GetBuild(ctx, id)
+	after, err := one(ctx, q, row, err)
+	if err != nil {
+		return Build{}, err
+	}
+	entry := audit.Entry{EntityType: "build", EntityID: id, Action: action, After: after}
+	if before != nil {
+		entry.Before = before
+	}
+	return after, audit.Record(ctx, q, entry)
 }
 
 func playerExists(ctx context.Context, q *db.Queries, id pgtype.UUID) error {
@@ -339,7 +358,7 @@ func withAttributes(ctx context.Context, q *db.Queries, rows ...db.Build) ([]Bui
 	out := make([]Build, len(rows))
 	for i, r := range rows {
 		out[i] = Build{r.ID, r.PlayerID, r.Edition, r.Nickname, r.Position, r.HeightIn, r.WeightLb, r.WingspanIn, r.Overall,
-			byBuild[r.ID], r.ArchivedAt, r.CreatedAt, r.UpdatedAt}
+			byBuild[r.ID], r.IngestionID, r.ArchivedAt, r.CreatedAt, r.UpdatedAt}
 	}
 	return out, nil
 }
