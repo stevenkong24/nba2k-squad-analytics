@@ -97,10 +97,11 @@ func TestVerify(t *testing.T) {
 		t.Fatalf("a sound database: %v\n%s", err, out)
 	}
 
+	// In any order. Repairing a lineup gives it a new ID, so look it up each time.
 	for name, damage := range map[string]func(){
-		"game": func() { exec("DELETE FROM lineup_games WHERE lineup_id = $1", lineup) },
+		"game": func() { exec("DELETE FROM lineup_games WHERE lineup_id = (SELECT id FROM lineups WHERE size = 3)") },
 		"lineup": func() {
-			exec("UPDATE lineup_members SET position_played = 'PF' WHERE lineup_id = $1 AND player_id = $2", lineup, player)
+			exec("UPDATE lineup_members SET position_played = 'PF' WHERE lineup_id = (SELECT id FROM lineups WHERE size = 3) AND player_id = $1", player)
 		},
 		"snapshot": func() {
 			exec(`UPDATE analytics_snapshots SET payload = jsonb_set(payload, '{record,wins}', '9') WHERE subject_type = 'overview'`)
