@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useOutletContext } from "react-router";
 
 import {
@@ -120,12 +120,46 @@ function NextStep({ names }: { names: Names }) {
           ];
   const squad = useOutletContext<Squad>();
   return (
-    <section className="border-t border-line py-6">
+    <EmptyCourt names={names}>
       <h2 className="text-title">{title}</h2>
       <p className="mt-1 mb-4 text-quiet">{text}</p>
       <LinkButton look="main" to={`/squads/${squad.id}/${to}`}>
         {action}
       </LinkButton>
+    </EmptyCourt>
+  );
+}
+
+/** The court before any lineup has played. Nobody stands on it, because a position is only known from a game. */
+function EmptyCourt({
+  names,
+  children,
+}: {
+  names: Names;
+  children: ReactNode;
+}) {
+  const players = Object.entries(names.players);
+  return (
+    <section className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,8fr)_minmax(20rem,5fr)]">
+      <div className="lg:order-last">
+        {children}
+        {players.length > 0 && (
+          <div className="mt-6">
+            <h3 className="font-semibold">Your players</h3>
+            <ul>
+              {players.map(([id, name]) => (
+                <li key={id} className="border-t border-line py-1.5">
+                  {name}
+                </li>
+              ))}
+            </ul>
+            <p className="text-note text-quiet">
+              They take their places after the first game with all four.
+            </p>
+          </div>
+        )}
+      </div>
+      <Court members={[]} />
     </section>
   );
 }
@@ -298,12 +332,11 @@ function Lineups() {
     <Section title="Pick a lineup" note={adjustedNote} query={query}>
       {({ data, names }) => {
         const first = data.items[0];
-        if (!first || first.rank === null)
+        if (!first)
           return (
-            <>
-              <TooEarly what="lineup" most={first?.record.games ?? 0} />
-              <SquadLink to="lineups">All lineups</SquadLink>
-            </>
+            <EmptyCourt names={names}>
+              <TooEarly what="lineup" most={0} />
+            </EmptyCourt>
           );
         const current = data.items.find((l) => l.id === chosen) ?? first;
         return (

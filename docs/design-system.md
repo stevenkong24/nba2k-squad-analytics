@@ -10,7 +10,8 @@ page cannot use anything else by accident.
 
 The **court** is the main visual. Picking a lineup moves its players to their positions on a half-court, so the choice and
 its result are seen together. The fifth slot shows the AI player with a dashed outline, because it is left out of squad
-totals. Everything else stays dark and plain. Use the court only where a lineup is the subject.
+totals. Everything else stays dark and plain. Use the court only where a lineup is the subject. The
+overview always shows it: empty until four players have a game together, then with a lineup even when it is too early to rank.
 
 The **range bar** stops small samples from looking like facts. It draws a win rate as its likely range on a shared 0–100
 scale:

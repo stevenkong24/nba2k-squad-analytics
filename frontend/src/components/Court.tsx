@@ -81,42 +81,44 @@ export function Court({
   return (
     <div className="relative overflow-hidden rounded-control">
       <Floor />
-      <ul aria-label="Lineup on the court">
-        {placed
-          // A stable order lets each player slide to the new spot.
-          .toSorted((a, b) => a.key.localeCompare(b.key))
-          .map((m) => (
-            <li
-              key={m.key}
-              className={`${box} bg-ground`}
-              style={{ left: `${m.at[0]}%`, top: `${m.at[1]}%` }}
-            >
-              <span className="flex items-baseline justify-between gap-2 text-section leading-none font-bold [font-stretch:78%] sm:text-title">
-                <span className="truncate">{m.name}</span>{" "}
-                <span className="text-accent">{m.position}</span>
-              </span>
-              <span className="mt-1 block truncate text-note leading-tight [font-stretch:75%]">
-                {m.detail}
-              </span>
-              {m.note && (
-                <span className="hidden text-note text-quiet sm:block">
-                  {m.note}
+      {members.length > 0 && (
+        <ul aria-label="Lineup on the court">
+          {placed
+            // A stable order lets each player slide to the new spot.
+            .toSorted((a, b) => a.key.localeCompare(b.key))
+            .map((m) => (
+              <li
+                key={m.key}
+                className={`${box} bg-ground`}
+                style={{ left: `${m.at[0]}%`, top: `${m.at[1]}%` }}
+              >
+                <span className="flex items-baseline justify-between gap-2 text-section leading-none font-bold [font-stretch:78%] sm:text-title">
+                  <span className="truncate">{m.name}</span>{" "}
+                  <span className="text-accent">{m.position}</span>
                 </span>
-              )}
+                <span className="mt-1 block truncate text-note leading-tight [font-stretch:75%]">
+                  {m.detail}
+                </span>
+                {m.note && (
+                  <span className="hidden text-note text-quiet sm:block">
+                    {m.note}
+                  </span>
+                )}
+              </li>
+            ))}
+          {open && spots[open] && (
+            <li
+              className={`${box} border-2 border-dashed border-ground bg-floor text-note leading-tight font-medium text-on-accent`}
+              style={{ left: `${spots[open][0]}%`, top: `${spots[open][1]}%` }}
+            >
+              <span className="flex justify-between gap-2 font-bold">
+                AI Player <span>{open}</span>
+              </span>
+              <span className="hidden sm:block">Left out of squad totals</span>
             </li>
-          ))}
-        {open && spots[open] && (
-          <li
-            className={`${box} border-2 border-dashed border-ground bg-floor text-note leading-tight font-medium text-on-accent`}
-            style={{ left: `${spots[open][0]}%`, top: `${spots[open][1]}%` }}
-          >
-            <span className="flex justify-between gap-2 font-bold">
-              AI Player <span>{open}</span>
-            </span>
-            <span className="hidden sm:block">Left out of squad totals</span>
-          </li>
-        )}
-      </ul>
+          )}
+        </ul>
+      )}
     </div>
   );
 }

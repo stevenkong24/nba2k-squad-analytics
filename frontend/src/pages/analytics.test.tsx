@@ -125,6 +125,20 @@ test("a new squad sees its next step instead of charts", async () => {
   open("", { [`${base}overview`]: report(overview(0)) });
   expect(await screen.findByText("Add your first game")).toBeTruthy();
   expect(text()).not.toContain("Trend");
+  // The court is there, but nobody is placed on it before a game.
+  expect(text()).toContain("Your players");
+  expect(screen.queryByRole("list", { name: /on the court/ })).toBeNull();
+});
+
+test("a lineup stands on the court from its first game, without a rank", async () => {
+  open("", {
+    [`${base}overview`]: report(overview(1)),
+    [`${base}lineups`]: report({ items: [lineup("l1", null, 1)], total: 1 }),
+    [`${base}trends`]: trend([3]),
+  });
+  const court = await screen.findByRole("list", { name: /on the court/ });
+  expect(court.textContent).toContain("Sniper");
+  expect(screen.getAllByText(/Only 1 game, so not ranked/)).toHaveLength(2);
 });
 
 test("the overview names no leader before five games, and a failed part leaves the rest", async () => {
