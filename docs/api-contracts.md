@@ -1,7 +1,6 @@
 # API contracts
 
-JSON over REST under `/api/v1`. `GET /health` and the endpoints marked ✓ exist; the rest is the contract that
-issues implement.
+JSON over REST under `/api/v1`. `GET /health` answers `ok`, or 503 when the database is unreachable.
 
 ## Conventions
 
@@ -49,37 +48,37 @@ Every metric has the same shape:
 
 | Method and path | Purpose |
 |---|---|
-| ✓ `GET POST /squads`, `GET PATCH S` | Squads |
-| ✓ `GET POST S/members`, `DELETE S/members/{player_id}` | Active members; delete ends the membership and keeps history; adding an active member returns `invalid_state` |
-| ✓ `GET POST /players`, `GET PATCH /players/{id}` | Players; `POST` needs a first gamertag; `PATCH` takes `archived`, and `"bio": ""` clears it; `include_archived=true` lists archived players too |
-| ✓ `POST /players/{id}/gamertags` | Set the current gamertag, keeping the previous one. Returns the player |
-| ✓ `GET POST /players/{id}/builds`, `GET PATCH /builds/{id}` | Builds; `POST` needs `edition`, `nickname` and `position`; `PATCH` takes `archived`, changes only the fields sent, and `null` makes a number unknown; `include_archived=true` as for players |
-| ✓ `GET /editions/{code}/attributes` | Attribute definitions in the game's order: `key`, `label`, `category`, `min`, `max` |
-| ✓ `POST S/ingestions` | Multipart: `kind` (`build` or `game`), `edition`, and one to four files named `images`. Returns 202 and the ingestion. When an image already belongs to one that was not discarded, returns 200 and that one with `"repeated": true`, and stores nothing. An unusable image is named in `errors` as `images[0]` |
-| ✓ `GET S/ingestions/{id}` | One ingestion |
-| ✓ `GET S/ingestions` | Newest first; filters `status` and `kind`. The status `open` means neither confirmed nor discarded. Items have `id`, `kind`, `status`, `upload_ids`, `build_id`, `game_id`, `created_at` |
-| ✓ `PUT S/ingestions/{id}/draft` | Replace the draft; needs `revision` and `draft`. Returns the ingestion |
-| ✓ `POST S/ingestions/{id}/extractions` | Read the screenshots again. Keeps a saved draft unless `replace_draft` is true. `invalid_state` while one is running |
-| ✓ `POST S/ingestions/{id}/confirm` | Persist; sends `revision` and `acknowledged_warnings`. Returns the build or game; confirming again returns the same one |
-| ✓ `POST S/ingestions/{id}/discard` | Abandon. Returns the ingestion |
-| ✓ `GET S/uploads/{id}/image` | Original image |
-| ✓ `GET S/games`, `GET S/games/{id}` | Newest first. Filters: `edition`, `result`, `player_id`, `build_id`, `position`, `include_voided`. Player, build and position must fit the same row on our side |
-| ✓ `PUT S/games/{id}` | Correct: `revision`, `reason`, `acknowledged_warnings` and the whole `game`. The rules are those of confirming. Not for a voided game |
-| ✓ `POST S/games/{id}/void`, `POST S/games/{id}/restore` | Exclude from analytics, or include again; needs `reason` |
-| ✓ `GET S/games/{id}/history` | `action`, `reason`, `changes` and `created_at` of every audit entry, oldest first |
-| ✓ `GET PUT S/games/{id}/assignments` | Matchups of your players. `PUT` replaces every record: `game_revision` and `entries` with `participant_id`, `status` (`confirmed` or `unavailable`) and `opponent_ids`. A defender without an entry goes back to what can be assumed |
-| ✓ `GET S/analytics/overview` | Record, team metrics, form, streak, and games whose totals disagree |
-| ✓ `GET S/analytics/trends` | `subject` (`squad`, `player`, `build`, `lineup`, `defender`), `id`, `metric`, `bucket` (`game` or `week`, which needs `tz`) |
-| ✓ `GET S/analytics/players`, `…/players/{id}` | Ranked list; detail with `positions`, `builds` and `matchups` |
-| ✓ `GET S/analytics/builds`, `…/builds/{id}` | Ranked list; detail with `positions`, `matchups` and `compatibility` |
-| ✓ `GET S/analytics/players/{id}/teammates`, `…/builds/{id}/teammates` | With and without each teammate, or each teammate's build with `by=build` |
-| ✓ `GET S/analytics/lineups`, `…/lineups/{id}` | `size` 2–4 (default 4), `group=players`, `player_id`, `build_id`, `position`. The last three must fit one member |
-| ✓ `GET S/analytics/combinations` | `by` (`build` or `position`) and `size` |
-| ✓ `GET S/analytics/compare` | `type` (`player`, `build` or `lineup`) and two to four `ids`, separated by commas |
-| ✓ `GET S/analytics/matchups` | `by` (`defender`, `build`, `position`), `classification=confirmed`, `player_id`, `build_id`, `position`, `opponent_position` |
-| ✓ `GET /optimiser/setup` | Component names and preset weights |
-| ✓ `POST S/optimiser/evaluate` | Score one configuration |
-| ✓ `POST S/optimiser/recommend` | Rank candidates from allowed players, builds, positions and weights |
+| `GET POST /squads`, `GET PATCH S` | Squads |
+| `GET POST S/members`, `DELETE S/members/{player_id}` | Active members; delete ends the membership and keeps history; adding an active member returns `invalid_state` |
+| `GET POST /players`, `GET PATCH /players/{id}` | Players; `POST` needs a first gamertag; `PATCH` takes `archived`, and `"bio": ""` clears it; `include_archived=true` lists archived players too |
+| `POST /players/{id}/gamertags` | Set the current gamertag, keeping the previous one. Returns the player |
+| `GET POST /players/{id}/builds`, `GET PATCH /builds/{id}` | Builds; `POST` needs `edition`, `nickname` and `position`; `PATCH` takes `archived`, changes only the fields sent, and `null` makes a number unknown; `include_archived=true` as for players |
+| `GET /editions/{code}/attributes` | Attribute definitions in the game's order: `key`, `label`, `category`, `min`, `max` |
+| `POST S/ingestions` | Multipart: `kind` (`build` or `game`), `edition`, and one to four files named `images`. Returns 202 and the ingestion. When an image already belongs to one that was not discarded, returns 200 and that one with `"repeated": true`, and stores nothing. An unusable image is named in `errors` as `images[0]` |
+| `GET S/ingestions/{id}` | One ingestion |
+| `GET S/ingestions` | Newest first; filters `status` and `kind`. The status `open` means neither confirmed nor discarded. Items have `id`, `kind`, `status`, `upload_ids`, `build_id`, `game_id`, `created_at` |
+| `PUT S/ingestions/{id}/draft` | Replace the draft; needs `revision` and `draft`. Returns the ingestion |
+| `POST S/ingestions/{id}/extractions` | Read the screenshots again. Keeps a saved draft unless `replace_draft` is true. `invalid_state` while one is running |
+| `POST S/ingestions/{id}/confirm` | Persist; sends `revision` and `acknowledged_warnings`. Returns the build or game; confirming again returns the same one |
+| `POST S/ingestions/{id}/discard` | Abandon. Returns the ingestion |
+| `GET S/uploads/{id}/image` | Original image |
+| `GET S/games`, `GET S/games/{id}` | Newest first. Filters: `edition`, `result`, `player_id`, `build_id`, `position`, `include_voided`. Player, build and position must fit the same row on our side |
+| `PUT S/games/{id}` | Correct: `revision`, `reason`, `acknowledged_warnings` and the whole `game`. The rules are those of confirming. Not for a voided game |
+| `POST S/games/{id}/void`, `POST S/games/{id}/restore` | Exclude from analytics, or include again; needs `reason` |
+| `GET S/games/{id}/history` | `action`, `reason`, `changes` and `created_at` of every audit entry, oldest first |
+| `GET PUT S/games/{id}/assignments` | Matchups of your players. `PUT` replaces every record: `game_revision` and `entries` with `participant_id`, `status` (`confirmed` or `unavailable`) and `opponent_ids`. A defender without an entry goes back to what can be assumed |
+| `GET S/analytics/overview` | Record, team metrics, form, streak, and games whose totals disagree |
+| `GET S/analytics/trends` | `subject` (`squad`, `player`, `build`, `lineup`, `defender`), `id`, `metric`, `bucket` (`game` or `week`, which needs `tz`) |
+| `GET S/analytics/players`, `…/players/{id}` | Ranked list; detail with `positions`, `builds` and `matchups` |
+| `GET S/analytics/builds`, `…/builds/{id}` | Ranked list; detail with `positions`, `matchups` and `compatibility` |
+| `GET S/analytics/players/{id}/teammates`, `…/builds/{id}/teammates` | With and without each teammate, or each teammate's build with `by=build` |
+| `GET S/analytics/lineups`, `…/lineups/{id}` | `size` 2–4 (default 4), `group=players`, `player_id`, `build_id`, `position`. The last three must fit one member |
+| `GET S/analytics/combinations` | `by` (`build` or `position`) and `size` |
+| `GET S/analytics/compare` | `type` (`player`, `build` or `lineup`) and two to four `ids`, separated by commas |
+| `GET S/analytics/matchups` | `by` (`defender`, `build`, `position`), `classification=confirmed`, `player_id`, `build_id`, `position`, `opponent_position` |
+| `GET /optimiser/setup` | Component names and preset weights |
+| `POST S/optimiser/evaluate` | Score one configuration |
+| `POST S/optimiser/recommend` | Rank candidates from allowed players, builds, positions and weights |
 
 Analytics endpoints accept `edition`. Ranked lists also accept `metric`, `min_games`, `limit` and `offset`.
 

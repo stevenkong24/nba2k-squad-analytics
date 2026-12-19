@@ -1,7 +1,6 @@
 # Database schema
 
-PostgreSQL 18. This is the target design. Each slice below is delivered and tested by its own issue, and slices marked *migrated* exist. Once a migration lands it is
-authoritative; update this file in the same change.
+PostgreSQL 18. The migrations are authoritative; update this file in the same change.
 
 ## Conventions
 
@@ -11,7 +10,7 @@ authoritative; update this file in the same change.
 - Unknown is `NULL`. No statistic column has a default.
 - Squad-owned rows carry `squad_id`, so queries and constraints can stay inside one squad.
 
-## Slice 1: identity (migrated)
+## Slice 1: identity
 
 | Table | Columns | Constraints |
 |---|---|---|
@@ -22,13 +21,13 @@ authoritative; update this file in the same change.
 | `player_gamertags` | `id`, `player_id`, `gamertag`, `gamertag_key`, `is_current`, `created_at` | `gamertag_key` generated as `lower(gamertag)`; unique `gamertag_key`; one current per player; the label `AI Player` is refused |
 | `squad_memberships` | `id`, `squad_id`, `player_id`, `joined_at`, `left_at?` | One active membership per squad and player |
 
-## Slice 2: audit (migrated)
+## Slice 2: audit
 
 | Table | Columns | Constraints |
 |---|---|---|
 | `audit_log` | `id`, `squad_id?`, `actor_user_id?`, `entity_type`, `entity_id`, `action`, `before jsonb?`, `after jsonb?`, `reason?`, `created_at` | Trigger rejects update, delete and truncate; index on `(entity_type, entity_id, created_at)` |
 
-## Slice 3: builds (migrated)
+## Slice 3: builds
 
 | Table | Columns | Constraints |
 |---|---|---|
@@ -38,7 +37,7 @@ authoritative; update this file in the same change.
 
 `builds.ingestion_id` leads to the original screenshots, so slice 4 adds that foreign key.
 
-## Slice 4: ingestion (migrated)
+## Slice 4: ingestion
 
 | Table | Columns | Constraints |
 |---|---|---|
@@ -49,7 +48,7 @@ authoritative; update this file in the same change.
 
 `extractions` is also the work queue, so there is no separate jobs table.
 
-## Slice 5: games (migrated)
+## Slice 5: games
 
 | Table | Columns | Constraints |
 |---|---|---|
@@ -58,7 +57,7 @@ authoritative; update this file in the same change.
 | `player_game_stats` | `participant_id` PK, `pts`, `fgm`, `fga`, `tpm`, `tpa`, `ftm`, `fta`, `reb`, `ast`, `stl`, `blk`, `tov`, `pf` (all nullable), `extra jsonb` | Non-negative; made ≤ attempted; `tpm` ≤ `fgm`; `tpa` ≤ `fga` |
 | `game_team_stats` | `game_id`, `side`, the team totals | Only when a totals row was visible |
 
-## Slice 6: defensive assignments (migrated)
+## Slice 6: defensive assignments
 
 | Table | Columns | Constraints |
 |---|---|---|
@@ -66,7 +65,7 @@ authoritative; update this file in the same change.
 
 There is deliberately no `assumed` status in storage.
 
-## Slice 7: derived data (rebuildable) (migrated)
+## Slice 7: derived data (rebuildable)
 
 | Table | Columns | Constraints |
 |---|---|---|

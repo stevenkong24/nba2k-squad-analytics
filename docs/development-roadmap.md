@@ -11,7 +11,7 @@ GitHub issues are the source of truth for status and scope. This file records th
 4. **Analytics:** #44–#53.
 5. **Lineups and defence:** #54–#65.
 6. **Dashboard pages and optimiser:** #69–#88.
-7. **Quality:** #89–#96. Tests are part of every issue; this phase adds cross-cutting checks.
+7. **Quality:** #89–#96, and the settings page in #99. Tests are part of every issue; this phase adds cross-cutting checks.
 
 The critical path is identity, builds, ingestion schema, worker, game extraction, matching, draft, confirmation,
 corrections, snapshots and then every statistic:
@@ -23,7 +23,7 @@ corrections, snapshots and then every statistic:
 |---|---|
 | 1–3 Scope, repository, stack, local tooling | #1, #2, #3, #4 |
 | 4 Architecture and boundaries | #1, #6, #21, #67 |
-| 5 Users, squads, memberships, players, gamertags | #7, #15, #16, #17 |
+| 5 Users, squads, memberships, players, gamertags | #7, #15, #16, #17, #99 |
 | 5 Builds and flexible attributes | #9, #18, #19 |
 | 5 Games, participants, statistics | #11, #36 |
 | 5 Lineups and analytics aggregates | #13, #46, #54 |

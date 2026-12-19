@@ -1,0 +1,81 @@
+# User guide
+
+For the squad, not for programmers. Install and start the app with "Run it" in the [README](../README.md) first, then open the
+address that `make web` prints.
+
+## 1. Add your squad
+
+1. The first page asks for a squad name. You can change it later in **Settings**, and add more squads there.
+2. On **Players**, press **Add player** four times. The gamertag must be exactly as in the game's box score: it is the only thing
+   the app uses to recognise a person. Upper and lower case don't matter.
+3. If somebody changes their gamertag, press **Edit** and enter the new one. Old screenshots still match.
+
+## 2. Add your builds
+
+On **Builds**, press **Add from screenshot** and choose a screenshot of the build's *Attribute Upgrades* screen. Check each value,
+choose the player, name the build and press **Add build**. You can also enter a build by hand.
+
+Everyone needs at least one build before you add a game, because every game row names the build that was used.
+
+## 3. Record a game
+
+1. After the game, take a screenshot of the *Game Stats* screen that shows both teams. On Xbox, use 1920 × 1080.
+2. On **Import**, choose, drop or paste it and press **Upload**. Several screenshots of the *same* game go in together.
+3. Compare the values with the picture. The ones to look at first are marked:
+   - A dashed box was not readable. Type the number, or leave it empty. **Never type 0 for something you can't see**: empty
+     means "not recorded", and 0 means it was zero.
+   - **unsure** under a value means the reader had doubts.
+4. Check who is in each row. An exact gamertag is chosen for you. For any other row of your team, choose the person yourself.
+   The fifth teammate is usually `AI Player`; leave that ticked.
+5. Choose the **build** each of you used and the position played. The app may suggest a build, but it can't see which one you used.
+6. Under the form is a list of problems. The first kind must be fixed. The second kind only needs a look: when the screenshot
+   really says so, tick **I checked these**.
+7. Press **Add game**. Until then nothing counts, and you can leave and continue later from **Import**.
+
+If the screenshot can't be read, press **Enter the values by hand**. Uploading the same picture twice leads to the game you
+already have.
+
+### Who guarded whom
+
+Open the game and scroll to **Who guarded whom**. The app assumes that you guarded the opponent in your own position. When that
+was not so, tick the right opponent, or **Can't tell**, and press **Save matchups**. What you record counts as *confirmed*; the rest
+stays *assumed* and is always shown separately.
+
+## 4. Fix a mistake
+
+| What | How |
+|---|---|
+| A wrong number, player or build | Open the game, press **Correct**, change it and give a reason |
+| A game that should not count | Open it and press **Void**. **Restore** brings it back |
+
+Nothing is deleted. The game's history shows each change with its old and new value, and every statistic is worked out again.
+
+## 5. Read the statistics
+
+- **The number of games stands beside every value.** Fewer than 5 games is *Too few games*: shown, but never ranked or recommended.
+  5 to 14 games is *Low* reliability, 15 to 29 *Moderate*, and 30 or more *High*. With low reliability, expect numbers to move a lot.
+- **Adjusted win rate** decides the order of lists. It pulls short records towards your squad's average, so 2–0 doesn't beat 30–15.
+- The **bar** behind a win rate is the range in which the true win rate probably lies. Two long bars that overlap mean that
+  nobody knows yet which one is better.
+- **Not recorded** is not zero. Averages use only games in which the value is known.
+- **(est.)** marks a number that rests on an assumption.
+- **With and without a teammate** shows what happened together, not what caused it.
+- **Matchup plus/minus** is your points minus the points of the opponent you guarded. It doesn't measure your defence alone,
+  because help and switches are invisible in a box score.
+
+## 6. Ask the optimiser
+
+On **Optimiser**, choose four people and press **Find the best lineups**. Tick positions or builds to limit what somebody will play.
+**What matters** shifts the weight to offence or defence, or to your own weights.
+
+| Answer | Meaning |
+|---|---|
+| Played result | You played exactly this lineup at least 5 times |
+| Estimate from pairs | You didn't, but every pair in it has at least 5 games. Take it as a tip for what to try |
+| Not enough games | Nothing to go on yet. The list of pairs shows how many games are missing |
+
+50 is your squad's average. Keep builds and positions steady for a while: every change starts a new lineup with no games.
+
+## 7. Keep your data safe
+
+Run `make backup` now and then, and copy the file from `data/backups/` to another device. The README says how to restore it.

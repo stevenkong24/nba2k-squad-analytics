@@ -12,19 +12,20 @@ flowchart LR
     D --> FS[Screenshots on disk]
     W[Extraction worker] --> V[vision.Extractor]
     W --> DB
-    V --> P[External provider]
+    V --> P[Local reader with Tesseract]
 ```
 
 ## Backend packages
 
-All under `backend/internal/`. Packages are created when their first issue needs them.
+All under `backend/internal/`. Programs are in `backend/cmd/`: `server` is the API and the worker, `maintain` verifies and
+rebuilds derived data, `benchmark` measures reads, and `e2edb` empties the browser tests' database.
 
 | Package | Owns | May import |
 |---|---|---|
 | `httpapi` | Routing, decoding, error format | Every domain package |
 | `squads`, `players`, `builds` | Roster, gamertags, builds, attributes | `db`, `audit` |
 | `uploads` | Storing and serving original images | `db` |
-| `vision` | `Extractor` interface and provider adapters | Nothing internal |
+| `vision` | `Extractor` interface, the local reader and the fake one | Nothing internal |
 | `ingestion` | Ingestion state, worker, validation, matching, drafts, confirmation | `uploads`, `vision`, `players`, `builds`, `games` |
 | `games` | Verified games, duplicates, corrections | `db`, `audit`, `lineups` |
 | `lineups` | Signatures and lineup membership | `db` |
@@ -33,6 +34,7 @@ All under `backend/internal/`. Packages are created when their first issue needs
 | `reports` | Loads source rows, calls `analytics`, manages snapshots | `db`, `analytics`, `lineups`, `matchups` |
 | `audit` | Append-only change records | `db` |
 | `db` | Generated SQLC code | Nothing |
+| `dbtest`, `scratchdb` | Throwaway databases for tests and the benchmark | Nothing internal |
 | `fault` | Expected errors that may be shown to a user | Nothing; any package may import it |
 
 Rules:
@@ -41,7 +43,7 @@ Rules:
 - `vision` knows nothing about players or games. It turns images into an untrusted, schema-shaped payload.
 - Only `games` writes verified game tables. Ingestion hands it a complete, validated command.
 - Handlers decode, call one service method and encode. Business rules do not live in handlers or React components.
-- Interfaces are declared only where there are two implementations. `vision.Extractor` is the first: real and fake.
+- Interfaces are declared only where there are two implementations. `vision.Extractor` is the only one: local and fake.
 
 ## Request and background work
 
@@ -52,7 +54,7 @@ attempt is retried. The frontend polls the ingestion until its status changes.
 ## Frontend
 
 React, TypeScript, Tailwind and Vite, in `frontend/src/`. `api/` holds the typed client, `components/` the shared UI,
-`sections.ts` the navigation, and `pages/` one folder per section once it is built. Values arrive already calculated; the frontend formats and never
+`sections.ts` the navigation, and `pages/` one folder per section. Values arrive already calculated; the frontend formats and never
 derives statistics.
 
 Every page address contains the squad, for example `/squads/{id}/players`. Filters belong in the address too, so links and

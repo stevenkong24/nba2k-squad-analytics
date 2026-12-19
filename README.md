@@ -3,8 +3,10 @@
 Local-first analytics for an NBA 2K27 Rec squad: which players, builds, positions and lineups work, based on verified
 game data.
 
-**Status:** early. Squads, players and builds can be entered by hand; screenshots cannot be uploaded yet. Work is tracked in GitHub issues; see the
-[roadmap](docs/development-roadmap.md).
+**New here?** Follow "Run it" once, then read the [user guide](docs/user-guide.md).
+
+It reads Xbox screenshots of 1920 × 1080 pixels. From any other image you type the values in by hand. Work is tracked in GitHub issues; see
+the [roadmap](docs/development-roadmap.md).
 
 ## Requirements
 
@@ -19,8 +21,8 @@ the numbers, and you type gamertags, height, weight, wingspan, position and buil
 make setup     # install dependencies and create .env
 make db-up     # start PostgreSQL on localhost
 make migrate   # create the schema
-make api       # http://127.0.0.1:8080/api/v1/health
-make web       # in another terminal; prints the address
+make api       # leave it running
+make web       # in another terminal; open the address it prints
 ```
 
 Change `POSTGRES_PASSWORD` in `.env`, and in both database URLs, before the first `make db-up`. Stop PostgreSQL with

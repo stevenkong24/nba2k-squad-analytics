@@ -84,8 +84,8 @@ A failure that wraps `vision.ErrTemporary`, or a deadline, may be retried. Malfo
 model may do better next time. Any other error is permanent.
 
 `vision.New` picks the implementation from `VISION_PROVIDER`, which is `local` unless set. `fake` returns invented fixtures, so development and
-tests need no key or network. `fake:partial`, `fake:malformed`, `fake:timeout` and `fake:refused` simulate the other
-outcomes.
+tests need no key or network. `fake:partial`, `fake:misread`, `fake:cropped`, `fake:malformed`, `fake:timeout` and
+`fake:refused` simulate the other outcomes. An image that ends with the bytes `fail once` is refused the first time.
 
 ### Build payload
 

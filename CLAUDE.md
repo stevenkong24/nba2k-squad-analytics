@@ -37,6 +37,7 @@ Docker Compose.
 | Extraction, matching, confirmation | `docs/screenshot-ingestion.md` |
 | Colours, type, states and charts | `docs/design-system.md` |
 | Issue order and coverage | `docs/development-roadmap.md` |
+| How the squad uses it | `docs/user-guide.md` |
 | Why it is this way | `docs/decisions/README.md` |
 
 ## Module boundaries
