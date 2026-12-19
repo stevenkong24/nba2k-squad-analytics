@@ -4,10 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { App } from "./App";
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+afterEach(() => vi.unstubAllGlobals());
 
 const squad = (id: string, name: string) => ({ id, name });
 
@@ -28,14 +25,14 @@ const heading = async (name: string) =>
 test("opens the first squad and moves between sections", async () => {
   open("/", squad("a", "Alpha"));
   await heading("Overview");
-  const [players] = screen.getAllByRole("link", { name: "Players" });
-  if (!players) throw new Error("no link to Players");
-  fireEvent.click(players);
-  await heading("Players");
+  const [builds] = screen.getAllByRole("link", { name: "Builds" });
+  if (!builds) throw new Error("no link to Builds");
+  fireEvent.click(builds);
+  await heading("Builds");
   expect(screen.getByText("This page isn't built yet.")).toBeTruthy();
   expect(
     screen
-      .getAllByRole("link", { name: "Players" })
+      .getAllByRole("link", { name: "Builds" })
       .every((l) => l.getAttribute("aria-current") === "page"),
   ).toBe(true);
 });
@@ -64,7 +61,7 @@ test("unknown pages and squads say so", async () => {
 
 test("having no squad is not an error", async () => {
   open("/");
-  await heading("No squad yet");
+  await heading("Create your squad");
 });
 
 test("an unreachable API is explained and can be retried", async () => {

@@ -78,3 +78,25 @@ function unreachable() {
     "The app can't reach its server. Check that the API is running (make api), then try again.",
   );
 }
+
+export type Gamertag = {
+  gamertag: string;
+  is_current: boolean;
+  created_at: string;
+};
+
+export type Player = {
+  id: string;
+  display_name: string;
+  bio: string | null;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+  gamertags: Gamertag[];
+};
+
+export type Member = {
+  player_id: string;
+  display_name: string;
+  joined_at: string;
+};

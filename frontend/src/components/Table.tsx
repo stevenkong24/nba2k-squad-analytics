@@ -83,7 +83,7 @@ export function Table<T>({
                     key={c.key}
                     scope="col"
                     aria-sort={direction}
-                    className={`px-3 py-2 font-medium whitespace-nowrap first:pl-0 ${align(c)}`}
+                    className={`px-3 py-2 font-medium whitespace-nowrap first:pl-0 last:pr-0 ${align(c)}`}
                   >
                     {content}
                   </th>
@@ -98,7 +98,7 @@ export function Table<T>({
                   const content = c.cell(row) ?? (
                     <span className="text-quiet">Not recorded</span>
                   );
-                  const look = `px-3 py-2 first:pl-0 ${align(c)}`;
+                  const look = `px-3 py-2 first:pl-0 last:pr-0 ${align(c)}`;
                   return i === 0 ? (
                     <th key={c.key} scope="row" className={look}>
                       {content}

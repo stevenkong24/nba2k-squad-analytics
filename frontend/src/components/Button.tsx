@@ -15,7 +15,7 @@ export function Button({
     <button
       type="button"
       {...props}
-      className={`min-h-11 cursor-pointer rounded-control px-4 disabled:cursor-default disabled:border-line disabled:text-quiet ${looks[look]} ${className}`}
+      className={`min-h-11 cursor-pointer rounded-control px-4 whitespace-nowrap disabled:cursor-default disabled:border-line disabled:text-quiet ${looks[look]} ${className}`}
     />
   );
 }

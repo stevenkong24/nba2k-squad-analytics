@@ -9,6 +9,8 @@ import { Navigate, Route, Routes } from "react-router";
 import { api, type List, type Squad } from "./api/client";
 import { Shell } from "./components/Shell";
 import { Failure, Loading, Notice } from "./components/states";
+import { PlayersPage } from "./pages/players/PlayersPage";
+import { CreateSquad } from "./pages/setup/CreateSquad";
 import { sections } from "./sections";
 
 export function App() {
@@ -45,9 +47,7 @@ function Pages() {
   if (!first)
     return (
       <main className={outside}>
-        <Notice title="No squad yet">
-          The page for creating one isn't built yet.
-        </Notice>
+        <CreateSquad />
       </main>
     );
   return (
@@ -61,7 +61,13 @@ function Pages() {
         element={<Shell squads={squads.data.items} />}
       >
         {sections.map(({ path, label }) => (
-          <Route key={path} path={path} element={<NotBuilt label={label} />} />
+          <Route
+            key={path}
+            path={path}
+            element={
+              path === "players" ? <PlayersPage /> : <NotBuilt label={label} />
+            }
+          />
         ))}
         <Route path="*" element={<NotFound />} />
       </Route>

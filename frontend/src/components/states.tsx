@@ -57,7 +57,7 @@ export function Failure({
 /** Says what just succeeded. Keep it rendered with no text, so screen readers notice when the text appears. */
 export function Success({ children }: { children?: ReactNode }) {
   return (
-    <p role="status" className="min-h-6 text-win">
+    <p role="status" className="my-2 min-h-6 text-win">
       {children}
     </p>
   );
