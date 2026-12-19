@@ -17,12 +17,13 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/vision"
 )
 
-// The states of an ingestion that a person acts on.
+// The states of an ingestion.
 const (
-	failed    = "extraction_failed"
-	reviewing = "needs_review"
-	confirmed = "confirmed"
-	discarded = "discarded"
+	extracting = "extracting"
+	failed     = "extraction_failed"
+	reviewing  = "needs_review"
+	confirmed  = "confirmed"
+	discarded  = "discarded"
 )
 
 // BuildDraft is the copy of an extracted build that a person corrects. It may be incomplete or wrong.
@@ -235,10 +236,10 @@ func ready(ing db.Ingestion, allowed ...string) error {
 		return nil
 	}
 	message := map[string]string{
-		"extracting": "The screenshots are still being read",
-		failed:       "The screenshots could not be read. Enter the values first",
-		confirmed:    "This was already confirmed",
-		discarded:    "This was discarded",
+		extracting: "The screenshots are still being read",
+		failed:     "The screenshots could not be read. Enter the values first",
+		confirmed:  "This was already confirmed",
+		discarded:  "This was discarded",
 	}[ing.Status]
 	return fault.New(fault.InvalidState, message)
 }

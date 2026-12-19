@@ -40,7 +40,26 @@ INSERT INTO ingestions (squad_id, edition, kind) VALUES ($1, $2, $3) RETURNING *
 INSERT INTO ingestion_uploads (ingestion_id, upload_id, squad_id, ordinal) VALUES ($1, $2, $3, $4);
 
 -- name: GetSquadIngestion :one
-SELECT * FROM ingestions WHERE squad_id = $1 AND id = $2;
+SELECT sqlc.embed(i), b.id AS build_id, g.id AS game_id
+FROM ingestions i LEFT JOIN builds b ON b.ingestion_id = i.id LEFT JOIN games g ON g.ingestion_id = i.id
+WHERE i.squad_id = $1 AND i.id = $2;
+
+-- name: FindIngestionByUploads :one
+SELECT i.id FROM ingestions i JOIN ingestion_uploads u ON u.ingestion_id = i.id
+WHERE i.squad_id = $1 AND i.kind = $2 AND i.status <> 'discarded' AND u.upload_id = ANY (sqlc.arg(upload_ids)::uuid[])
+ORDER BY i.created_at, i.id LIMIT 1;
+
+-- name: ListSquadIngestions :many
+SELECT i.id, i.kind, i.status, i.created_at, b.id AS build_id, g.id AS game_id,
+    ARRAY(SELECT u.upload_id FROM ingestion_uploads u WHERE u.ingestion_id = i.id ORDER BY u.ordinal)::uuid[] AS upload_ids
+FROM ingestions i LEFT JOIN builds b ON b.ingestion_id = i.id LEFT JOIN games g ON g.ingestion_id = i.id
+WHERE i.squad_id = $1 AND (sqlc.arg(status)::text = '' OR i.status = sqlc.arg(status))
+    AND (sqlc.arg(kind)::text = '' OR i.kind = sqlc.arg(kind))
+ORDER BY i.created_at DESC, i.id DESC LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
+
+-- name: CountSquadIngestions :one
+SELECT count(*) FROM ingestions WHERE squad_id = $1 AND (sqlc.arg(status)::text = '' OR status = sqlc.arg(status))
+    AND (sqlc.arg(kind)::text = '' OR kind = sqlc.arg(kind));
 
 -- name: GetLatestExtraction :one
 SELECT * FROM extractions WHERE ingestion_id = $1 ORDER BY attempt DESC LIMIT 1;

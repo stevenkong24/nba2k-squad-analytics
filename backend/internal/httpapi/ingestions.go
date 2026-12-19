@@ -39,7 +39,27 @@ func registerIngestions(mux *http.ServeMux, svc *ingestion.Service) {
 		if err != nil {
 			return err
 		}
-		return writeJSON(w, r, http.StatusAccepted, out)
+		status := http.StatusAccepted
+		if out.Repeated {
+			status = http.StatusOK
+		}
+		return writeJSON(w, r, status, out)
+	}))
+	mux.Handle("GET /api/v1/squads/{squad_id}/ingestions", handler(func(w http.ResponseWriter, r *http.Request) error {
+		squadID, err := pathID(r, "squad_id")
+		if err != nil {
+			return err
+		}
+		query := r.URL.Query()
+		p, err := parsePage(query)
+		if err != nil {
+			return err
+		}
+		items, total, err := svc.List(r.Context(), squadID, query.Get("status"), query.Get("kind"), p.Limit, p.Offset)
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, r, http.StatusOK, newList(items, total, p))
 	}))
 	// one handles a request about a single ingestion.
 	one := func(call func(w http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error)) handler {

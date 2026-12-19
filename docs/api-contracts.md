@@ -55,9 +55,9 @@ Every metric has the same shape:
 | ✓ `POST /players/{id}/gamertags` | Set the current gamertag, keeping the previous one. Returns the player |
 | ✓ `GET POST /players/{id}/builds`, `GET PATCH /builds/{id}` | Builds; `POST` needs `edition`, `nickname` and `position`; `PATCH` takes `archived`, changes only the fields sent, and `null` makes a number unknown; `include_archived=true` as for players |
 | ✓ `GET /editions/{code}/attributes` | Attribute definitions in the game's order: `key`, `label`, `category`, `min`, `max` |
-| ✓ `POST S/ingestions` | Multipart: `kind` (only `build` so far), `edition`, and one to four files named `images`. Returns 202 and the ingestion |
+| ✓ `POST S/ingestions` | Multipart: `kind` (`build` or `game`), `edition`, and one to four files named `images`. Returns 202 and the ingestion. When an image already belongs to one that was not discarded, returns 200 and that one, and stores nothing |
 | ✓ `GET S/ingestions/{id}` | One ingestion |
-| `GET S/ingestions` | List by status |
+| ✓ `GET S/ingestions` | Newest first; filters `status` and `kind`. Items have `id`, `kind`, `status`, `upload_ids`, `build_id`, `game_id`, `created_at` |
 | ✓ `PUT S/ingestions/{id}/draft` | Replace the draft; needs `revision` and `draft`. Returns the ingestion |
 | `POST S/ingestions/{id}/extractions` | Retry extraction |
 | ✓ `POST S/ingestions/{id}/confirm` | Persist; sends `revision` and `acknowledged_warnings`. Returns the build; confirming again returns the same one |
@@ -112,11 +112,11 @@ that is missing or `null` becomes unknown. Errors name the field, such as `attri
     "overall": null, "attributes": { "steal": 83 }
   },
   "findings": [{ "field": "overall", "code": "missing", "message": "…", "severity": "warning" }],
-  "created_at": "…", "updated_at": "…"
+  "build_id": null, "game_id": null, "created_at": "…", "updated_at": "…"
 }
 ```
 
-`extraction` is the latest attempt. `draft` starts as a copy of what was read, without a player, and may be saved incomplete.
+`extraction` is the latest attempt. `build_id` and `game_id` name what confirming created. `draft` starts as a copy of what was read, without a player, and may be saved incomplete.
 `findings` are about the draft. Both are `null` until something was read or typed; `findings` is `[]` when nothing is wrong.
 `severity` is `blocking` or `warning`. Confirming with blocking findings returns `validation_failed`. Every warning must be in
 `acknowledged_warnings` as `field:code`, such as `overall:missing`, or the answer is `unacknowledged_warnings`. The payload is in [screenshot-ingestion.md](screenshot-ingestion.md#build-payload).

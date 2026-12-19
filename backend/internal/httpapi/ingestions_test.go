@@ -59,6 +59,12 @@ func TestIngestions(t *testing.T) {
 		t.Errorf("extraction %v", x)
 	}
 
+	if status, again := send("build", img.Bytes()); status != 200 || again["id"] != created["id"] {
+		t.Errorf("the same image again: %d %v", status, again)
+	}
+	if l := c.do("GET", path+"?status=extracting&kind=build", "", 200); l["total"] != 1.0 {
+		t.Errorf("listed %v", l)
+	}
 	one := path + "/" + created["id"].(string)
 	c.count(`WITH x AS (UPDATE extractions SET status = 'failed', error = 'x', finished_at = now() RETURNING id),
 		i AS (UPDATE ingestions SET status = 'extraction_failed' RETURNING id) SELECT count(*) FROM x, i`)

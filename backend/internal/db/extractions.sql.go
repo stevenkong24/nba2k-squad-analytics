@@ -41,6 +41,24 @@ func (q *Queries) ClaimExtraction(ctx context.Context, leaseSeconds float64) (Ex
 	return i, err
 }
 
+const countSquadIngestions = `-- name: CountSquadIngestions :one
+SELECT count(*) FROM ingestions WHERE squad_id = $1 AND ($2::text = '' OR status = $2)
+    AND ($3::text = '' OR kind = $3)
+`
+
+type CountSquadIngestionsParams struct {
+	SquadID pgtype.UUID
+	Status  string
+	Kind    string
+}
+
+func (q *Queries) CountSquadIngestions(ctx context.Context, arg CountSquadIngestionsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countSquadIngestions, arg.SquadID, arg.Status, arg.Kind)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const endExtracting = `-- name: EndExtracting :exec
 UPDATE ingestions SET status = $2, updated_at = now() WHERE id = $1 AND status = 'extracting'
 `
@@ -67,6 +85,25 @@ type EndReviewParams struct {
 func (q *Queries) EndReview(ctx context.Context, arg EndReviewParams) error {
 	_, err := q.db.Exec(ctx, endReview, arg.ID, arg.Status)
 	return err
+}
+
+const findIngestionByUploads = `-- name: FindIngestionByUploads :one
+SELECT i.id FROM ingestions i JOIN ingestion_uploads u ON u.ingestion_id = i.id
+WHERE i.squad_id = $1 AND i.kind = $2 AND i.status <> 'discarded' AND u.upload_id = ANY ($3::uuid[])
+ORDER BY i.created_at, i.id LIMIT 1
+`
+
+type FindIngestionByUploadsParams struct {
+	SquadID   pgtype.UUID
+	Kind      string
+	UploadIds []pgtype.UUID
+}
+
+func (q *Queries) FindIngestionByUploads(ctx context.Context, arg FindIngestionByUploadsParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, findIngestionByUploads, arg.SquadID, arg.Kind, arg.UploadIds)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const finishExtraction = `-- name: FinishExtraction :exec
@@ -146,7 +183,9 @@ func (q *Queries) GetLatestExtraction(ctx context.Context, ingestionID pgtype.UU
 }
 
 const getSquadIngestion = `-- name: GetSquadIngestion :one
-SELECT id, squad_id, edition, kind, status, draft, revision, created_at, updated_at FROM ingestions WHERE squad_id = $1 AND id = $2
+SELECT i.id, i.squad_id, i.edition, i.kind, i.status, i.draft, i.revision, i.created_at, i.updated_at, b.id AS build_id, g.id AS game_id
+FROM ingestions i LEFT JOIN builds b ON b.ingestion_id = i.id LEFT JOIN games g ON g.ingestion_id = i.id
+WHERE i.squad_id = $1 AND i.id = $2
 `
 
 type GetSquadIngestionParams struct {
@@ -154,19 +193,27 @@ type GetSquadIngestionParams struct {
 	ID      pgtype.UUID
 }
 
-func (q *Queries) GetSquadIngestion(ctx context.Context, arg GetSquadIngestionParams) (Ingestion, error) {
+type GetSquadIngestionRow struct {
+	Ingestion Ingestion
+	BuildID   pgtype.UUID
+	GameID    pgtype.UUID
+}
+
+func (q *Queries) GetSquadIngestion(ctx context.Context, arg GetSquadIngestionParams) (GetSquadIngestionRow, error) {
 	row := q.db.QueryRow(ctx, getSquadIngestion, arg.SquadID, arg.ID)
-	var i Ingestion
+	var i GetSquadIngestionRow
 	err := row.Scan(
-		&i.ID,
-		&i.SquadID,
-		&i.Edition,
-		&i.Kind,
-		&i.Status,
-		&i.Draft,
-		&i.Revision,
-		&i.CreatedAt,
-		&i.UpdatedAt,
+		&i.Ingestion.ID,
+		&i.Ingestion.SquadID,
+		&i.Ingestion.Edition,
+		&i.Ingestion.Kind,
+		&i.Ingestion.Status,
+		&i.Ingestion.Draft,
+		&i.Ingestion.Revision,
+		&i.Ingestion.CreatedAt,
+		&i.Ingestion.UpdatedAt,
+		&i.BuildID,
+		&i.GameID,
 	)
 	return i, err
 }
@@ -268,6 +315,67 @@ func (q *Queries) ListIngestionUploads(ctx context.Context, ingestionID pgtype.U
 			return nil, err
 		}
 		items = append(items, upload_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSquadIngestions = `-- name: ListSquadIngestions :many
+SELECT i.id, i.kind, i.status, i.created_at, b.id AS build_id, g.id AS game_id,
+    ARRAY(SELECT u.upload_id FROM ingestion_uploads u WHERE u.ingestion_id = i.id ORDER BY u.ordinal)::uuid[] AS upload_ids
+FROM ingestions i LEFT JOIN builds b ON b.ingestion_id = i.id LEFT JOIN games g ON g.ingestion_id = i.id
+WHERE i.squad_id = $1 AND ($2::text = '' OR i.status = $2)
+    AND ($3::text = '' OR i.kind = $3)
+ORDER BY i.created_at DESC, i.id DESC LIMIT $5 OFFSET $4
+`
+
+type ListSquadIngestionsParams struct {
+	SquadID   pgtype.UUID
+	Status    string
+	Kind      string
+	RowOffset int32
+	RowLimit  int32
+}
+
+type ListSquadIngestionsRow struct {
+	ID        pgtype.UUID
+	Kind      string
+	Status    string
+	CreatedAt time.Time
+	BuildID   pgtype.UUID
+	GameID    pgtype.UUID
+	UploadIds []pgtype.UUID
+}
+
+func (q *Queries) ListSquadIngestions(ctx context.Context, arg ListSquadIngestionsParams) ([]ListSquadIngestionsRow, error) {
+	rows, err := q.db.Query(ctx, listSquadIngestions,
+		arg.SquadID,
+		arg.Status,
+		arg.Kind,
+		arg.RowOffset,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSquadIngestionsRow
+	for rows.Next() {
+		var i ListSquadIngestionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Status,
+			&i.CreatedAt,
+			&i.BuildID,
+			&i.GameID,
+			&i.UploadIds,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
