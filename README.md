@@ -33,7 +33,12 @@ PostgreSQL listens on port 5433, so it can run beside another PostgreSQL on the 
 `make test-integration` runs the database tests and needs `make db-up`. Each test creates and drops its own database, so
 your data is never touched.
 
-GitHub Actions runs both, and checks that generated code is current, on every push to `main` and every pull request.
+`make e2e` runs the browser tests against a separate database and separate ports, so it can run beside `make api` and
+`make web`. The first run downloads a test build of Chromium. If it reports missing
+libraries, run `npx playwright install-deps chromium` in `frontend/` once; it needs sudo. After a failure, open the trace it names with
+`npx playwright show-trace`.
+
+GitHub Actions runs all three, and checks that generated code is current, on every push to `main` and every pull request.
 
 ## Documentation
 

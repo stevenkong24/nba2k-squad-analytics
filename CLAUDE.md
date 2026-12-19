@@ -7,8 +7,8 @@ Read this file before changing anything. Details live in `docs/`; do not duplica
 Local-first analytics for a four-player NBA 2K27 Rec squad. It turns verified screenshots into trustworthy player, build,
 lineup and matchup statistics. Correct data matters more than speed or features.
 
-**Stack:** Go, PostgreSQL 18, SQLC, goose, REST, React, TypeScript, Tailwind, Vite, Vitest, Docker Compose.
-Playwright is planned and not installed yet.
+**Stack:** Go, PostgreSQL 18, SQLC, goose, REST, React, TypeScript, Tailwind, Vite, Vitest, Playwright,
+Docker Compose.
 
 ## Commands
 
@@ -19,6 +19,7 @@ Playwright is planned and not installed yet.
 | `make api`, `make web` | Run backend, frontend |
 | `make generate` | After changing migrations or queries |
 | `make test-integration` | Database tests; needs `make db-up` |
+| `make e2e` | Browser tests; needs `make db-up` |
 | `make fmt`, `make check` | Format; lint, test and build before every commit |
 
 ## Where to look

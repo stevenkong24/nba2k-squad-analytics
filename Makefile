@@ -6,7 +6,7 @@ GOOSE := go run github.com/pressly/goose/v3/cmd/goose@v3.30.2
 SQLC  := CGO_ENABLED=0 go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 LINT  := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 
-.PHONY: help setup db-up db-down migrate migrate-status generate api web fmt lint test test-integration check
+.PHONY: help setup db-up db-down migrate migrate-status generate api web fmt lint test test-integration e2e check
 
 help: ## List commands
 	@grep -hE '^[a-z-]+:.*##' Makefile | awk -F ':.*## ' '{printf "%-16s %s\n", $$1, $$2}'
@@ -51,6 +51,9 @@ test: ## Run unit tests
 
 test-integration: ## Run every Go test against the PostgreSQL server in TEST_DATABASE_URL
 	cd backend && go test ./...
+
+e2e: ## Run browser tests on their own ports and database
+	cd frontend && npx playwright install --only-shell chromium && npx playwright test
 
 check: lint test ## Everything that must pass before a commit
 	cd frontend && npm run build
