@@ -49,7 +49,7 @@ The four series colours were chosen by simulating protanopia, deuteranopia and t
 | Reliability | The words High, Moderate, Low or Too few games |
 | Not ranked | "Not ranked" instead of an adjusted rate |
 | Missing | "Not recorded" or the reason. Never 0, a dash or an empty cell |
-| Estimate | "(est.)" in the label |
+| Estimate | "(est.)" after the value |
 
 ## Type
 
@@ -66,3 +66,20 @@ Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default brow
 - Controls are at least 44 pixels high.
 - Wide tables scroll inside their own focusable region; the page itself never scrolls sideways.
 - Focus is a 2-pixel accent outline. Animation is off when the system asks for reduced motion.
+
+## Components
+
+In `frontend/src/components/`. Use these before writing a new one.
+
+| Component | Use |
+|---|---|
+| `MetricValue` | Any number from analytics. Takes the API's whole metric, so games and reliability always show |
+| `Reliability` | The reliability words on their own |
+| `Table` | Any list. The API sorts and pages; an empty cell reads "Not recorded" |
+| `Filters` | Dropdown filters above a list |
+| `Form`, `TextField` | Forms. API errors appear beside the field they name, or above the button |
+| `Dialog` | A short task on top of a page. Open while rendered |
+| `Button` | `main` once per view, `plain`, or `danger` for destructive actions |
+| `Loading`, `Failure`, `Notice`, `Success` | Page states |
+
+Filters, sorting and the page offset live in the address through `useUrlState`, so links and the back button restore them.

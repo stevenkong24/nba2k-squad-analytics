@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ApiError } from "../api/client";
+import { Button } from "./Button";
 
 export function Loading({ what }: { what: string }) {
   return (
@@ -46,13 +47,18 @@ export function Failure({
           Reference for the server log: {error.requestId}
         </p>
       )}
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-4 min-h-11 cursor-pointer rounded-control bg-accent px-5 font-semibold text-on-accent"
-      >
+      <Button look="main" onClick={onRetry} className="mt-4">
         Try again
-      </button>
+      </Button>
     </div>
+  );
+}
+
+/** Says what just succeeded. Keep it rendered with no text, so screen readers notice when the text appears. */
+export function Success({ children }: { children?: ReactNode }) {
+  return (
+    <p role="status" className="min-h-6 text-win">
+      {children}
+    </p>
   );
 }
