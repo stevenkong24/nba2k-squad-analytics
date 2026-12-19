@@ -11,6 +11,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/squads"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/uploads"
 )
 
 // Services are the domain services that the API exposes. Ping reports whether the database is reachable.
@@ -19,6 +20,7 @@ type Services struct {
 	Players *players.Service
 	Squads  *squads.Service
 	Builds  *builds.Service
+	Uploads *uploads.Store
 }
 
 // New returns the API handler.
@@ -37,6 +39,7 @@ func New(s Services) http.Handler {
 	registerPlayers(mux, s.Players)
 	registerSquads(mux, s.Squads)
 	registerBuilds(mux, s.Builds)
+	registerUploads(mux, s.Uploads)
 	mux.Handle("/", handler(func(http.ResponseWriter, *http.Request) error {
 		return fault.New(fault.NotFound, "No such endpoint")
 	}))

@@ -61,7 +61,7 @@ Every metric has the same shape:
 | `POST S/ingestions/{id}/extractions` | Retry extraction |
 | `POST S/ingestions/{id}/confirm` | Persist; sends `revision` and `acknowledged_warnings` |
 | `POST S/ingestions/{id}/discard` | Abandon |
-| `GET S/uploads/{id}/image` | Original image |
+| ✓ `GET S/uploads/{id}/image` | Original image |
 | `GET S/games`, `GET S/games/{id}` | Filters: result, player, build, position, lineup |
 | `PUT S/games/{id}` | Correct; needs `revision` and `reason` |
 | `POST S/games/{id}/void`, `POST S/games/{id}/restore` | Exclude from analytics, or include again; needs `reason` |

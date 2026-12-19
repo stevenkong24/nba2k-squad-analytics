@@ -17,6 +17,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/httpapi"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/squads"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/uploads"
 )
 
 func main() {
@@ -32,9 +33,9 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	dsn, addr := os.Getenv("DATABASE_URL"), os.Getenv("HTTP_ADDR")
-	if dsn == "" || addr == "" {
-		return errors.New("DATABASE_URL and HTTP_ADDR must be set (see .env.example)")
+	dsn, addr, uploadDir := os.Getenv("DATABASE_URL"), os.Getenv("HTTP_ADDR"), os.Getenv("UPLOAD_DIR")
+	if dsn == "" || addr == "" || uploadDir == "" {
+		return errors.New("DATABASE_URL, HTTP_ADDR and UPLOAD_DIR must be set (see .env.example and Makefile)")
 	}
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
@@ -42,7 +43,8 @@ func run() error {
 	}
 	defer pool.Close()
 
-	api := httpapi.New(httpapi.Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool), Builds: builds.NewService(pool)})
+	api := httpapi.New(httpapi.Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool),
+		Builds: builds.NewService(pool), Uploads: uploads.NewStore(pool, uploadDir)})
 	srv := &http.Server{Addr: addr, Handler: api, ReadHeaderTimeout: 5 * time.Second}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()

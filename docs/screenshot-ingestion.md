@@ -31,6 +31,11 @@ stateDiagram-v2
 | Human-edited copy | `ingestions.draft` | Until confirmed |
 | Verified record | `games` or `builds` tables | Through audited corrections |
 
+An image is PNG, JPEG or WebP, at most 10 MB and 4096 pixels on each side, and is decoded before it is accepted. Larger is
+`too_large`; anything else, including a damaged file, is `unsupported_image`. The file is written under a temporary name,
+renamed to its hash, and only then recorded, so a record always has its file. The sender's file name is kept for display
+only. `UPLOAD_DIR` moves the directory.
+
 Comparing `payload` with `draft` shows exactly which values a person changed.
 
 ## What the screens show

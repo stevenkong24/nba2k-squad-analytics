@@ -1,4 +1,5 @@
 -include .env
+UPLOAD_DIR ?= $(CURDIR)/data/uploads
 export
 
 # Pinned tools, built from source; checksums are verified against sum.golang.org.

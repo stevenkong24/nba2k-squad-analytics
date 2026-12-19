@@ -20,7 +20,11 @@ export default defineConfig({
     {
       command: "go run ./cmd/e2edb && go run ./cmd/server",
       cwd: "../backend",
-      env: { DATABASE_URL: database.href, HTTP_ADDR: api },
+      env: {
+        DATABASE_URL: database.href,
+        HTTP_ADDR: api,
+        UPLOAD_DIR: "../frontend/test-results/uploads",
+      },
       url: `http://${api}/api/v1/health`,
       timeout: 120_000,
       reuseExistingServer: false,

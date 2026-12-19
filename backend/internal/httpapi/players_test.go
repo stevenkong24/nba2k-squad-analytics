@@ -12,20 +12,23 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/dbtest"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/squads"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/uploads"
 )
 
 // client calls the API on its own database.
 type client struct {
-	t    *testing.T
-	pool *pgxpool.Pool
-	api  func(*httptest.ResponseRecorder, string, string, string)
+	t       *testing.T
+	pool    *pgxpool.Pool
+	uploads *uploads.Store
+	api     func(*httptest.ResponseRecorder, string, string, string)
 }
 
 func newClient(t *testing.T) client {
 	t.Helper()
 	pool := dbtest.New(t)
-	api := New(Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool), Builds: builds.NewService(pool)})
-	return client{t, pool, func(rec *httptest.ResponseRecorder, method, path, body string) {
+	store := uploads.NewStore(pool, t.TempDir())
+	api := New(Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool), Builds: builds.NewService(pool), Uploads: store})
+	return client{t, pool, store, func(rec *httptest.ResponseRecorder, method, path, body string) {
 		api.ServeHTTP(rec, httptest.NewRequest(method, "/api/v1"+path, strings.NewReader(body)))
 	}}
 }
