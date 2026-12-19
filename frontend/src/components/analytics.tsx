@@ -300,7 +300,7 @@ export function Notes({ guests, early }: { guests: number; early: number }) {
 }
 
 export const courtMembers = (
-  lineup: LineupEntry,
+  lineup: Pick<LineupEntry, "members">,
   names: Names,
   note?: (playerId: string) => string | undefined,
 ): CourtMember[] =>

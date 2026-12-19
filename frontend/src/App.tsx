@@ -17,6 +17,7 @@ import { ComparePage } from "./pages/compare/ComparePage";
 import { DefencePage } from "./pages/defence/DefencePage";
 import { LineupPage } from "./pages/lineups/LineupPage";
 import { LineupsPage } from "./pages/lineups/LineupsPage";
+import { OptimiserPage } from "./pages/optimiser/OptimiserPage";
 import { OverviewPage } from "./pages/overview/OverviewPage";
 import { PlayerPage } from "./pages/players/PlayerPage";
 import { UploadBuild } from "./pages/builds/UploadBuild";
@@ -34,6 +35,7 @@ const built: Record<string, ReactNode> = {
   "": <OverviewPage />,
   lineups: <LineupsPage />,
   defence: <DefencePage />,
+  optimiser: <OptimiserPage />,
   players: <PlayersPage />,
   builds: <BuildsPage />,
   games: <GamesPage />,

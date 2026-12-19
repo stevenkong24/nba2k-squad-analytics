@@ -223,5 +223,17 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await expect(page.getByText(/^Of 28 matchups, 1 confirmed/)).toBeVisible();
   await expect(page.getByRole("slider")).toBeVisible();
   await look("defence");
+
+  await page.goto(`${home}/optimiser`);
+  for (const [i, [name]] of people.entries())
+    await page
+      .getByRole("combobox", { name: `Player ${i + 1}`, exact: true })
+      .selectOption(name);
+  await page.getByRole("button", { name: "Find the best lineups" }).click();
+  await expect(page.getByText("Scores 50.0")).toBeVisible(); // the only lineup is the average
+  await expect(
+    page.getByText(/Of 120 possible lineups, 119 have/),
+  ).toBeVisible();
+  await look("optimiser");
   expect(errors).toEqual([]);
 });

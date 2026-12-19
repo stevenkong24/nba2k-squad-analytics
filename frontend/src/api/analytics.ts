@@ -119,6 +119,56 @@ export type Report<T> = {
   data: T;
 };
 
+export type Evidence = "historical" | "projection" | "insufficient_evidence";
+
+export type Scores = {
+  overall: number | null;
+  available_weight: number;
+  missing: string[];
+  components: {
+    key: string;
+    value: number | null;
+    games: number;
+    average: number | null;
+    adjusted: number | null;
+    scale: number;
+    inverted: boolean;
+    score: number | null;
+    weight: number;
+  }[];
+};
+
+export type Evaluation = {
+  members: Place[];
+  evidence: Evidence;
+  games: number;
+  record: WinRecord;
+  historical: Scores | null;
+  projection: Scores | null;
+  pairs: { members: [Place, Place]; games: number }[];
+  strengths: { component: string; text: string }[];
+  weaknesses: { component: string; text: string }[];
+  explanation: string[];
+};
+
+type Basis = {
+  weights: Record<string, number>;
+  games: number;
+  opponents: { positions: string[]; unknown_games: number } | null;
+};
+
+export type Evaluated = Basis & { evaluation: Evaluation };
+
+export type Recommended = Basis & {
+  candidates: number;
+  historical: Evaluation[];
+  historical_total: number;
+  projections: Evaluation[];
+  projection_total: number;
+  insufficient_total: number;
+  reason: string | null;
+};
+
 /** Loads a result from the analytics endpoints. Empty query values are left out. */
 export function useReport<T>(
   path: string,
