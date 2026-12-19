@@ -28,7 +28,7 @@ authoritative; update this file in the same change.
 |---|---|---|
 | `audit_log` | `id`, `squad_id?`, `actor_user_id?`, `entity_type`, `entity_id`, `action`, `before jsonb?`, `after jsonb?`, `reason?`, `created_at` | Trigger rejects update, delete and truncate; index on `(entity_type, entity_id, created_at)` |
 
-## Slice 3: builds
+## Slice 3: builds (migrated)
 
 | Table | Columns | Constraints |
 |---|---|---|

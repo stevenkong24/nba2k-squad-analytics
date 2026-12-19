@@ -33,6 +33,33 @@ stateDiagram-v2
 
 Comparing `payload` with `draft` shows exactly which values a person changed.
 
+## What the screens show
+
+Taken from three build and three box-score screenshots supplied by the owner on 2026-12-19, all 1920 × 1080 from an Xbox.
+
+**Attribute Upgrades (builds).** 21 attributes in six colour groups, left to right, exactly as seeded in
+`attribute_definitions`. The label runs up the left of each bar.
+
+- The number below the bar is the value. Read it whatever its colour: white or grey normally, black on white for the
+  highlighted bar, yellow when the attribute has been cap broken.
+- The number at the top is the limit before cap breakers, not the value. A cap-broken value is above it.
+- Overall is at the top middle. Height, weight, wingspan, position and the game's own build name are at the top right. That
+  name is only a suggested nickname, because two builds can share it.
+- The account name at the top right is the player's gamertag.
+
+The colour groups have no names on screen. Finishing, shooting, playmaking, defense, rebounding and physicals are our names.
+The limits 25 and 99 are the lowest value and the highest overall seen; no screen states them.
+
+**Game Stats (box scores).** Two teams labelled `My Team` and `Opponent`, in either order, with five rows and a total each.
+
+- Columns: grade, points, rebounds, assists, steals, blocks, fouls, turnovers, and made/attempted field goals, three-pointers
+  and free throws. Scores by quarter are on the left. Grade and quarter scores go to `extra` and `metadata`.
+- **Not shown:** date, position played, minutes, plus/minus, and offensive or defensive rebounds. Those stay `null` unless
+  another screen or a person supplies them.
+- Only the viewer's own platform has its logo; everyone else has a cross-platform icon, so their platform is unknown.
+- A green arrow marks the viewer and a red arrow the viewer's matchup. The yellow row is only the cursor.
+- `AI Player` rows have no platform icon.
+
 ## Provider interface
 
 ```go

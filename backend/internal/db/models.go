@@ -10,6 +10,16 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AttributeDefinition struct {
+	Edition   string
+	Key       string
+	Label     string
+	Category  string
+	MinValue  int16
+	MaxValue  int16
+	SortOrder int16
+}
+
 type AuditLog struct {
 	ID          pgtype.UUID
 	SquadID     pgtype.UUID
@@ -21,6 +31,29 @@ type AuditLog struct {
 	After       []byte
 	Reason      *string
 	CreatedAt   time.Time
+}
+
+type Build struct {
+	ID          pgtype.UUID
+	PlayerID    pgtype.UUID
+	Edition     string
+	Nickname    string
+	Position    string
+	HeightIn    *int16
+	WeightLb    *int16
+	WingspanIn  *int16
+	Overall     *int16
+	IngestionID pgtype.UUID
+	ArchivedAt  *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type BuildAttribute struct {
+	BuildID pgtype.UUID
+	Edition string
+	Key     string
+	Value   int16
 }
 
 type GameEdition struct {

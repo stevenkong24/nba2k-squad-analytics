@@ -20,7 +20,7 @@ func TestSeededEdition(t *testing.T) {
 func TestDatabasesAreIsolated(t *testing.T) {
 	t.Parallel()
 	a, b := New(t), New(t)
-	if _, err := a.Exec(t.Context(), "DELETE FROM game_editions"); err != nil {
+	if _, err := a.Exec(t.Context(), "INSERT INTO game_editions VALUES ('other', 'Other')"); err != nil {
 		t.Fatal(err)
 	}
 	editions, err := db.New(b).ListGameEditions(t.Context())
