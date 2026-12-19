@@ -21,7 +21,9 @@ Files are named by SHA-256 under `data/uploads/`, which removes duplicate files 
 
 Any change to verified data raises `squads.data_revision`, which makes every snapshot for that squad stale. We rejected
 incremental counters because a missed adjustment leaves wrong numbers that nobody notices.
-**Cost:** the first read after a change recomputes. Expected volume is thousands of games; an issue measures it.
+**Cost:** the first read after a change recomputes. Measured with 5,000 games
+(issue 92): at most 0.4 seconds to recompute any report and 10 ms to read a stored one, so the decision stands. Trends, filtered
+lists and the optimiser are never stored and always take the longer time. `make benchmark` measures again.
 
 ## 5. Attributes as rows
 
