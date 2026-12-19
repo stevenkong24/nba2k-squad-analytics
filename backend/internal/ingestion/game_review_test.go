@@ -289,3 +289,32 @@ func TestExtractAgain(t *testing.T) {
 	_, err = svc.Extract(ctx, e.squad, ing.ID, Retry{})
 	e.wantFault("retry after confirm", err, fault.InvalidState, "")
 }
+
+func TestMisreadAndCroppedBoxScores(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	svc := NewService(e.pool, e.store)
+	players, _ := e.squadOf()
+	misread := e.reviewedGame(svc, "misread", 1)
+	if m := misread.Suggestions[0].Match; m.Status != "similar" || m.PlayerID.Valid || len(m.Candidates) != 1 || m.Candidates[0].PlayerID != players[0] {
+		t.Errorf("a misread gamertag gave %+v", m)
+	}
+	got := strings.Join(codes(misread.Findings), ",")
+	for _, want := range []string{"participants[0].player_id:no_player", "participants[1].stats.fgm:made_exceeds_attempted",
+		"participants[3].stats.pts:points_differ", "team_stats.ours.pts:sum_differs"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%s is not in %s", want, got)
+		}
+	}
+
+	cropped := e.reviewedGame(svc, "cropped", 2)
+	last := cropped.Draft.(*games.Input).Participants[9]
+	if last.Gamertag != nil || last.Stats != (games.StatLine{}) {
+		t.Errorf("the row outside the picture is %+v", last)
+	}
+	for _, f := range cropped.Findings {
+		if !strings.HasSuffix(f.Field.Field, ".build_id") && f.Code != "likely_duplicate" {
+			t.Errorf("missing values gave %+v", f)
+		}
+	}
+}

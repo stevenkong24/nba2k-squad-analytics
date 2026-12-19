@@ -33,7 +33,72 @@ type expected struct {
 	Name     string     `json:"name"`
 }
 
-type tally struct{ right, flagged, wrong int } // flagged and wrong are both misread; wrong was not marked
+// verdict is what became of one value. A missing one is asked from a person; a wrong one can slip through.
+type verdict string
+
+const (
+	right   verdict = "right"
+	missing verdict = "missing"
+	wrong   verdict = "wrong"
+)
+
+// judge compares a value that was read with the one a person saw. A person writes ? for what nobody can read.
+func judge(want, got string, c Confidence) verdict {
+	switch {
+	case want == got || want == "?" && c == Low:
+		return right
+	case got == "":
+		return missing
+	}
+	return wrong
+}
+
+type tally map[verdict]map[Confidence]int
+
+func (t tally) add(v verdict, c Confidence) {
+	if t[v] == nil {
+		t[v] = map[Confidence]int{}
+	}
+	t[v][c]++
+}
+
+// unmarked counts the values that look reliable and are not right.
+func (t tally) unmarked() (n int) {
+	for _, v := range []verdict{missing, wrong} {
+		n += t[v][High] + t[v][Medium]
+	}
+	return n
+}
+
+func (t tally) String() string {
+	all := func(v verdict) int { return t[v][High] + t[v][Medium] + t[v][Low] }
+	return fmt.Sprintf("right %d of %d, missing %d, wrong %d (confidence high %d, medium %d, low %d)", all(right),
+		all(right)+all(missing)+all(wrong), all(missing), all(wrong), t[wrong][High], t[wrong][Medium], t[wrong][Low])
+}
+
+func TestJudge(t *testing.T) {
+	for _, tc := range []struct {
+		want, got string
+		c         Confidence
+		verdict   verdict
+	}{
+		{"12", "12", High, right}, {"0", "0", Low, right}, {"?", "", Low, right}, {"?", "7", High, wrong},
+		{"0", "", Low, missing}, {"12", "", Low, missing}, {"12", "1", Low, wrong}, {"", "3", High, wrong},
+	} {
+		if got := judge(tc.want, tc.got, tc.c); got != tc.verdict {
+			t.Errorf("%q read as %q with %s confidence: %s", tc.want, tc.got, tc.c, got)
+		}
+	}
+	sum := tally{}
+	for _, c := range []Confidence{High, Low, Low} {
+		sum.add(wrong, c)
+	}
+	sum.add(missing, Low)
+	sum.add(right, High)
+	if got := sum.String(); got != "right 1 of 5, missing 1, wrong 3 (confidence high 1, medium 0, low 2)" || sum.unmarked() != 1 {
+		t.Errorf("got %s, %d unmarked", got, sum.unmarked())
+	}
+}
 
 // TestRealScreenshots measures the reader on real screenshots and never prints a name:
 //
@@ -94,7 +159,7 @@ func TestRealScreenshots(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, round := range []string{"examples from the other screenshots", "shipped examples"} {
-		results := map[string]*tally{}
+		results := map[string]tally{}
 		for name, w := range want {
 			glyphs := embedded
 			if round != "shipped examples" {
@@ -111,10 +176,10 @@ func TestRealScreenshots(t *testing.T) {
 			}
 			compare(t, results, name, res, w)
 		}
-		for what, r := range results {
-			t.Logf("%s, %-16s right %d, wrong but marked %d, wrong and unmarked %d", round, what, r.right, r.flagged, r.wrong)
-			if r.wrong > 0 && what != "gamertag" {
-				t.Errorf("%s: %d misread %s values have no mark", round, r.wrong, what)
+		for _, what := range slices.Sorted(maps.Keys(results)) {
+			t.Logf("%s, %-10s %s", round, what, results[what])
+			if n := results[what].unmarked(); n > 0 && what != "gamertag" {
+				t.Errorf("%s: %d misread %s values have no mark", round, n, what)
 			}
 		}
 	}
@@ -153,7 +218,7 @@ func learnScreenshot(t *testing.T, a alphabet, data []byte, w expected) {
 	}
 }
 
-func compare(t *testing.T, results map[string]*tally, name string, res Response, w expected) {
+func compare(t *testing.T, results map[string]tally, name string, res Response, w expected) {
 	t.Helper()
 	var seen []look
 	if err := json.Unmarshal(res.Raw, &seen); err != nil {
@@ -161,26 +226,16 @@ func compare(t *testing.T, results map[string]*tally, name string, res Response,
 	}
 	count := func(what, at, want, got string, c Confidence) {
 		if results[what] == nil {
-			results[what] = &tally{}
+			results[what] = tally{}
 		}
-		r := results[what]
-		switch {
-		case want == got || want == "?" && c == Low:
-			r.right++
-		case c == Low:
-			r.flagged++
-			if what != "gamertag" {
-				t.Logf("  marked: %s %s %s: want %q, got %q", name, what, at, want, got)
-				for _, l := range seen {
-					if l.At == at {
-						t.Logf("    saw %q", l.Text)
-					}
+		v := judge(want, got, c)
+		results[what].add(v, c)
+		if v != right && what != "gamertag" { // a gamertag is never printed
+			t.Logf("  %s with %s confidence: %s %s %s: want %q, got %q", v, c, name, what, at, want, got)
+			for _, l := range seen {
+				if l.At == at {
+					t.Logf("    saw %q", l.Text)
 				}
-			}
-		default:
-			r.wrong++
-			if what != "gamertag" {
-				t.Logf("  NOT MARKED: %s %s %s: want %q, got %q", name, what, at, want, got)
 			}
 		}
 		if want == got && c == Low && what != "gamertag" && os.Getenv("DETAIL") != "" {

@@ -123,13 +123,12 @@ same build or game. Another size or screen is a permanent error that says why. I
 
 Measured on the six screenshots with examples from the other five: 352 of 360 box-score numbers, 34 of 36 grades, 63 of 63
 ratings, and all sides, overalls, heights, weights, wingspans, positions and build names. All 24 quarter scores, 6 final scores and 3 pairs of arrows
-were right. Every misread number and grade was marked low. All 15 of the squad's gamertags were right, and 9 of 14 others; one wrong one was not marked. Tesseract cannot
+were right. Of the 8 numbers not right, 3 were missing and 5 wrong; every one of them was marked low, and so were both grades. All 15 of the squad's gamertags were right, and 9 of 14 others; one wrong one was not marked. Tesseract cannot
 tell a capital I from a small l here. The settings were chosen on these same screenshots, so expect somewhat worse on new ones.
 
-To teach it more, add screenshots and their values to `data/expected.json`, then run in `backend/`:
+To teach it more, add screenshots and their values to `data/expected.json`, run `make measure`, then run in `backend/`:
 
 ```bash
-SCREENSHOTS=../../../data go test ./internal/vision -run Real -v          # measure
 SCREENSHOTS=../../../data LEARN=1 go test ./internal/vision -run Real -v  # rewrite glyphs.json
 ```
 

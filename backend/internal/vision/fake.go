@@ -17,7 +17,7 @@ func newFake(scenario string) (Extractor, error) {
 	switch scenario {
 	case "":
 		return fake{"success"}, nil
-	case "success", "partial", "malformed", "timeout", "refused":
+	case "success", "partial", "misread", "cropped", "malformed", "timeout", "refused":
 		return fake{scenario}, nil
 	}
 	return nil, fmt.Errorf("unknown fake vision scenario %q", scenario)
