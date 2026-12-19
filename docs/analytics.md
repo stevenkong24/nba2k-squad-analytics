@@ -5,7 +5,7 @@ that changes whenever a result could change.
 
 ## Missing data
 
-- A value with no usable input is `null` with a reason, never zero.
+- A value with no usable input is `null` with a reason, never zero: `no_games` or `not_recorded`.
 - Every metric returns its own sample size, because a statistic may be missing from some games.
 - A ratio uses only games where all of its inputs are present.
 - A zero denominator gives `null` (`no_attempts`).
