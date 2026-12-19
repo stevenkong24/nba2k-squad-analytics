@@ -6,6 +6,8 @@ import { Button } from "./Button";
 export type Column<T> = {
   key: string;
   label: string;
+  /** What an abbreviated label stands for. */
+  title?: string;
   /** Null or undefined is shown as "Not recorded". */
   cell: (row: T) => ReactNode;
   /** Set when the API can sort by this key: the direction of the first click. */
@@ -40,7 +42,14 @@ export function Table<T>({
         : sorted === `-${c.key}`
           ? "descending"
           : undefined;
-    if (!c.sort) return { direction, content: c.label };
+    const text = c.title ? (
+      <abbr title={c.title} className="no-underline">
+        {c.label}
+      </abbr>
+    ) : (
+      c.label
+    );
+    if (!c.sort) return { direction, content: text };
     const next = direction
       ? direction === "ascending"
         ? "descending"
@@ -56,7 +65,7 @@ export function Table<T>({
           }
           className="min-h-11 cursor-pointer hover:text-ink"
         >
-          {c.label}
+          {text}
           <span aria-hidden="true" className="inline-block w-4 text-center">
             {direction && (direction === "ascending" ? "▲" : "▼")}
           </span>

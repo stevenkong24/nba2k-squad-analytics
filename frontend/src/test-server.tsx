@@ -1,0 +1,42 @@
+import { render } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { vi } from "vitest";
+
+import { App } from "./App";
+
+export const problem = (status: number, body: object) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/problem+json" },
+  });
+
+/** Opens a page on a server that gives these answers and remembers what was sent to it. */
+export function open(path: string, answers: Record<string, () => unknown>) {
+  const sent: { request: string; body: unknown }[] = [];
+  vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+    const request = `${init.method ?? "GET"} ${url.replace("/api/v1", "").replace(/\?.*/, "")}`;
+    const body: unknown =
+      typeof init.body === "string" ? JSON.parse(init.body) : init.body;
+    sent.push({ request, body });
+    const standard: Record<string, () => unknown> = {
+      "GET /squads": () => ({ items: [{ id: "s", name: "Squad" }] }),
+      "GET /squads/s/members": () => ({
+        items: [
+          { player_id: "1", display_name: "Ayo" },
+          { player_id: "2", display_name: "Bea" },
+        ],
+      }),
+      "GET /squads/s/ingestions": () => ({ items: [], total: 0 }),
+    };
+    const answer = (answers[request] ?? standard[request])?.();
+    return Promise.resolve(
+      answer instanceof Response ? answer : Response.json(answer ?? {}),
+    );
+  });
+  render(
+    <MemoryRouter initialEntries={[`/squads/s${path}`]}>
+      <App />
+    </MemoryRouter>,
+  );
+  return sent;
+}

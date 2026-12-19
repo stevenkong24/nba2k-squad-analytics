@@ -12,7 +12,7 @@ type Props = {
   /** What was there before, by field, for values that were changed. Null means it was empty. */
   before: Map<string, unknown>;
   unsure?: string[];
-  members: Member[];
+  members: Pick<Member, "player_id" | "display_name">[];
   suggestions: Suggestion[];
   change: (values: Record<string, string>) => void;
 };
@@ -23,6 +23,9 @@ export function gameLabel(texts: Record<string, string>) {
     our_score: "Your score",
     opponent_score: "Opponent's score",
     result: "Result",
+    ended_early: "Ended early",
+    is_ai: "AI player",
+    reason: "Reason",
     opponent_name: "Opponent's name",
     participants: "Rows",
     "quarters.ours": "Your quarters",
@@ -429,7 +432,7 @@ function Squad({
                   ))}
                 </div>
               )}
-              {build && (
+              {build && build.reasons.length > 0 && (
                 <p className="mt-1 text-note text-quiet">
                   Evidence: {build.confidence}. {build.reasons.join(". ")}.
                 </p>

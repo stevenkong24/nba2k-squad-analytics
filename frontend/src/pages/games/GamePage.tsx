@@ -1,0 +1,267 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useId, useState } from "react";
+import { useLocation, useOutletContext } from "react-router";
+
+import {
+  api,
+  type Game,
+  type GameEvent,
+  type GamePlayer,
+  type List,
+  type Side,
+  type Squad,
+  type Stats,
+} from "../../api/client";
+import { Button, LinkButton } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
+import { Form, TextField } from "../../components/Form";
+import { Failure, Loading, Success } from "../../components/states";
+import { Table } from "../../components/Table";
+import { counts, sides } from "../import/gameDraft";
+import { Screenshots } from "../import/review";
+import { changedField, Result, shown, status, useGame, who } from "./parts";
+
+export function GamePage() {
+  const { path, game } = useGame();
+  return (
+    <>
+      <title>Game – NBA 2K Squad Analytics</title>
+      {game.data ? (
+        <Details game={game.data} path={path} />
+      ) : game.error ? (
+        <Failure error={game.error} onRetry={() => void game.refetch()} />
+      ) : (
+        <Loading what="the game" />
+      )}
+    </>
+  );
+}
+
+function Details({ game, path }: { game: Game; path: string }) {
+  const squad = useOutletContext<Squad>();
+  const state = useLocation().state as { done?: string } | null;
+  const [done, setDone] = useState(state?.done ?? "");
+  const [asking, setAsking] = useState(false);
+  const voided = game.voided_at !== null;
+  return (
+    <div className="grid grid-cols-1 gap-6 py-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-title">
+            <Result game={game} />
+            {game.opponent_name && ` against ${game.opponent_name}`}
+          </h1>
+          <p className="text-quiet">
+            Added {new Date(game.created_at).toLocaleString()}. {status(game)}.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {!voided && (
+            <LinkButton to={`/squads/${squad.id}/games/${game.id}/correct`}>
+              Correct
+            </LinkButton>
+          )}
+          <Button
+            look={voided ? "plain" : "danger"}
+            onClick={() => setAsking(true)}
+          >
+            {voided ? "Restore" : "Void"}
+          </Button>
+        </div>
+      </div>
+      <Success>{done}</Success>
+      {asking && (
+        <VoidDialog
+          path={path}
+          voided={voided}
+          onClose={() => setAsking(false)}
+          onDone={(message) => {
+            setAsking(false);
+            setDone(message);
+          }}
+        />
+      )}
+      <Quarters game={game} />
+      {sides.map(({ side }) => (
+        <BoxScore key={side} game={game} side={side} />
+      ))}
+      <History game={game} path={path} />
+      <section>
+        <h2 className="mb-2 text-section">Original screenshots</h2>
+        <Screenshots ids={game.upload_ids} />
+      </section>
+    </div>
+  );
+}
+
+function VoidDialog({
+  path,
+  voided,
+  onClose,
+  onDone,
+}: {
+  path: string;
+  voided: boolean;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  const queries = useQueryClient();
+  return (
+    <Dialog
+      title={voided ? "Count this game again?" : "Void this game?"}
+      onClose={onClose}
+    >
+      <p className="mt-2 text-quiet">
+        {voided
+          ? "It counts in every statistic again."
+          : "It stays here with its screenshots, but no statistic counts it. You can restore it later."}
+      </p>
+      <Form
+        submit={voided ? "Restore" : "Void"}
+        onCancel={onClose}
+        save={async ({ reason }) => {
+          await api(`${path}/${voided ? "restore" : "void"}`, {
+            method: "POST",
+            body: { reason },
+          });
+          await queries.invalidateQueries(); // every statistic may have changed
+          onDone(voided ? "The game counts again." : "The game was voided.");
+        }}
+      >
+        <TextField name="reason" label="Reason" maxLength={500} />
+      </Form>
+    </Dialog>
+  );
+}
+
+function Quarters({ game }: { game: Game }) {
+  const length = Math.max(
+    game.quarters.ours?.length ?? 0,
+    game.quarters.opponent?.length ?? 0,
+  );
+  if (length === 0)
+    return <p className="text-quiet">The quarters were not recorded.</p>;
+  return (
+    <section>
+      <h2 className="text-section">By quarter</h2>
+      <div className="max-w-xl">
+        <Table
+          label="Points by quarter"
+          rows={sides}
+          rowKey={(s) => s.side}
+          columns={[
+            { key: "team", label: "Team", cell: (s) => s.label },
+            ...Array.from({ length }, (_, i) => ({
+              key: String(i),
+              label: i < 4 ? `Q${i + 1}` : `OT${i - 3}`,
+              numeric: true,
+              cell: (s: { side: Side }) => game.quarters[s.side]?.[i],
+            })),
+          ]}
+        />
+      </div>
+    </section>
+  );
+}
+
+type Line = { id: string; stats: Stats; player?: GamePlayer };
+
+function BoxScore({ game, side }: { game: Game; side: Side }) {
+  const label = side === "ours" ? "Your box score" : "Opponent's box score";
+  const total = game.team_stats[side];
+  const rows: Line[] = game.participants
+    .filter((p) => p.side === side)
+    .map((player) => ({ id: player.id, stats: player.stats, player }));
+  if (Object.values(total).some((v) => v !== null))
+    rows.push({ id: "total", stats: total });
+  return (
+    <section>
+      <h2 className="text-section">{label}</h2>
+      <Table
+        label={label}
+        rows={rows}
+        rowKey={(r) => r.id}
+        columns={[
+          {
+            key: "player",
+            label: "Player",
+            cell: ({ player }) =>
+              player ? (
+                <span className="inline-block min-w-40">
+                  {player.gamertag ?? "Gamertag not recorded"}
+                  <span className="block text-note font-normal text-quiet">
+                    {who(player)}
+                  </span>
+                </span>
+              ) : (
+                "Total on the screen"
+              ),
+          },
+          {
+            key: "grade",
+            label: "Grade",
+            cell: (r) => (r.player ? r.player.grade : ""),
+          },
+          ...counts.map((c) => ({
+            key: c.key,
+            label: c.short,
+            title: c.label,
+            numeric: true,
+            cell: (r: Line) => r.stats[c.key],
+          })),
+        ]}
+      />
+    </section>
+  );
+}
+
+const actions = {
+  confirmed: "Added",
+  corrected: "Corrected",
+  voided: "Voided",
+  restored: "Restored",
+};
+
+function History({ game, path }: { game: Game; path: string }) {
+  const squad = useOutletContext<Squad>();
+  const id = useId();
+  const history = useQuery({
+    queryKey: ["games", squad.id, "history", game.id, game.revision],
+    queryFn: ({ signal }) =>
+      api<List<GameEvent>>(`${path}/history`, { signal }),
+  });
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="text-section">
+        History
+      </h2>
+      {history.data ? (
+        <ol>
+          {history.data.items.map((e, i) => (
+            <li key={i} className="border-t border-line py-2">
+              <strong>{actions[e.action]}</strong>{" "}
+              <span className="text-quiet">
+                {new Date(e.created_at).toLocaleString()}
+              </span>
+              {e.reason && <p>Reason: {e.reason}</p>}
+              {e.action === "corrected" && (
+                <ul className="text-quiet">
+                  {e.changes.map((c) => (
+                    <li key={c.field}>
+                      {changedField(c.field, game)}: {shown(c.before)} →{" "}
+                      {shown(c.after)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : history.error ? (
+        <Failure error={history.error} onRetry={() => void history.refetch()} />
+      ) : (
+        <Loading what="the history" />
+      )}
+    </section>
+  );
+}

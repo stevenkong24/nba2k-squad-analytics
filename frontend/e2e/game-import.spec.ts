@@ -65,6 +65,41 @@ test("a game is added from a screenshot", async ({ page }) => {
   await add.click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]{36}$/);
 
+  const game = page.url();
+  await expect(page.getByText("The game was added.")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  // A correction, then voiding and restoring.
+  await page.getByRole("link", { name: "Correct" }).click();
+  await page.getByLabel("Assists, Guard_One").fill("");
+  await page.getByLabel("Reason").fill("Hard to read");
+  await page.getByRole("button", { name: "Save correction" }).click();
+  await expect(page.getByText("The correction was saved.")).toBeVisible();
+  await expect(
+    page.getByText("Assists, Guard_One: 9 → not recorded"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Void" }).click();
+  await page.getByLabel("Reason").fill("Test");
+  await page.getByRole("dialog").getByRole("button", { name: "Void" }).click();
+  await expect(page.getByText("The game was voided.")).toBeVisible();
+  await page.screenshot({ path: "test-results/game.png", fullPage: true });
+  await page.getByRole("link", { name: "Games", exact: true }).click();
+  await expect(page.getByText(/No games yet/)).toBeVisible();
+  await page.getByLabel("Show").selectOption("Voided games too");
+  await expect(page.getByText("Voided, doesn't count")).toBeVisible();
+  await page.screenshot({ path: "test-results/games.png", fullPage: true });
+  await page.goto(game);
+  await page.getByRole("button", { name: "Restore" }).click();
+  await page.getByLabel("Reason").fill("It was ours");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByText("The game counts again.")).toBeVisible();
+
   // The same image leads to the recorded game.
   await page.goto(`/squads/${squad.id}/import`);
   await page.getByLabel("Screenshots of one game").setInputFiles(image);

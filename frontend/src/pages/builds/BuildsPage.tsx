@@ -1,23 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation, useOutletContext } from "react-router";
 
-import {
-  api,
-  ApiError,
-  type Build,
-  type List,
-  type Member,
-  type Squad,
-} from "../../api/client";
+import { api, ApiError, type Squad } from "../../api/client";
 import { Button, LinkButton } from "../../components/Button";
 import { Filters } from "../../components/Filters";
 import { Failure, Loading, Success } from "../../components/states";
 import { Table, type Column } from "../../components/Table";
 import { useUrlState } from "../../urlState";
 import { feet } from "./convert";
-
-type Row = Build & { player: string };
+import { useBuilds, type SquadBuild as Row } from "./queries";
 
 export function BuildsPage() {
   const squad = useOutletContext<Squad>();
@@ -27,26 +19,7 @@ export function BuildsPage() {
   const state = useLocation().state as { done?: string } | null;
   const [done, setDone] = useState(state?.done ?? "");
 
-  // shortcut: at most 100 builds for each player, add paging when somebody has more.
-  const builds = useQuery({
-    queryKey: ["builds", squad.id],
-    queryFn: async ({ signal }) => {
-      const members = await api<List<Member>>(
-        `/squads/${squad.id}/members?limit=100`,
-        { signal },
-      );
-      const rows = await Promise.all(
-        members.items.map(async (m) => {
-          const { items } = await api<List<Build>>(
-            `/players/${m.player_id}/builds?include_archived=true&limit=100`,
-            { signal },
-          );
-          return items.map((b): Row => ({ ...b, player: m.display_name }));
-        }),
-      );
-      return rows.flat();
-    },
-  });
+  const builds = useBuilds(squad.id);
   const archive = useMutation({
     mutationFn: async ({
       build,

@@ -260,3 +260,27 @@ export type GameIngestion = Ingestion<{ notes?: string[] }, GameDraft> & {
   /** Fields that the reader was not sure about. */
   unsure: string[] | null;
 };
+
+export type GamePlayer = Participant & {
+  id: string;
+  player_name: string | null;
+  build_nickname: string | null;
+};
+
+export type Game = Omit<GameDraft, "participants"> & {
+  id: string;
+  edition: string;
+  revision: number;
+  participants: GamePlayer[];
+  upload_ids: string[];
+  voided_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type GameEvent = {
+  action: "confirmed" | "corrected" | "voided" | "restored";
+  reason: string | null;
+  changes: { field: string; before: unknown; after: unknown }[];
+  created_at: string;
+};
