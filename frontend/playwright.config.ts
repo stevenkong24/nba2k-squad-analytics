@@ -12,6 +12,7 @@ const web = "http://127.0.0.1:5174";
 
 export default defineConfig({
   testDir: "e2e",
+  workers: 1, // the tests share one database, and 01-smoke runs first to see it empty
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: { baseURL: web, trace: "retain-on-failure" },

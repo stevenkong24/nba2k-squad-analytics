@@ -65,3 +65,9 @@ fifth teammate is an unregistered person.
 ## 13. PostgreSQL on port 5433
 
 The owner's machine already runs another PostgreSQL on 5432. Ours moves rather than theirs.
+
+## 14. React Router and TanStack Query
+
+Nine sections need links, a working back button and the squad in the address, and nearly every page loads data with loading,
+error and retry states. Both libraries are widely used and small, and replace code we would otherwise write for each page.
+**Cost:** two dependencies to keep current. React Router 8 raises the minimum Node version to 22.22.

@@ -1,7 +1,95 @@
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
+import { useState } from "react";
+import { Navigate, Route, Routes } from "react-router";
+
+import { api, type List, type Squad } from "./api/client";
+import { Shell } from "./components/Shell";
+import { Failure, Loading, Notice } from "./components/states";
+import { sections } from "./sections";
+
 export function App() {
+  // Retrying is the person's choice: each failure offers a button.
+  const [queries] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
   return (
-    <main>
-      <h1>NBA 2K Squad Analytics</h1>
-    </main>
+    <QueryClientProvider client={queries}>
+      <Pages />
+    </QueryClientProvider>
+  );
+}
+
+function Pages() {
+  const squads = useQuery({
+    queryKey: ["squads"],
+    queryFn: ({ signal }) => api<List<Squad>>("/squads?limit=100", { signal }),
+  });
+  const outside = "mx-auto max-w-7xl px-4 sm:px-6";
+  if (squads.isPending)
+    return (
+      <main className={outside}>
+        <Loading what="your squads" />
+      </main>
+    );
+  if (squads.isError)
+    return (
+      <main className={outside}>
+        <Failure error={squads.error} onRetry={() => void squads.refetch()} />
+      </main>
+    );
+  const first = squads.data.items[0];
+  if (!first)
+    return (
+      <main className={outside}>
+        <Notice title="No squad yet">
+          The page for creating one isn't built yet.
+        </Notice>
+      </main>
+    );
+  return (
+    <Routes>
+      <Route
+        path="/"
+        element={<Navigate to={`/squads/${first.id}`} replace />}
+      />
+      <Route
+        path="/squads/:squadId"
+        element={<Shell squads={squads.data.items} />}
+      >
+        {sections.map(({ path, label }) => (
+          <Route key={path} path={path} element={<NotBuilt label={label} />} />
+        ))}
+        <Route path="*" element={<NotFound />} />
+      </Route>
+      <Route
+        path="*"
+        element={
+          <main className={outside}>
+            <NotFound />
+          </main>
+        }
+      />
+    </Routes>
+  );
+}
+
+function NotBuilt({ label }: { label: string }) {
+  return (
+    <>
+      <title>{`${label} – NBA 2K Squad Analytics`}</title>
+      <Notice title={label}>This page isn't built yet.</Notice>
+    </>
+  );
+}
+
+function NotFound() {
+  return (
+    <Notice title="Page not found">
+      Nothing lives at this address. Use the menu, or go back.
+    </Notice>
   );
 }

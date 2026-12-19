@@ -1,0 +1,80 @@
+export type FieldError = { field: string; code: string; message: string };
+
+export type List<T> = {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+export type Metric = {
+  value: number | null;
+  sample_size: number;
+  reliability: "insufficient" | "low" | "moderate" | "high";
+  estimate: boolean;
+  unavailable_reason: string | null;
+};
+
+export type Squad = {
+  id: string;
+  name: string;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Every failed request, in the problem shape from docs/api-contracts.md. The type "unreachable" is added here. */
+export class ApiError extends Error {
+  override name = "ApiError";
+  constructor(
+    readonly type: string,
+    message: string,
+    readonly fields: FieldError[] = [],
+    readonly requestId?: string,
+  ) {
+    super(message);
+  }
+}
+
+type Problem = {
+  type: string;
+  title: string;
+  request_id: string;
+  errors: FieldError[];
+};
+
+export async function api<T>(
+  path: string,
+  options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+): Promise<T> {
+  const { method = "GET", body, signal } = options;
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1${path}`, {
+      method,
+      signal: signal ?? null,
+      ...(body !== undefined && {
+        body: JSON.stringify(body),
+        headers: { "Content-Type": "application/json" },
+      }),
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw unreachable();
+  }
+  if (response.status === 204) return undefined as T;
+  const type = response.headers.get("Content-Type") ?? "";
+  if (type.startsWith("application/problem+json")) {
+    const p = (await response.json()) as Problem;
+    throw new ApiError(p.type, p.title, p.errors, p.request_id);
+  }
+  // The dev proxy answers with a plain error page when the API is not running.
+  if (!response.ok || !type.startsWith("application/json")) throw unreachable();
+  return (await response.json()) as T;
+}
+
+function unreachable() {
+  return new ApiError(
+    "unreachable",
+    "The app can't reach its server. Check that the API is running (make api), then try again.",
+  );
+}

@@ -8,7 +8,7 @@ game data.
 
 ## Requirements
 
-Go 1.26, Node 22.13 or newer, Make, and Docker with Compose.
+Go 1.26, Node 22.22 or newer, Make, and Docker with Compose.
 
 ## Run it
 

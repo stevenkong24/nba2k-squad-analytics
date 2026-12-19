@@ -51,9 +51,13 @@ attempt is retried. The frontend polls the ingestion until its status changes.
 
 ## Frontend
 
-React, TypeScript, Tailwind and Vite, in `frontend/src/`. Planned layout: `api/` for the typed client, `components/` for
-shared UI, and `pages/` for one folder per section. Values arrive already calculated; the frontend formats and never
-derives statistics. In development, Vite proxies `/api` to the Go server.
+React, TypeScript, Tailwind and Vite, in `frontend/src/`. `api/` holds the typed client, `components/` the shared UI,
+`sections.ts` the navigation, and `pages/` one folder per section once it is built. Values arrive already calculated; the frontend formats and never
+derives statistics.
+
+Every page address contains the squad, for example `/squads/{id}/players`. Filters belong in the address too, so links and
+the back button work. TanStack Query loads and caches data. Failed requests become an `ApiError` with typed field errors,
+and are retried only when the person asks. In development, Vite proxies `/api` to the Go server.
 
 ## Security and privacy
 
