@@ -1,6 +1,7 @@
 # API contracts
 
-JSON over REST under `/api/v1`. Only `GET /health` exists today; the rest is the contract that issues implement.
+JSON over REST under `/api/v1`. `GET /health` and the endpoints marked ✓ exist; the rest is the contract that
+issues implement.
 
 ## Conventions
 
@@ -50,7 +51,7 @@ Every metric has the same shape:
 |---|---|
 | `GET POST /squads`, `GET PATCH S` | Squads |
 | `GET POST S/members`, `DELETE S/members/{player_id}` | Membership; delete ends it and keeps history |
-| `GET POST /players`, `GET PATCH /players/{id}` | Players; `PATCH` can archive |
+| ✓ `GET POST /players`, `GET PATCH /players/{id}` | Players; `POST` needs a first gamertag; `PATCH` takes `archived`, and `"bio": ""` clears it; `include_archived=true` lists archived players too |
 | `POST /players/{id}/gamertags` | Add or rename |
 | `GET POST /players/{id}/builds`, `GET PATCH /builds/{id}` | Builds with attributes |
 | `GET /editions/{code}/attributes` | Attribute definitions |

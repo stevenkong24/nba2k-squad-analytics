@@ -20,7 +20,7 @@ func TestHealth(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			New(func(context.Context) error { return tc.err }).
+			New(Services{Ping: func(context.Context) error { return tc.err }}).
 				ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/health", nil))
 			if rec.Code != tc.code || !strings.Contains(rec.Body.String(), tc.body) {
 				t.Fatalf("got %d %s", rec.Code, rec.Body)

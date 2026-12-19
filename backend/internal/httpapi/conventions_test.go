@@ -149,7 +149,7 @@ func TestEmptyListIsNotNull(t *testing.T) {
 }
 
 func TestRouterErrors(t *testing.T) {
-	api := New(nil)
+	api := New(Services{})
 	if rec, p := call(t, api, httptest.NewRequest("GET", "/api/v1/nope", nil)); rec.Code != 404 || p.Type != "not_found" {
 		t.Errorf("unknown path: %d", rec.Code)
 	}

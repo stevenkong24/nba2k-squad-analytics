@@ -8,21 +8,29 @@ import (
 	"time"
 
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 )
 
-// New returns the API handler. ping reports whether the database is reachable.
-func New(ping func(context.Context) error) http.Handler {
+// Services are the domain services that the API exposes. Ping reports whether the database is reachable.
+type Services struct {
+	Ping    func(context.Context) error
+	Players *players.Service
+}
+
+// New returns the API handler.
+func New(s Services) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/v1/health", handler(func(w http.ResponseWriter, r *http.Request) error {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
 		status, code := "ok", http.StatusOK
-		if err := ping(ctx); err != nil {
+		if err := s.Ping(ctx); err != nil {
 			slog.ErrorContext(ctx, "database ping failed", "request_id", requestID(ctx), "error", err)
 			status, code = "database_unavailable", http.StatusServiceUnavailable
 		}
 		return writeJSON(w, r, code, map[string]string{"status": status})
 	}))
+	registerPlayers(mux, s.Players)
 	mux.Handle("/", handler(func(http.ResponseWriter, *http.Request) error {
 		return fault.New(fault.NotFound, "No such endpoint")
 	}))

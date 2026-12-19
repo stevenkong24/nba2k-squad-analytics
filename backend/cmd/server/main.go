@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/httpapi"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 )
 
 func main() {
@@ -25,6 +26,7 @@ func main() {
 }
 
 func run() error {
+	time.Local = time.UTC // the API contract promises UTC times
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -38,7 +40,8 @@ func run() error {
 	}
 	defer pool.Close()
 
-	srv := &http.Server{Addr: addr, Handler: httpapi.New(pool.Ping), ReadHeaderTimeout: 5 * time.Second}
+	api := httpapi.New(httpapi.Services{Ping: pool.Ping, Players: players.NewService(pool)})
+	srv := &http.Server{Addr: addr, Handler: api, ReadHeaderTimeout: 5 * time.Second}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()
 	slog.Info("listening", "addr", addr)

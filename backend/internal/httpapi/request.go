@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
 )
 
@@ -96,4 +98,13 @@ func newList[T any](items []T, total int64, p page) list[T] {
 		items = []T{}
 	}
 	return list[T]{items, total, p.Limit, p.Offset}
+}
+
+// pathID reads an ID from the path. A badly formed ID cannot exist, so it is simply not found.
+func pathID(r *http.Request, name string) (pgtype.UUID, error) {
+	var id pgtype.UUID
+	if err := id.Scan(r.PathValue(name)); err != nil {
+		return id, fault.New(fault.NotFound, "No such record")
+	}
+	return id, nil
 }
