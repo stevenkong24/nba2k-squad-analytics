@@ -40,7 +40,7 @@ Comparing `payload` with `draft` shows exactly which values a person changed.
 
 ## What the screens show
 
-Taken from four build and three box-score screenshots supplied by the owner on 2026-12-19, all 1920 × 1080 from an Xbox.
+Taken from six build and three box-score screenshots supplied by the owner on 2026-12-19, all 1920 × 1080 from an Xbox.
 
 **Attribute Upgrades (builds).** 21 attributes in six colour groups, left to right, exactly as seeded in
 `attribute_definitions`. The label runs up the left of each bar.
@@ -128,11 +128,12 @@ same build or game. Another size or screen is a permanent error that says why. I
 | Medium | Text that Tesseract scores 80 or more |
 | Low | Anything doubtful or possibly covered: for example a rating below 25, or more shots made than attempted |
 
-Measured on the seven screenshots with examples from the others: 352 of 360 box-score numbers, 34 of 36 grades, 84 of 84
+Measured on the nine screenshots with examples from the others: 352 of 360 box-score numbers, 34 of 36 grades, 126 of 126
 ratings, and all sides, overalls, heights, weights, wingspans, positions and build names. All 24 quarter scores, 6 final scores and 3 pairs of arrows
 were right. Of the 8 numbers not right, 3 were missing and 5 wrong; every one of them was marked low, and so were both grades. All 15 of the squad's gamertags were right, and 9 of 14 others; one wrong one was not marked. Tesseract cannot
 tell a capital I from a small l here. The settings were chosen on these same screenshots, so expect somewhat worse on new ones.
-Only one 2K Card was available. Its digits were read with examples from the other build screen, so it needed none of its own.
+Three of the nine are 2K Cards. Their 63 ratings were right before any of them was used as an example. One of their three gamertags
+ended in a zero that was read as the letter O; it was marked low.
 
 To teach it more, add screenshots and their values to `data/expected.json`, run `make measure`, then run in `backend/`:
 
