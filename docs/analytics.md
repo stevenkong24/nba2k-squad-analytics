@@ -60,7 +60,9 @@ The interface says so.
 
 Rankings sort by **adjusted win rate**: `(wins + 10 × squad win rate) / (games + 10)`. This pulls small samples towards
 the squad's average, so a 2–0 lineup cannot outrank a 30–15 one. The raw win rate, the record and a 95% Wilson interval
-are always shown beside it. Tier limits and the weight of 10 are starting choices, kept as named constants in one file.
+are always shown beside it. A metric's
+tier comes from its own sample size. Tier limits and the weight of 10 are starting choices, kept in
+`analytics/reliability.go`.
 
 ## Lineups and combinations
 

@@ -16,10 +16,11 @@ const (
 
 // Metric is one result with the evidence behind it. A nil Value always comes with a reason.
 type Metric struct {
-	Value             *float64 `json:"value"`
-	SampleSize        int      `json:"sample_size"` // games that had every input
-	Estimate          bool     `json:"estimate"`
-	UnavailableReason *string  `json:"unavailable_reason"`
+	Value             *float64    `json:"value"`
+	SampleSize        int         `json:"sample_size"` // games that had every input
+	Reliability       Reliability `json:"reliability"`
+	Estimate          bool        `json:"estimate"`
+	UnavailableReason *string     `json:"unavailable_reason"`
 }
 
 // Line is one box-score row, for a player or a team. Nil means not recorded.
@@ -177,7 +178,7 @@ func ratio[T any](games []T, parts func(T) (numerator, denominator float64, ok b
 }
 
 func metric(numerator, denominator float64, used, games int) Metric {
-	m := Metric{SampleSize: used}
+	m := Metric{SampleSize: used, Reliability: ReliabilityOf(used)}
 	reason := ""
 	switch {
 	case games == 0:
