@@ -39,6 +39,7 @@ test.each(surfaces.flatMap((s) => marks.map((m) => [m, s] as const)))(
   },
 );
 
-test("text on an accent button meets WCAG AA", () => {
+test("dark text on accent buttons and the court floor meets WCAG AA", () => {
+  expect(contrast("on-accent", "floor")).toBeGreaterThanOrEqual(4.5);
   expect(contrast("on-accent", "accent")).toBeGreaterThanOrEqual(4.5);
 });

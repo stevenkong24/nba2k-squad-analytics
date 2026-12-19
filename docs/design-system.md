@@ -8,12 +8,18 @@ page cannot use anything else by accident.
 
 ## Idea
 
-The app's job is to stop small samples from looking like facts, so uncertainty is the main visual element. The **evidence
-strip** draws a win rate as its likely range instead of a single number. Everything around it stays quiet.
+The **court** is the main visual. Picking a lineup moves its players to their positions on a half-court, so the choice and
+its result are seen together. The fifth slot shows the AI player with a dashed outline, because it is left out of squad
+totals. Everything else stays dark and plain. Use the court only where a lineup is the subject.
+
+The **range bar** stops small samples from looking like facts. It draws a win rate as its likely range on a shared 0–100
+scale:
 
 - Solid bar: the 95% interval. More games make it shorter.
 - White mark: the adjusted win rate used for ranking.
 - Dashed outline without a mark: fewer than 5 games, so not ranked.
+
+Put the evidence for a choice directly under the control that changes it.
 
 ## Colour
 
@@ -26,6 +32,7 @@ strip** draws a win rate as its likely range instead of a single number. Everyth
 | `accent` | Links, current section, focus, main button. Never a result |
 | `win`, `loss` | Results |
 | `danger` | Errors and destructive actions |
+| `floor`, `floor-seam`, `floor-line`, `floor-paint` | The drawn court only |
 | `series-1` to `series-4` | Chart lines, one per player or build |
 
 `src/tokens.test.ts` checks every text colour on every surface for WCAG AA (4.5:1), and control borders and chart marks
@@ -38,7 +45,7 @@ The four series colours were chosen by simulating protanopia, deuteranopia and t
 
 | State | Shown as |
 |---|---|
-| Win, loss | Filled square with `W`, outlined square with `L` |
+| Win, loss | Filled bar above the line with `+`, outlined bar below it with `−` |
 | Reliability | The words High, Moderate, Low or Too few games |
 | Not ranked | "Not ranked" instead of an adjusted rate |
 | Missing | "Not recorded" or the reason. Never 0, a dash or an empty cell |
@@ -46,14 +53,15 @@ The four series colours were chosen by simulating protanopia, deuteranopia and t
 
 ## Type
 
-One typeface, Archivo (OFL licence), served from our own files. Its width is adjustable: headings and the score are wide,
-and tables are narrow so that more columns fit. Digits in tables have equal widths.
+One typeface, Archivo (OFL licence), served from our own files. Its width is adjustable: headings,
+player names and tables are narrow, and body text is normal. Digits in tables have equal widths.
 
-Sizes: `note` 13, `body` 15, `section` 18, `title` 26, `score` 56 pixels at the default browser setting. Use sentence case.
+Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default browser setting. Use sentence case.
 
 ## Layout
 
 - Spacing uses Tailwind's 4-pixel steps. Table cells have 12 by 8 pixels of padding.
+- Navigation is one row across the top. It folds into a menu below 1024 pixels.
 - Prefer tables. Do not put sections in cards. Corners are 2 pixels on marks and 4 on controls.
 - Controls are at least 44 pixels high.
 - Wide tables scroll inside their own focusable region; the page itself never scrolls sideways.
