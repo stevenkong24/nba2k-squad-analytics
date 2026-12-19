@@ -72,9 +72,62 @@ type Extraction struct {
 	FinishedAt    *time.Time
 }
 
+type Game struct {
+	ID                pgtype.UUID
+	SquadID           pgtype.UUID
+	Edition           string
+	IngestionID       pgtype.UUID
+	PlayedAt          time.Time
+	PlayedAtPrecision string
+	OurScore          int16
+	OpponentScore     int16
+	Result            string
+	EndedEarly        bool
+	OpponentName      *string
+	Metadata          []byte
+	Fingerprint       *string
+	Revision          int32
+	VoidedAt          *time.Time
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
 type GameEdition struct {
 	Code string
 	Name string
+}
+
+type GameParticipant struct {
+	ID             pgtype.UUID
+	GameID         pgtype.UUID
+	Side           string
+	Slot           int16
+	Gamertag       *string
+	IsAi           bool
+	PlayerID       pgtype.UUID
+	BuildID        pgtype.UUID
+	PositionPlayed *string
+}
+
+type GameTeamStat struct {
+	GameID pgtype.UUID
+	Side   string
+	Pts    *int16
+	Fgm    *int16
+	Fga    *int16
+	Tpm    *int16
+	Tpa    *int16
+	Ftm    *int16
+	Fta    *int16
+	Oreb   *int16
+	Dreb   *int16
+	Reb    *int16
+	Ast    *int16
+	Stl    *int16
+	Blk    *int16
+	Tov    *int16
+	Pf     *int16
+	Extra  []byte
 }
 
 type Ingestion struct {
@@ -104,6 +157,28 @@ type Player struct {
 	ArchivedAt  *time.Time
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+}
+
+type PlayerGameStat struct {
+	ParticipantID pgtype.UUID
+	Minutes       *int16
+	Pts           *int16
+	Fgm           *int16
+	Fga           *int16
+	Tpm           *int16
+	Tpa           *int16
+	Ftm           *int16
+	Fta           *int16
+	Oreb          *int16
+	Dreb          *int16
+	Reb           *int16
+	Ast           *int16
+	Stl           *int16
+	Blk           *int16
+	Tov           *int16
+	Pf            *int16
+	PlusMinus     *int16
+	Extra         []byte
 }
 
 type PlayerGamertag struct {
