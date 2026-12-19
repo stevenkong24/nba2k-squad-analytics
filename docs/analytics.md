@@ -106,19 +106,43 @@ A candidate is four members, each with a build and a position, all positions dif
 
 1. Each component becomes a 0–100 score: `50 + 50 × clamp((value − squad average) / scale, −1, 1)`. Scales are fixed,
    documented constants. Turnovers and points conceded are inverted.
-2. Each value is first shrunk towards the squad average by the same rule as win rate.
+2. Each value is first shrunk towards the squad average by the same rule as win rate. Build compatibility is already made of
+   adjusted rates, so it is not shrunk twice.
 3. The overall score is the weighted mean of available components. Missing components are listed and their weights shared
-   among the rest; below half of the total weight, there is no overall score.
+   among the rest; below half of the total weight, there is no overall score. A component with fewer than 5 games is missing.
 
 | Output | When |
 |---|---|
 | `historical` | The exact lineup has at least 5 games |
-| `projection` | It does not, but every pair has at least 5 games. Uses pair results, in a separate field |
+| `projection` | It does not, but every pair, with the same builds and positions, has at least 5 games. Each component is the mean of its six pairs, in a separate field |
 | `insufficient_evidence` | Otherwise. No score, shown as unknown |
 
-Components: win rate, scoring margin, offence, defence, individual efficiency, turnovers, rebounding, assists and build
-compatibility (the adjusted win rate of its build pairs). Opponent composition is a filter on the historical games, with
-the reduced sample size shown. Presets are balanced, offence and defence. Explanations are generated from component scores.
+A scale is the distance from the squad average that moves a score from 50 to 0 or 100. They are judgements about what a large
+difference between lineups of one squad is, not results. Raise `formula_version` when one changes.
+
+| Component | Measured as | Scale | Reason | Balanced | Offence | Defence |
+|---|---|---|---|---|---|---|
+| `win_rate` | Win rate | 0.25 | From half of the games to three in four | 20 | 10 | 10 |
+| `margin` | Scoring margin | 10 | Ten points is a clear win | 15 | 10 | 10 |
+| `offence` | Points scored | 10 | As for the margin | 10 | 30 | 5 |
+| `defence` | Points conceded, inverted | 10 | As for the margin | 10 | 5 | 40 |
+| `efficiency` | True shooting of the members together | 0.08 | About the gap between an average and a very good shooter | 10 | 20 | 5 |
+| `turnovers` | Turnovers, inverted | 4 | One more or fewer for each member | 10 | 10 | 5 |
+| `rebounding` | Rebound margin | 8 | Two for each member | 10 | 5 | 20 |
+| `assists` | Assists | 6 | One and a half for each member | 5 | 10 | 0 |
+| `compatibility` | Mean adjusted win rate of the six build pairs, at any position | 0.25 | As for the win rate | 10 | 0 | 5 |
+
+Own weights go from 0 to 100 for each component and are divided by their sum. The squad average is taken over the same games
+as the lineup. With a filter on opponent positions these are only the games whose opponents included those positions; games with
+an unknown opponent position are left out and counted. Opponents' builds are never known.
+
+Candidates combine each member's allowed active builds and positions, with four different positions. More than 50,000 of them is
+an error. Historical results and projections are ranked in separate lists, by overall score, then games, then a fixed order.
+A candidate without an overall score counts as insufficient. Ranking uses no other rule, so a projection may score higher than a
+result and is still shown second.
+
+A score from 60 is a strength and one up to 40 a weakness; at most three of each are named, the furthest from 50 first. Texts come
+from fixed templates and only repeat numbers of the response.
 
 ## Recalculation
 

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"slices"
@@ -96,6 +97,33 @@ func registerAnalytics(mux *http.ServeMux, svc *reports.Service) {
 		return svc.Matchups(r.Context(), squadID, reports.MatchupSearch{By: q.Get("by"), ConfirmedOnly: confirmed, PlayerID: q.Get("player_id"),
 			BuildID: q.Get("build_id"), Position: q.Get("position"), OpponentPosition: q.Get("opponent_position")}, edition)
 	})
+}
+
+func registerOptimiser(mux *http.ServeMux, svc *reports.Service) {
+	mux.Handle("GET /api/v1/optimiser/setup", handler(func(w http.ResponseWriter, r *http.Request) error {
+		return writeJSON(w, r, http.StatusOK, reports.OptimiserSetup())
+	}))
+	ask(mux, "evaluate", svc.Evaluate)
+	ask(mux, "recommend", svc.Recommend)
+}
+
+// ask handles a question that is too long for an address. It changes nothing.
+func ask[T any](mux *http.ServeMux, name string, answer func(context.Context, pgtype.UUID, T) (reports.Report, error)) {
+	mux.Handle("POST /api/v1/squads/{squad_id}/optimiser/"+name, handler(func(w http.ResponseWriter, r *http.Request) error {
+		squadID, err := pathID(r, "squad_id")
+		if err != nil {
+			return err
+		}
+		in, err := decode[T](w, r)
+		if err != nil {
+			return err
+		}
+		out, err := answer(r.Context(), squadID, in)
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, r, http.StatusOK, out)
+	}))
 }
 
 // orderOf reads how a ranked list is sorted and paged.

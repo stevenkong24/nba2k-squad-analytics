@@ -77,8 +77,9 @@ Every metric has the same shape:
 | ✓ `GET S/analytics/combinations` | `by` (`build` or `position`) and `size` |
 | ✓ `GET S/analytics/compare` | `type` (`player`, `build` or `lineup`) and two to four `ids`, separated by commas |
 | ✓ `GET S/analytics/matchups` | `by` (`defender`, `build`, `position`), `classification=confirmed`, `player_id`, `build_id`, `position`, `opponent_position` |
-| `POST S/optimiser/evaluate` | Score one configuration |
-| `POST S/optimiser/recommend` | Rank candidates from allowed players, builds, positions and weights |
+| ✓ `GET /optimiser/setup` | Component names and preset weights |
+| ✓ `POST S/optimiser/evaluate` | Score one configuration |
+| ✓ `POST S/optimiser/recommend` | Rank candidates from allowed players, builds, positions and weights |
 
 Analytics endpoints accept `edition`. Ranked lists also accept `metric`, `min_games`, `limit` and `offset`.
 
@@ -221,3 +222,40 @@ Every analytics endpoint returns the same envelope:
 - Matchups have `coverage`: how many games were `confirmed`, `assumed` and `unavailable`, and how many confirmed ones have
   `several_opponents`, which no metric uses. `open_games` are the latest ten games in which a matchup still has to be recorded,
   out of `open_total`.
+
+### Optimiser
+
+```json
+{
+  "members": [{ "player_id": "…", "build_ids": ["…"], "positions": ["PG", "SG"] }],
+  "preset": "defence", "opponent_positions": ["C", "C"], "limit": 5
+}
+```
+
+This is a request to `recommend`, with exactly four members. Leaving out `build_ids` allows every active build, and leaving out
+`positions` every position. `evaluate` takes one `build_id` and one `position` for each member, and no `limit`. Both accept
+`weights` (0 to 100 by component) instead of `preset`; without either, the preset is `balanced`. Both accept `edition`.
+
+The answer is a [report](#reports). `data` has `weights` (adding up to 1), `games` and `opponents` (`null`, or `positions` and
+`unknown_games`), and for `evaluate` an `evaluation`:
+
+```json
+{
+  "members": [{ "player_id": "…", "build_id": "…", "position": "PG" }],
+  "evidence": "historical", "games": 8, "record": { "games": 8, "wins": 5 },
+  "historical": {
+    "overall": 61.4, "available_weight": 0.9, "missing": ["turnovers"],
+    "components": [{
+      "key": "margin", "value": 6.5, "games": 8, "average": 2.1, "adjusted": 4.06, "scale": 10, "inverted": false,
+      "score": 59.8, "weight": 0.15
+    }]
+  },
+  "projection": null,
+  "pairs": [{ "members": [{}, {}], "games": 11 }],
+  "strengths": [{ "component": "defence", "text": "…" }], "weaknesses": [], "explanation": ["…"]
+}
+```
+
+`recommend` has `candidates`, `historical` and `projections` with the best evaluations of each kind, their totals
+`historical_total` and `projection_total`, and `insufficient_total`. When both lists are empty, `reason` says why; that is a
+normal answer.

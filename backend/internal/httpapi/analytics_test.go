@@ -322,3 +322,106 @@ func TestMatchupReport(t *testing.T) {
 		t.Errorf("%d points", got)
 	}
 }
+
+func TestOptimiser(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	for i := range 5 {
+		in := c.input(int16(60+i), 50)
+		if i == 0 {
+			in.Participants[9].PositionPlayed = nil // an opponent
+		}
+		c.record(in)
+	}
+	path := "/squads/" + c.squad + "/optimiser/"
+	positions := []string{"PG", "SG", "SF", "PF"}
+	type object = map[string]any
+	body := func(change func(object, []object)) string {
+		members := make([]object, 4)
+		for i := range members {
+			members[i] = object{"player_id": c.players[i], "build_id": c.builds[i], "position": positions[i]}
+		}
+		in := object{"members": members}
+		change(in, members)
+		out, err := json.Marshal(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(out)
+	}
+	played := c.do("GET", "/squads/"+c.squad+"/games?limit=1", "", 200)["items"].([]any)[0]
+	for i := range positions {
+		positions[i] = at(played, "participants", i, "position_played").(string)
+	}
+
+	same := body(func(object, []object) {})
+	one := c.do("POST", path+"evaluate", same, 200)
+	e := at(any(one), "data", "evaluation")
+	if at(e, "evidence") != "historical" || at(e, "games") != 5.0 || at(e, "projection") != nil || one["data_revision"] == nil {
+		t.Errorf("evaluated as %v", e)
+	}
+	open := body(func(in object, m []object) {
+		for _, one := range m {
+			delete(one, "build_id")
+			delete(one, "position")
+		}
+	})
+	r := c.do("POST", path+"recommend", open, 200)["data"]
+	if at(r, "candidates") != 120.0 || at(r, "historical_total") != 1.0 || at(r, "insufficient_total") != 119.0 ||
+		!reflect.DeepEqual(at(r, "historical", 0), e) {
+		t.Errorf("recommended %v", r)
+	}
+
+	two := at(c.do("POST", path+"evaluate", body(func(in object, _ []object) { in["opponent_positions"] = []string{"C"} }), 200)["data"], "evaluation")
+	if at(two, "evidence") != "insufficient_evidence" || at(two, "games") != 4.0 {
+		t.Errorf("against a centre %v", two)
+	}
+	none := c.do("POST", path+"recommend", body(func(in object, m []object) {
+		in["opponent_positions"] = []string{"C", "C"}
+		for _, one := range m {
+			delete(one, "build_id")
+			delete(one, "position")
+		}
+	}), 200)["data"]
+	if at(none, "reason") == nil || at(none, "opponents", "unknown_games") != 1.0 || at(none, "games") != 0.0 {
+		t.Errorf("no evidence gave %v", none)
+	}
+
+	stranger := c.do("POST", "/players", `{"display_name":"X","gamertag":"X"}`, 201)["id"].(string)
+	old := c.build(c.players[0], "Old", "PG")
+	c.exec("UPDATE builds SET archived_at = now() WHERE id = $1", old)
+	for name, tc := range map[string]struct {
+		change func(object, []object)
+		want   string
+	}{
+		"stranger":       {func(_ object, m []object) { m[1]["player_id"] = stranger }, "members[1].player_id,members[1].build_id"},
+		"twice":          {func(_ object, m []object) { m[1] = m[0] }, "members[1].player_id,members[1].position"},
+		"other's build":  {func(_ object, m []object) { m[0]["build_id"] = c.builds[1] }, "members[0].build_id"},
+		"archived":       {func(_ object, m []object) { m[0]["build_id"] = old }, "members[0].build_id"},
+		"same position":  {func(_ object, m []object) { m[1]["position"] = m[0]["position"] }, "members[1].position"},
+		"no position":    {func(_ object, m []object) { m[1]["position"] = "X" }, "members[1].position"},
+		"three":          {func(in object, m []object) { in["members"] = m[:3] }, "members"},
+		"preset":         {func(in object, _ []object) { in["preset"] = "luck" }, "preset"},
+		"zero weights":   {func(in object, _ []object) { in["weights"] = object{"margin": 0} }, "weights"},
+		"unknown weight": {func(in object, _ []object) { in["weights"] = object{"luck": 3} }, "weights.luck"},
+		"opponents":      {func(in object, _ []object) { in["opponent_positions"] = []string{"X"} }, "opponent_positions[0]"},
+	} {
+		if got := fields(c.do("POST", path+"evaluate", body(tc.change), 422)); got != tc.want {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+	centres := body(func(_ object, m []object) {
+		for _, one := range m {
+			delete(one, "build_id")
+			delete(one, "position")
+			one["positions"] = []string{"C"}
+		}
+	})
+	if got := fields(c.do("POST", path+"recommend", centres, 422)); got != "members" {
+		t.Errorf("four centres: %s", got)
+	}
+	setup := c.do("GET", "/optimiser/setup", "", 200)
+	if len(at(any(setup), "components").([]any)) != 9 || at(any(setup), "presets", "balanced", "margin") == nil {
+		t.Errorf("setup %v", setup)
+	}
+}

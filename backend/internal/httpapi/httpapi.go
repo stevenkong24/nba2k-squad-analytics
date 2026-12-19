@@ -52,6 +52,7 @@ func New(s Services) http.Handler {
 	registerGames(mux, s.Games)
 	registerAssignments(mux, s.Matchups)
 	registerAnalytics(mux, s.Reports)
+	registerOptimiser(mux, s.Reports)
 	mux.Handle("/", handler(func(http.ResponseWriter, *http.Request) error {
 		return fault.New(fault.NotFound, "No such endpoint")
 	}))

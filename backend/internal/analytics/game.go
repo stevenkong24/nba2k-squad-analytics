@@ -12,8 +12,10 @@ type Game struct {
 	Ours             Line // squad totals, without AI teammates
 	Opponent         Line
 	Members          []Member // registered teammates
-	Guest            bool     // an unregistered person played for us, so the totals include someone no lineup names
-	Conflict         bool     // the totals row on the screen and the rows above it disagree
+	// OpponentPositions has five entries when all of them are known, and is shorter otherwise.
+	OpponentPositions []string
+	Guest             bool // an unregistered person played for us, so the totals include someone no lineup names
+	Conflict          bool // the totals row on the screen and the rows above it disagree
 }
 
 // Member is one registered teammate in a game.
