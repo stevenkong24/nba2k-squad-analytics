@@ -10,6 +10,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AnalyticsSnapshot struct {
+	SquadID        pgtype.UUID
+	SubjectType    string
+	SubjectKey     string
+	FormulaVersion int32
+	DataRevision   int64
+	Games          int32
+	Payload        []byte
+	ComputedAt     time.Time
+}
+
 type AttributeDefinition struct {
 	Edition   string
 	Key       string
@@ -159,6 +170,25 @@ type IngestionUpload struct {
 	UploadID    pgtype.UUID
 	SquadID     pgtype.UUID
 	Ordinal     int16
+}
+
+type Lineup struct {
+	ID        pgtype.UUID
+	SquadID   pgtype.UUID
+	Size      int16
+	Signature string
+}
+
+type LineupGame struct {
+	LineupID pgtype.UUID
+	GameID   pgtype.UUID
+}
+
+type LineupMember struct {
+	LineupID       pgtype.UUID
+	PlayerID       pgtype.UUID
+	BuildID        pgtype.UUID
+	PositionPlayed string
 }
 
 type Player struct {

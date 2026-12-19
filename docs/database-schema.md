@@ -66,7 +66,7 @@ authoritative; update this file in the same change.
 
 There is deliberately no `assumed` status in storage.
 
-## Slice 7: derived data (rebuildable)
+## Slice 7: derived data (rebuildable) (migrated)
 
 | Table | Columns | Constraints |
 |---|---|---|
