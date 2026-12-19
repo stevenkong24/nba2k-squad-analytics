@@ -25,8 +25,13 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: "npx vite --host 127.0.0.1 --port 5174 --strictPort",
-      env: { API_URL: `http://${api}` },
+      // Vite allows one server per project unless told otherwise; a separate cache keeps the two apart.
+      command:
+        "npx vite --host 127.0.0.1 --port 5174 --strictPort --bypass-lock",
+      env: {
+        API_URL: `http://${api}`,
+        VITE_CACHE_DIR: "node_modules/.vite-e2e",
+      },
       url: web,
       reuseExistingServer: false,
     },
