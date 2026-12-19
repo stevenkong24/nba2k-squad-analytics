@@ -56,6 +56,18 @@ type BuildAttribute struct {
 	Value   int16
 }
 
+type DefensiveAssignment struct {
+	ID                    pgtype.UUID
+	GameID                pgtype.UUID
+	DefenderParticipantID pgtype.UUID
+	OpponentParticipantID pgtype.UUID
+	Status                string
+	Note                  *string
+	CreatedAt             time.Time
+	DefenderSide          string
+	OpponentSide          string
+}
+
 type Extraction struct {
 	ID            pgtype.UUID
 	IngestionID   pgtype.UUID

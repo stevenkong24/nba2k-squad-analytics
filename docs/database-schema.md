@@ -58,7 +58,7 @@ authoritative; update this file in the same change.
 | `player_game_stats` | `participant_id` PK, `minutes`, `pts`, `fgm`, `fga`, `tpm`, `tpa`, `ftm`, `fta`, `oreb`, `dreb`, `reb`, `ast`, `stl`, `blk`, `tov`, `pf`, `plus_minus` (all nullable), `extra jsonb` | Non-negative except `plus_minus`; made ≤ attempted; `tpm` ≤ `fgm`; `tpa` ≤ `fga`; `oreb` and `dreb` ≤ `reb` |
 | `game_team_stats` | `game_id`, `side`, the team totals | Only when a totals row was visible |
 
-## Slice 6: defensive assignments
+## Slice 6: defensive assignments (migrated)
 
 | Table | Columns | Constraints |
 |---|---|---|
