@@ -149,7 +149,7 @@ func (s *Service) People(ctx context.Context, squadID pgtype.UUID, kind string, 
 	}
 	return s.run(ctx, squadID, request{kind: kind + "s", key: o.String(), edition: edition, once: o.MinGames != 0 || o.Offset != 0,
 		compute: func(_ context.Context, src *source) (any, error) {
-			var entries []analytics.Entry
+			entries := []analytics.Entry{}
 			add := func(id string) error {
 				list, err := src.subject(kind, id)
 				entries = append(entries, analytics.Entry{ID: id, Summary: analytics.PlayerSummary(list, src.winRate)})

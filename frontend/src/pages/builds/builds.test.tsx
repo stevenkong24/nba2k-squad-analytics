@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { App } from "../../App";
+import { noReport } from "../../test-server";
 import { ApiError } from "../../api/client";
 import { feet, toBuild } from "./convert";
 
@@ -96,6 +97,7 @@ function open(
       "GET /squads/s/members": { items: members },
       "GET /players/1/builds": { items: builds },
       "GET /builds/b": build,
+      "GET /squads/s/analytics/builds": noReport,
       "GET /editions/nba2k27/attributes": {
         items: [
           { key: "charm", label: "Charm", category: "style", min: 25, max: 99 },

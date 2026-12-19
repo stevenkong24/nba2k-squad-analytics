@@ -120,6 +120,11 @@ func TestAnalyticsFollowEveryChange(t *testing.T) {
 	if got := at(any(c.do("GET", "/squads/"+squad+"/analytics/overview", "", 200)), "data", "record", "games"); got != 0.0 {
 		t.Errorf("another squad counts %v games", got)
 	}
+	for _, path := range []string{"/players", "/builds", "/lineups", "/combinations?by=build", "/matchups"} {
+		if items, ok := at(any(c.do("GET", "/squads/"+squad+"/analytics"+path, "", 200)), "data", "items").([]any); !ok || len(items) != 0 {
+			t.Errorf("%s of an empty squad is not an empty list", path)
+		}
+	}
 	if got := won(c.report(player + "?edition=nba2k26")); got != "0/0" {
 		t.Errorf("another edition has %s", got)
 	}

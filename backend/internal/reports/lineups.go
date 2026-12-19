@@ -91,6 +91,9 @@ type MatchupSearch struct {
 // matchupNote always accompanies matchup plus/minus.
 const matchupNote = "Points scored minus points by the player guarded. Help defence and switches are not visible, so it does not isolate one defender."
 
+// openShown is how many games without a matchup a report lists.
+const openShown = 10
+
 // Matchups describes what opponents did against whoever guarded them.
 func (s *Service) Matchups(ctx context.Context, squadID pgtype.UUID, f MatchupSearch, edition *string) (Report, error) {
 	if f.By == "" {
@@ -107,7 +110,8 @@ func (s *Service) Matchups(ctx context.Context, squadID pgtype.UUID, f MatchupSe
 					(f.Position == "" || m.Position == f.Position) &&
 					(f.OpponentPosition == "" || slices.ContainsFunc(m.Guarded.Opponents, func(r analytics.Rival) bool { return r.Position == f.OpponentPosition }))
 			})
-			return map[string]any{"by": f.By, "confirmed_only": f.ConfirmedOnly, "note": matchupNote,
+			open := analytics.OpenGames(list)
+			return map[string]any{"open_total": len(open), "open_games": open[:min(len(open), openShown)], "by": f.By, "confirmed_only": f.ConfirmedOnly, "note": matchupNote,
 				"coverage": analytics.CoverageOf(list), "items": analytics.DefenceBy(list, f.By, f.ConfirmedOnly)}, nil
 		}})
 }

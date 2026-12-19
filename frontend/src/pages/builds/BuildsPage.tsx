@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useLocation, useOutletContext } from "react-router";
+import { Link, useLocation, useOutletContext } from "react-router";
 
 import { api, ApiError, type Squad } from "../../api/client";
 import { Button, LinkButton } from "../../components/Button";
@@ -8,6 +8,8 @@ import { Filters } from "../../components/Filters";
 import { Failure, Loading, Success } from "../../components/states";
 import { Table, type Column } from "../../components/Table";
 import { useUrlState } from "../../urlState";
+import { positions } from "../import/gameDraft";
+import { Ranking } from "../players/parts";
 import { feet } from "./convert";
 import { useBuilds, type SquadBuild as Row } from "./queries";
 
@@ -51,16 +53,24 @@ export function BuildsPage() {
     );
 
   const showArchived = params.get("archived") === "true";
-  const rows = builds.data.filter((b) => showArchived || !b.archived_at);
+  const kept = (b: { player_id: string; position: string }) =>
+    (!params.has("player_id") || b.player_id === params.get("player_id")) &&
+    (!params.has("position") || b.position === params.get("position"));
+  const rows = builds.data.filter(
+    (b) => (showArchived || !b.archived_at) && kept(b),
+  );
   const columns: Column<Row>[] = [
     {
       key: "nickname",
       label: "Build",
       cell: (b) => (
         <>
-          <span className="text-section font-bold [font-stretch:78%]">
+          <Link
+            to={`/squads/${squad.id}/builds/${b.id}`}
+            className="inline-flex min-h-11 items-center text-section font-bold underline decoration-control underline-offset-4 [font-stretch:78%] hover:decoration-accent"
+          >
             {b.nickname}
-          </span>
+          </Link>
           {b.archived_at && (
             <span className="ml-2 text-note font-normal text-quiet">
               Archived
@@ -133,18 +143,6 @@ export function BuildsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-title">Builds</h1>
         <div className="flex flex-wrap items-end gap-3">
-          {builds.data.some((b) => b.archived_at) && (
-            <Filters
-              filters={[
-                {
-                  name: "archived",
-                  label: "Show",
-                  any: "Without archived builds",
-                  options: [{ value: "true", label: "With archived builds" }],
-                },
-              ]}
-            />
-          )}
           <LinkButton to={`/squads/${squad.id}/builds/import`}>
             Add from screenshot
           </LinkButton>
@@ -154,6 +152,36 @@ export function BuildsPage() {
         </div>
       </div>
       <Success>{done}</Success>
+      {builds.data.length > 0 && (
+        <Filters
+          filters={[
+            {
+              name: "player_id",
+              label: "Player",
+              any: "All players",
+              options: [
+                ...new Map(builds.data.map((b) => [b.player_id, b.player])),
+              ].map(([value, label]) => ({ value, label })),
+            },
+            {
+              name: "position",
+              label: "Build position",
+              any: "All positions",
+              options: positions.map((p) => ({ value: p, label: p })),
+            },
+            ...(builds.data.some((b) => b.archived_at)
+              ? [
+                  {
+                    name: "archived",
+                    label: "Show",
+                    any: "Without archived builds",
+                    options: [{ value: "true", label: "With archived builds" }],
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
       {archive.error && (
         <p role="alert" className="text-danger">
           {archive.error instanceof ApiError
@@ -171,10 +199,25 @@ export function BuildsPage() {
       ) : (
         <p className="border-t border-line py-6 text-quiet">
           {builds.data.length > 0
-            ? "Only archived builds."
+            ? params.has("player_id") || params.has("position")
+              ? "No builds match these filters."
+              : "Only archived builds."
             : "No builds yet. Add one for each character your squad plays."}
         </p>
       )}
+      <div className="mt-10">
+        <Ranking
+          kind="builds"
+          keep={(id, names) => {
+            const build = names.builds[id];
+            return (
+              build !== undefined &&
+              (showArchived || !build.archived) &&
+              kept(build)
+            );
+          }}
+        />
+      </div>
     </div>
   );
 }

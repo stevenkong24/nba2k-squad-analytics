@@ -1,0 +1,145 @@
+import { useQuery } from "@tanstack/react-query";
+import { useOutletContext } from "react-router";
+
+import { api, type Metric, type Squad } from "./client";
+
+export type WinRecord = {
+  games: number;
+  wins: number;
+  losses: number;
+  win_rate: Metric;
+  adjusted_win_rate: number | null;
+  interval: { low: number; high: number } | null;
+};
+
+export type Metrics = Record<string, Metric>;
+export type Summary = { record: WinRecord; metrics: Metrics };
+export type Entry = Summary & { id: string; rank: number | null };
+export type Ranked<T = Entry> = { items: T[]; total: number; metric: string };
+
+export type GameResult = {
+  game_id: string;
+  added_at: string;
+  won: boolean;
+  scored: number;
+  conceded: number;
+  margin: number;
+  ended_early: boolean;
+};
+
+export type Overview = Summary & {
+  form: GameResult[];
+  streak: { won: boolean; games: number } | null;
+  guest_games: number;
+  ended_early_games: number;
+  conflict_game_ids: string[];
+};
+
+export type Coverage = {
+  confirmed: number;
+  assumed: number;
+  unavailable: number;
+  several_opponents: number;
+};
+
+export type Person = Summary & {
+  positions: (Summary & { position: string; out_of_position_games: number })[];
+  builds?: Entry[];
+  matchups: Coverage;
+  compatibility?: {
+    build_id: string;
+    rank: number | null;
+    record: WinRecord;
+  }[];
+};
+
+export type Together = {
+  id: string;
+  with: Summary;
+  without: Summary;
+  difference: Record<string, number>;
+};
+
+export type Place = { player_id: string; build_id: string; position: string };
+
+export type LineupEntry = Entry & {
+  members: Place[];
+  guest_games: number;
+  ended_early_games: number;
+};
+
+export type LineupDetail = LineupEntry & {
+  member_summaries: (Place & Summary)[];
+  company: { player_ids: string[]; record: WinRecord }[];
+  games: GameResult[];
+};
+
+export type Defence = {
+  player_id: string | null;
+  build_id: string | null;
+  position: string | null;
+  opponent_position: string | null;
+  games: number;
+  coverage: Coverage;
+  metrics: Metrics;
+};
+
+export type MatchupReport = {
+  note: string;
+  coverage: Coverage;
+  items: Defence[];
+  open_games: GameResult[];
+  open_total: number;
+};
+
+export type Point = {
+  game_id: string | null;
+  start: string;
+  metric: Metric;
+  rolling: Metric | null;
+};
+
+export type Names = {
+  players: Record<string, string>;
+  builds: Record<
+    string,
+    {
+      player_id: string;
+      nickname: string;
+      position: string;
+      archived: boolean;
+    }
+  >;
+};
+
+export type Report<T> = {
+  data_revision: number;
+  computed_at: string;
+  names: Names;
+  data: T;
+};
+
+/** Loads a result from the analytics endpoints. Empty query values are left out. */
+export function useReport<T>(
+  path: string,
+  query: Record<string, string> = {},
+  enabled = true,
+) {
+  const squad = useOutletContext<Squad>();
+  const params = new URLSearchParams(
+    Object.entries(query).filter(([, value]) => value !== ""),
+  );
+  return useQuery({
+    queryKey: ["analytics", squad.id, path, params.toString()],
+    queryFn: ({ signal }) =>
+      api<Report<T>>(`/squads/${squad.id}/analytics/${path}?${params}`, {
+        signal,
+      }),
+    enabled,
+  });
+}
+
+export const playerName = (names: Names, id: string) =>
+  names.players[id] ?? "Unknown player";
+export const buildName = (names: Names, id: string) =>
+  names.builds[id]?.nickname ?? "Unknown build";

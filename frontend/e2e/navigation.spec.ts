@@ -23,11 +23,15 @@ test("sections have real addresses, and the menu works on a phone and by keyboar
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByText("Menu", { exact: true }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("link", { name: "Players" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Players", exact: true }),
+  ).toBeVisible();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await heading("Players");
-  await expect(page.getByRole("link", { name: "Players" })).toBeHidden();
+  await expect(
+    page.getByRole("link", { name: "Players", exact: true }),
+  ).toBeHidden();
   await page.screenshot({ path: "test-results/shell-phone.png" });
 });

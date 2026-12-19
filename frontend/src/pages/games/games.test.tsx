@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import type { Game, GameEvent } from "../../api/client";
+import type { Game, GameEvent, GamePlayer, Side } from "../../api/client";
 import { open, problem } from "../../test-server";
 import { emptyGame } from "../import/gameDraft";
 
@@ -239,4 +239,90 @@ test("a revision conflict keeps the edits", async () => {
   expect((await points()).value).toBe("12");
   fireEvent.click(screen.getByRole("button", { name: /Drop my edits/ }));
   await waitFor(async () => expect((await points()).value).toBe("0"));
+});
+
+test("matchups stay assumed until somebody answers, and only answers are saved", async () => {
+  const defenders = [
+    {
+      participant_id: "o1",
+      classification: "assumed",
+      reason: "same_position",
+      opponent_ids: ["x1"],
+      marked_opponent_id: "x2",
+    },
+    {
+      participant_id: "o2",
+      classification: "unavailable",
+      reason: "nobody_at_position",
+      opponent_ids: null,
+      marked_opponent_id: null,
+    },
+    {
+      participant_id: "o3",
+      classification: "confirmed",
+      reason: "recorded",
+      opponent_ids: ["x1", "x2"],
+      marked_opponent_id: null,
+    },
+  ];
+  const row = (id: string, side: Side, name: string): GamePlayer => ({
+    ...(game().participants[0] as GamePlayer),
+    id,
+    side,
+    gamertag: name,
+    player_name: side === "ours" ? name : null,
+    position_played: "PG",
+  });
+  const sent = open("/games/g", {
+    ...history(),
+    "GET /squads/s/games/g": () =>
+      game({
+        participants: [
+          row("o1", "ours", "Ann"),
+          row("o2", "ours", "Ben"),
+          row("o3", "ours", "Cid"),
+          row("x1", "opponent", "Xan"),
+          row("x2", "opponent", "Yve"),
+        ],
+      }),
+    "GET /squads/s/games/g/assignments": () => ({
+      game_revision: 1,
+      defenders,
+    }),
+  });
+  const group = async (name: RegExp) =>
+    within(await screen.findByRole("group", { name }));
+  const ann = await group(/^Ann.*Assumed$/);
+  const box = (g: typeof ann, name: RegExp) =>
+    g.getByRole<HTMLInputElement>("checkbox", { name });
+  expect(box(ann, /Xan.*assumed/).checked).toBe(false);
+  await group(/^Ben.*no opponent is recorded at the same position/);
+  const save = screen.getByRole<HTMLButtonElement>("button", {
+    name: "Save matchups",
+  });
+  expect(save.disabled).toBe(true);
+  expect(screen.queryByRole("button", { name: /confirm/i })).toBeNull();
+
+  fireEvent.click(ann.getByRole("button", { name: "Use Yve" }));
+  await group(/^Ann.*Confirmed.*not saved yet/);
+  fireEvent.click(screen.getByRole("button", { name: "Undo changes" }));
+  fireEvent.click(box(ann, /Yve/));
+  const ben = await group(/^Ben/);
+  fireEvent.click(box(ben, /Can't tell/));
+  expect(screen.getByText("2 unsaved changes")).toBeTruthy();
+  fireEvent.click(save);
+  await waitFor(() =>
+    expect(sent.find((s) => s.request.startsWith("PUT"))?.body).toEqual({
+      game_revision: 1,
+      entries: [
+        { participant_id: "o1", status: "confirmed", opponent_ids: ["x2"] },
+        { participant_id: "o2", status: "unavailable", opponent_ids: [] },
+        {
+          participant_id: "o3",
+          status: "confirmed",
+          opponent_ids: ["x1", "x2"],
+        },
+      ],
+    }),
+  );
 });

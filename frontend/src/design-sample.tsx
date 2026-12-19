@@ -2,6 +2,7 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 
+import { Court } from "./components/Court";
 import "./index.css";
 
 const sections = [
@@ -18,15 +19,6 @@ const sections = [
 
 const positions = ["PG", "SG", "SF", "PF", "C"] as const;
 type Position = (typeof positions)[number];
-
-/** Where each position usually stands, as percentages of the drawn half-court. */
-const spots: Record<Position, [x: number, y: number]> = {
-  PG: [50, 12],
-  SG: [84, 36],
-  SF: [16, 36],
-  PF: [25, 74],
-  C: [66, 78],
-};
 
 type Member = { player: string; build: string; points: string };
 type Lineup = {
@@ -128,85 +120,6 @@ const names = (l: Lineup) =>
     const member = l.members[p];
     return member ? [[p, member.player] as const] : [];
   });
-
-/** NBA half-court markings at 10 units per foot, cut off just above the three-point line. */
-function Floor() {
-  return (
-    <svg
-      viewBox="0 0 500 380"
-      aria-hidden="true"
-      className="block w-full"
-      fill="none"
-    >
-      <defs>
-        <pattern
-          id="planks"
-          width="18"
-          height="140"
-          patternUnits="userSpaceOnUse"
-        >
-          <path
-            d="M0 0V140M9 0V140M0 40H9M9 110H18"
-            stroke="var(--color-floor-seam)"
-          />
-        </pattern>
-      </defs>
-      <path d="M0 0H500V380H0Z" fill="var(--color-floor)" />
-      <path d="M0 0H500V380H0Z" fill="url(#planks)" />
-      <path d="M170 190H330V380H170Z" fill="var(--color-floor-paint)" />
-      <g stroke="var(--color-floor-line)" strokeWidth="3">
-        <path d="M1.5 0V378.5H498.5V0" />
-        <path d="M30 380V238A237.5 237.5 0 0 1 470 238V380" />
-        <path d="M170 380V190H330V380M190 190A60 60 0 0 1 310 190" />
-        <path d="M190 190A60 60 0 0 0 310 190" strokeDasharray="12 10" />
-        <path d="M210 327.5A40 40 0 0 1 290 327.5M220 340H280" />
-        <circle cx="250" cy="327.5" r="8" />
-      </g>
-    </svg>
-  );
-}
-
-function Court({ lineup }: { lineup: Lineup }) {
-  const open = positions.find((p) => !lineup.members[p]);
-  return (
-    <div className="relative overflow-hidden rounded-control">
-      <Floor />
-      <ul>
-        {names(lineup)
-          // A stable order lets each player slide to the new spot.
-          .toSorted((a, b) => a[1].localeCompare(b[1]))
-          .map(([p, player]) => (
-            <li
-              key={player}
-              className="absolute w-24 -translate-1/2 rounded-control bg-ground px-2 py-1.5 transition-[left,top] duration-300 ease-out sm:w-38 sm:px-3 sm:py-2"
-              style={{ left: `${spots[p][0]}%`, top: `${spots[p][1]}%` }}
-            >
-              <span className="flex items-baseline justify-between gap-2 text-section leading-none font-bold [font-stretch:78%] sm:text-title">
-                {player} <span className="text-accent">{p}</span>
-              </span>
-              <span className="mt-1 block text-note leading-tight [font-stretch:75%]">
-                {lineup.members[p]?.build}
-              </span>
-              <span className="hidden text-note text-quiet sm:block">
-                {lineup.members[p]?.points} points a game
-              </span>
-            </li>
-          ))}
-        {open && (
-          <li
-            className="absolute w-24 -translate-1/2 rounded-control border-2 border-dashed border-ground bg-floor px-2 py-1.5 text-note leading-tight font-medium text-on-accent transition-[left,top] duration-300 ease-out sm:w-38 sm:px-3 sm:py-2"
-            style={{ left: `${spots[open][0]}%`, top: `${spots[open][1]}%` }}
-          >
-            <span className="flex justify-between gap-2 font-bold">
-              AI Player <span>{open}</span>
-            </span>
-            <span className="hidden sm:block">Left out of squad totals</span>
-          </li>
-        )}
-      </ul>
-    </div>
-  );
-}
 
 /** The 95% range of a win rate on a shared 0–100 scale, so a small sample looks as uncertain as it is. */
 function Range({ lineup }: { lineup: Lineup }) {
@@ -470,7 +383,21 @@ function Sample() {
       <main>
         <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,8fr)_minmax(20rem,5fr)]">
           <section aria-label="Selected lineup">
-            <Court lineup={lineup} />
+            <Court
+              ai
+              members={positions.flatMap((position) => {
+                const p = lineup.members[position];
+                return p
+                  ? {
+                      key: p.player,
+                      position,
+                      name: p.player,
+                      detail: p.build,
+                      note: `${p.points} points a game`,
+                    }
+                  : [];
+              })}
+            />
           </section>
           <div>
             <Picker selected={selected} onSelect={setSelected} />

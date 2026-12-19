@@ -36,6 +36,17 @@ func CoverageOf(list []Appearance) (c Coverage) {
 	return c
 }
 
+// OpenGames lists the games, newest first, in which a matchup still has to be recorded.
+func OpenGames(list []Appearance) []Result {
+	var games []*Game
+	for _, a := range list {
+		if a.Member.Guarded.Open && (len(games) == 0 || games[len(games)-1] != a.Game) {
+			games = append(games, a.Game)
+		}
+	}
+	return ResultsOf(games)
+}
+
 // matchup is a game in which a member guarded exactly one known opponent.
 type matchup struct {
 	Appearance

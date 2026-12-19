@@ -67,6 +67,16 @@ Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default brow
 - Wide tables scroll inside their own focusable region; the page itself never scrolls sideways.
 - Focus is a 2-pixel accent outline. Animation is off when the system asks for reduced motion.
 
+## Charts
+
+- A chart is only for change over time (`TrendChart`) and for win rates on one scale (`WinRange`). Use a table for the rest.
+- Every axis includes zero, so none is ever cut off. Axes are labelled, and there is only one vertical axis.
+- A missing value lifts the pen. Never draw it as zero, and never join the points on either side of it.
+- The trend line covers up to ten games. Small grey dots are single games. A hollow mark rests on fewer than 5 games.
+- The value, games and reliability of the chosen point are written below the chart. Arrow keys, pointer and touch all move it.
+- "Show as a table" holds the same numbers.
+- "Best" in a comparison needs at least 5 games on every side, and a metric where more or less is clearly better.
+
 ## Components
 
 In `frontend/src/components/`. Use these before writing a new one.
@@ -80,6 +90,11 @@ In `frontend/src/components/`. Use these before writing a new one.
 | `Form`, `TextField`, `SelectField` | Forms. API errors appear beside the field they name, or above the button |
 | `Dialog` | A short task on top of a page. Open while rendered |
 | `Button`, `LinkButton` | `main` once per view, `plain`, or `danger` for destructive actions. `LinkButton` goes to another page |
+| `Section` | A part of a page with its own request. Its failure leaves the rest usable |
+| `Evidence`, `WinRange`, `recordColumns` | A record in words, as a range, or as table columns |
+| `MetricList`, `Trend` | All metrics of a subject, each opening its trend |
+| `TrendChart` | One metric over time |
+| `Court` | A lineup on the floor |
 | `Loading`, `Failure`, `Notice`, `Success` | Page states |
 
 Filters, sorting and the page offset live in the address through `useUrlState`, so links and the back button restore them.

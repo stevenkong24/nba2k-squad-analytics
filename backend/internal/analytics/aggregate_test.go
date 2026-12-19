@@ -23,7 +23,7 @@ func member(player, build, position string, l Line) Member {
 // season is three games of players a and b. Game 2 has c instead of b, and a plays it with another build at C.
 func season() []*Game {
 	guard := func(m Member, class string, rivals ...Rival) Member {
-		m.Guarded = Guarded{class, rivals}
+		m.Guarded = Guarded{Classification: class, Opponents: rivals}
 		return m
 	}
 	return []*Game{
@@ -125,7 +125,7 @@ func TestOverview(t *testing.T) {
 	games := season()
 	games[1].Conflict = true
 	o := NewOverview(games)
-	if o.Form[0].GameID != "3" || len(o.Form) != 3 || *o.Streak != (Streak{true, 1}) || o.GuestGames != 1 || o.EndedEarlyGames != 1 ||
+	if o.Form[0].GameID != "3" || o.Form[0].Margin != 20 || o.Form[1].Margin != -5 || len(o.Form) != 3 || *o.Streak != (Streak{true, 1}) || o.GuestGames != 1 || o.EndedEarlyGames != 1 ||
 		strings.Join(o.ConflictGameIDs, "") != "2" || o.Record.Wins != 2 {
 		t.Errorf("overview %+v", o)
 	}
@@ -309,6 +309,11 @@ func TestDefence(t *testing.T) {
 	}
 	if builds := DefenceBy(all, "build", false); len(builds) != 4 || *builds[0].BuildID != "a1" {
 		t.Errorf("builds %+v", builds)
+	}
+
+	games[0].Members[0].Guarded.Open, games[0].Members[1].Guarded.Open, games[2].Members[0].Guarded.Open = true, true, true
+	if open := OpenGames(Appearances(games, func(Member) bool { return true })); len(open) != 2 || open[0].GameID != "3" || open[1].GameID != "1" {
+		t.Errorf("open games %+v", open)
 	}
 
 	var cells []string

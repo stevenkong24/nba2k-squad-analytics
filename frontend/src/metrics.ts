@@ -1,0 +1,138 @@
+import type { formats } from "./components/MetricValue";
+
+type Definition = {
+  label: string;
+  format: keyof typeof formats;
+  /** Which direction is better. Left out where neither is. */
+  better?: "higher" | "lower";
+};
+
+const higher = "higher" as const;
+const lower = "lower" as const;
+
+/** How the metrics of the API are named and written. docs/analytics.md has their formulas. */
+export const metrics: Record<string, Definition> = {
+  win_rate: { label: "Win rate", format: "percent", better: higher },
+  margin: { label: "Scoring margin", format: "signed", better: higher },
+  points: { label: "Points", format: "number", better: higher },
+  points_scored: { label: "Points scored", format: "number", better: higher },
+  points_conceded: {
+    label: "Points conceded",
+    format: "number",
+    better: lower,
+  },
+  rebounds: { label: "Rebounds", format: "number", better: higher },
+  assists: { label: "Assists", format: "number", better: higher },
+  steals: { label: "Steals", format: "number", better: higher },
+  blocks: { label: "Blocks", format: "number", better: higher },
+  turnovers: { label: "Turnovers", format: "number", better: lower },
+  fouls: { label: "Fouls", format: "number", better: lower },
+  fg_pct: { label: "Field goals", format: "percent", better: higher },
+  three_pct: { label: "Three-pointers", format: "percent", better: higher },
+  ft_pct: { label: "Free throws", format: "percent", better: higher },
+  efg_pct: {
+    label: "Effective field goals",
+    format: "percent",
+    better: higher,
+  },
+  ts_pct: { label: "True shooting", format: "percent", better: higher },
+  ast_to: { label: "Assists per turnover", format: "number", better: higher },
+  rebound_share: {
+    label: "Share of all rebounds",
+    format: "percent",
+    better: higher,
+  },
+  usage_proxy: { label: "Share of our attempts", format: "percent" },
+  scoring_share: { label: "Share of our points", format: "percent" },
+  matchup_plus_minus: { label: "Matchup plus/minus", format: "signed" },
+  rebound_margin: { label: "Rebound margin", format: "signed", better: higher },
+  turnovers_forced: {
+    label: "Opponent's turnovers",
+    format: "number",
+    better: higher,
+  },
+  opponent_points: {
+    label: "Opponent's points",
+    format: "number",
+    better: lower,
+  },
+  opponent_assists: {
+    label: "Opponent's assists",
+    format: "number",
+    better: lower,
+  },
+  opponent_rebounds: {
+    label: "Opponent's rebounds",
+    format: "number",
+    better: lower,
+  },
+  opponent_fg_pct: {
+    label: "Opponent's field goals",
+    format: "percent",
+    better: lower,
+  },
+  opponent_three_pct: {
+    label: "Opponent's three-pointers",
+    format: "percent",
+    better: lower,
+  },
+  opponent_efg_pct: {
+    label: "Opponent's effective field goals",
+    format: "percent",
+    better: lower,
+  },
+};
+
+const shared = [
+  "fg_pct",
+  "three_pct",
+  "ft_pct",
+  "efg_pct",
+  "ts_pct",
+  "assists",
+  "turnovers",
+  "ast_to",
+  "rebounds",
+  "steals",
+  "blocks",
+  "fouls",
+];
+
+export const playerMetrics = [
+  "points",
+  ...shared,
+  "rebound_share",
+  "usage_proxy",
+  "scoring_share",
+  "matchup_plus_minus",
+];
+
+export const teamMetrics = [
+  "margin",
+  "points_scored",
+  "points_conceded",
+  ...shared,
+  "rebound_margin",
+  "opponent_fg_pct",
+  "opponent_three_pct",
+  "opponent_efg_pct",
+  "opponent_rebounds",
+  "turnovers_forced",
+];
+
+export const defenceMetrics = [
+  "opponent_points",
+  "opponent_assists",
+  "opponent_rebounds",
+  "opponent_fg_pct",
+  "opponent_three_pct",
+  "opponent_efg_pct",
+  "turnovers_forced",
+  "steals",
+  "blocks",
+  "margin",
+  "matchup_plus_minus",
+];
+
+export const metric = (key: string): Definition =>
+  metrics[key] ?? { label: key, format: "number" };

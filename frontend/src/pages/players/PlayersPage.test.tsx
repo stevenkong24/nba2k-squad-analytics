@@ -9,6 +9,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { App } from "../../App";
+import { noReport } from "../../test-server";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -47,6 +48,8 @@ function open(
     }
     const list = (items: object[]) =>
       Promise.resolve(Response.json({ items, total: items.length }));
+    if (request.startsWith("GET /squads/s/analytics"))
+      return Promise.resolve(Response.json(noReport));
     if (request.startsWith("GET /squads/s/members"))
       return list(members.map((player_id) => ({ player_id })));
     if (request.startsWith("GET /squads"))

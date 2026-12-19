@@ -11,6 +11,7 @@ type Result struct {
 	Won        bool      `json:"won"`
 	Scored     int       `json:"scored"`
 	Conceded   int       `json:"conceded"`
+	Margin     int       `json:"margin"`
 	EndedEarly bool      `json:"ended_early"`
 }
 
@@ -57,7 +58,7 @@ func NewOverview(games []*Game) Overview {
 func ResultsOf(games []*Game) []Result {
 	out := make([]Result, len(games))
 	for i, g := range games {
-		out[len(games)-1-i] = Result{g.ID, g.AddedAt, g.Won, g.Scored, g.Conceded, g.EndedEarly}
+		out[len(games)-1-i] = Result{g.ID, g.AddedAt, g.Won, g.Scored, g.Conceded, g.Scored - g.Conceded, g.EndedEarly}
 	}
 	return out
 }

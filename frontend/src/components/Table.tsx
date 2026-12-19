@@ -21,13 +21,13 @@ export function Table<T>({
   columns,
   rows,
   rowKey,
-  total = rows.length,
+  total,
 }: {
   label: string;
   columns: Column<T>[];
   rows: T[];
   rowKey: (row: T) => string;
-  /** How many rows exist on all pages. */
+  /** How many rows exist on all pages. Leave it out when the rows are everything. */
   total?: number;
 }) {
   const [params, set] = useUrlState();
@@ -80,7 +80,7 @@ export function Table<T>({
         role="region"
         aria-label={label}
         tabIndex={0}
-        className="overflow-x-auto"
+        className="relative overflow-x-auto"
       >
         <table className="w-full">
           <thead className="text-note text-quiet">
@@ -123,7 +123,7 @@ export function Table<T>({
           </tbody>
         </table>
       </div>
-      {(total > pageSize || offset > 0) && (
+      {total !== undefined && (total > pageSize || offset > 0) && (
         <nav
           aria-label={`${label} pages`}
           className="mt-3 flex items-center gap-3"

@@ -29,6 +29,7 @@ type Member struct {
 type Guarded struct {
 	Classification string // confirmed, assumed or unavailable
 	Opponents      []Rival
+	Open           bool // nobody recorded it and it cannot be assumed, so a person could still add it
 }
 
 // Rival is an opponent whom a teammate guarded. Position is empty when it was not recorded.

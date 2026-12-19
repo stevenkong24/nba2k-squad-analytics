@@ -219,4 +219,5 @@ Every analytics endpoint returns the same envelope:
 - A lineup has `members`, `guest_games` and `ended_early_games`. Its detail adds `member_summaries`, `company` (who else of the
   squad played; nobody is an empty list) and `games`. Fields that a group ignores are empty in `members`.
 - Matchups have `coverage`: how many games were `confirmed`, `assumed` and `unavailable`, and how many confirmed ones have
-  `several_opponents`, which no metric uses.
+  `several_opponents`, which no metric uses. `open_games` are the latest ten games in which a matchup still has to be recorded,
+  out of `open_total`.

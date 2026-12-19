@@ -1,0 +1,422 @@
+import { fireEvent, screen, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+
+import type { Point } from "../api/analytics";
+import type { Metric } from "../api/client";
+import { scale } from "../components/TrendChart";
+import { playerMetrics, teamMetrics, defenceMetrics } from "../metrics";
+import { open, problem } from "../test-server";
+import { best, differs } from "./compare/ComparePage";
+
+const m = (value: number | null, games = 12): Metric => ({
+  value,
+  sample_size: value === null ? 0 : games,
+  reliability: value === null || games < 5 ? "insufficient" : "low",
+  estimate: false,
+  unavailable_reason: value === null ? "not_recorded" : null,
+});
+const all = (keys: string[], value: number | null, games?: number) =>
+  Object.fromEntries(keys.map((k) => [k, m(value, games)]));
+const record = (wins: number, games: number) => ({
+  games,
+  wins,
+  losses: games - wins,
+  win_rate: m(games ? wins / games : null, games),
+  adjusted_win_rate: games ? 0.55 : null,
+  interval: games ? { low: 0.3, high: 0.8 } : null,
+});
+const entry = (
+  id: string,
+  rank: number | null,
+  wins: number,
+  games: number,
+  keys = playerMetrics,
+) => ({
+  id,
+  rank,
+  record: record(wins, games),
+  metrics: all(keys, 0.5, games),
+});
+const names = {
+  players: { "1": "Ayo", "2": "Bea" },
+  builds: {
+    b1: { player_id: "1", nickname: "Sniper", position: "SG", archived: false },
+    b2: { player_id: "2", nickname: "Lock", position: "C", archived: false },
+  },
+};
+const members = [
+  { player_id: "1", build_id: "b1", position: "PG" },
+  { player_id: "2", build_id: "b2", position: "C" },
+];
+const lineup = (id: string, rank: number | null, games: number) => ({
+  ...entry(id, rank, games - 1, games, teamMetrics),
+  members,
+  guest_games: 0,
+  ended_early_games: 0,
+});
+const report = (data: unknown) => () => ({
+  names,
+  data,
+  data_revision: 1,
+  computed_at: "",
+});
+const point = (i: number, value: number | null): Point => ({
+  game_id: `g${i}`,
+  start: `2027-01-0${i + 1}T12:00:00Z`,
+  metric: m(value, 1),
+  rolling: m(value, i + 1),
+});
+const trend = (values: (number | null)[]) =>
+  report({ points: values.map((v, i) => point(i, v)) });
+const base = "GET /squads/s/analytics/";
+const result = {
+  game_id: "g",
+  added_at: "2027-01-01T12:00:00Z",
+  won: true,
+  scored: 60,
+  conceded: 50,
+  margin: 10,
+  ended_early: false,
+};
+const coverage = {
+  confirmed: 2,
+  assumed: 5,
+  unavailable: 1,
+  several_opponents: 0,
+};
+const person = (games: number) => ({
+  record: record(games, games),
+  metrics: {
+    ...all(playerMetrics, games ? 12 : null, games),
+    usage_proxy: { ...m(0.3, games), estimate: true },
+  },
+  positions: [
+    {
+      position: "C",
+      out_of_position_games: 2,
+      record: record(1, 3),
+      metrics: all(playerMetrics, 4, 3),
+    },
+  ],
+  builds: [entry("b1", null, 1, 3)],
+  matchups: coverage,
+  compatibility: [{ build_id: "b2", rank: null, record: record(1, 3) }],
+});
+const text = () => document.body.textContent ?? "";
+
+test("an axis has round steps and always includes zero", () => {
+  expect(scale([0.42, 0.61])).toEqual([0, 0.2, 0.4, 0.6000000000000001, 0.8]);
+  expect(scale([-13, 9])).toEqual([-20, -10, 0, 10]);
+  expect(scale([0])[0]).toBe(0);
+  expect(scale([0]).length).toBeGreaterThan(1);
+});
+
+const overview = (games: number) => ({
+  record: record(Math.ceil(games / 2), games),
+  metrics: all(teamMetrics, 3, games),
+  form: games ? [result] : [],
+  streak: games ? { won: true, games: 2 } : null,
+  guest_games: 0,
+  ended_early_games: 0,
+  conflict_game_ids: ["g"],
+});
+
+test("a new squad sees its next step instead of charts", async () => {
+  open("", { [`${base}overview`]: report(overview(0)) });
+  expect(await screen.findByText("Add your first game")).toBeTruthy();
+  expect(text()).not.toContain("Trend");
+});
+
+test("the overview names no leader before five games, and a failed part leaves the rest", async () => {
+  open("", {
+    [`${base}overview`]: report(overview(3)),
+    [`${base}players`]: report({ items: [entry("1", null, 2, 3)], total: 1 }),
+    [`${base}builds`]: () => problem(500, { title: "Trouble", errors: [] }),
+    [`${base}lineups`]: report({ items: [], total: 0 }),
+    [`${base}trends`]: trend([3]),
+    "GET /squads/s/ingestions": () => ({ items: [], total: 2 }),
+  });
+  expect(
+    await screen.findByText(/No player has 5 games yet. 2 games more/),
+  ).toBeTruthy();
+  expect(await screen.findByText(/No lineup has a game yet/)).toBeTruthy();
+  expect((await screen.findByRole("alert")).textContent).toContain("Trouble");
+  expect(await screen.findByText(/2 screenshots wait/)).toBeTruthy();
+  expect(text()).toContain("Only 3 games, so not ranked");
+  expect(text()).toContain("don't add up");
+});
+
+test("a full overview has leaders, a lineup on the court and links behind every figure", async () => {
+  open("", {
+    [`${base}overview`]: report(overview(12)),
+    [`${base}players`]: report({ items: [entry("1", 1, 8, 12)], total: 1 }),
+    [`${base}builds`]: report({ items: [entry("b1", 1, 8, 12)], total: 1 }),
+    [`${base}lineups`]: report({
+      items: [lineup("l1", 1, 9), lineup("l2", null, 2)],
+      total: 2,
+    }),
+    [`${base}trends`]: trend([3, 4]),
+  });
+  const court = await screen.findByRole("list", {
+    name: "Lineup on the court",
+  });
+  expect(court.textContent).toContain("Sniper");
+  fireEvent.click(await screen.findByRole("radio", { checked: false }));
+  expect(
+    screen.getByRole("link", { name: "Open this lineup" }).getAttribute("href"),
+  ).toBe("/squads/s/lineups/l2");
+  const leaders = await screen.findByRole("region", {
+    name: "Leading players",
+  });
+  expect(leaders.textContent).toContain("8–4");
+  const margin = screen.getByRole("link", { name: "Scoring margin" });
+  expect(margin.getAttribute("href")).toContain("?metric=margin#trend");
+});
+
+test("a trend breaks its line at a gap, speaks to the keyboard and has a table", async () => {
+  open("/players/1?metric=points", {
+    [`${base}players/1`]: report(person(5)),
+    [`${base}players/1/teammates`]: report({ items: [] }),
+    [`${base}trends`]: trend([10, 20, null, 15, 5]),
+    "GET /squads/s/games": () => ({ items: [], total: 0 }),
+  });
+  const line = await screen.findByTestId("line");
+  expect(line.getAttribute("d")?.match(/M/g)).toHaveLength(2);
+  const slider = screen.getByRole("slider", { name: "Points over time" });
+  expect(slider.getAttribute("aria-valuetext")).toContain("5.0, 5 games");
+  fireEvent.change(slider, { target: { value: "2" } });
+  expect(slider.getAttribute("aria-valuetext")).toContain("no value");
+  const table = screen.getByRole("region", {
+    name: "Points over time",
+    hidden: true,
+  });
+  expect(within(table).getAllByText("Not recorded")).toHaveLength(2);
+});
+
+test("one point and no points are both drawn honestly", async () => {
+  open("/players/1", {
+    [`${base}players/1`]: report(person(5)),
+    [`${base}players/1/teammates`]: report({ items: [] }),
+    [`${base}trends`]: trend([10]),
+    "GET /squads/s/games": () => ({ items: [], total: 0 }),
+  });
+  expect((await screen.findByTestId("line")).getAttribute("d")).toMatch(
+    /^M50.00 [\d.]+$/,
+  );
+});
+
+test("a profile labels estimates, samples and play out of position", async () => {
+  open("/players/1", {
+    [`${base}players/1`]: report(person(5)),
+    [`${base}players/1/teammates`]: report({
+      items: [
+        {
+          id: "2",
+          with: entry("2", null, 2, 3),
+          without: entry("2", null, 1, 2),
+          difference: {},
+        },
+      ],
+    }),
+    [`${base}trends`]: trend([null]),
+    "GET /squads/s/games": () => ({ items: [], total: 0 }),
+  });
+  expect(await screen.findByRole("heading", { name: "Ayo" })).toBeTruthy();
+  expect(text()).toContain("(est.)");
+  expect(text()).toContain("2 of 3 games");
+  expect(text()).toContain("2 confirmed, 5 assumed");
+  expect(await screen.findAllByText("Too few games to compare")).toHaveLength(
+    2,
+  );
+  expect(
+    await screen.findByText(/was not recorded in these games/),
+  ).toBeTruthy();
+});
+
+test("a player without games is told what to do", async () => {
+  open("/players/1", { [`${base}players/1`]: report(person(0)) });
+  expect(await screen.findByText(/No games yet/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Add a game/ })).toBeTruthy();
+});
+
+const build = {
+  id: "b1",
+  player_id: "1",
+  edition: "nba2k27",
+  nickname: "Sniper",
+  position: "SG",
+  height_in: 79,
+  weight_lb: null,
+  wingspan_in: null,
+  overall: 99,
+  attributes: { steal: 80 },
+  archived_at: null,
+};
+const attributes = {
+  "GET /editions/nba2k27/attributes": () => ({
+    items: [
+      { key: "steal", label: "Steal", category: "Defence", min: 25, max: 99 },
+      { key: "dunk", label: "Dunk", category: "Finishing", min: 25, max: 99 },
+    ],
+  }),
+};
+
+test("a build shows attributes, unknown ones too, and works without games", async () => {
+  open("/builds/b1", {
+    "GET /builds/b1": () => build,
+    [`${base}builds/b1`]: report(person(0)),
+    ...attributes,
+  });
+  expect(await screen.findByText("Finishing")).toBeTruthy();
+  expect(screen.getByText("Dunk").parentElement?.textContent).toBe(
+    "DunkNot recorded",
+  );
+  expect(await screen.findByText(/No games with this build yet/)).toBeTruthy();
+});
+
+const defence = (extra: object) => ({
+  player_id: "1",
+  build_id: null,
+  position: null,
+  opponent_position: null,
+  games: 7,
+  coverage,
+  metrics: all(defenceMetrics, 4, 7),
+  ...extra,
+});
+const matchups = (items: object[]) => ({
+  by: "defender",
+  note: "It does not isolate one defender.",
+  coverage,
+  items,
+  open_games: [result],
+  open_total: 1,
+});
+
+test("a build with games shows positions, compatibility and labelled matchups", async () => {
+  open("/builds/b1", {
+    "GET /builds/b1": () => build,
+    [`${base}builds/b1`]: report(person(5)),
+    [`${base}matchups`]: report(matchups([defence({ build_id: "b1" })])),
+    [`${base}trends`]: trend([1]),
+    ...attributes,
+  });
+  expect(await screen.findByText(/5 assumed, 1 unavailable/)).toBeTruthy();
+  expect(text()).toContain("It does not isolate one defender.");
+  expect(text()).toContain("SG build");
+  expect(screen.getByRole("region", { name: "Positions played" })).toBeTruthy();
+  const pairs = screen.getByRole("region", { name: "Teammates' builds" });
+  expect(pairs.textContent).toContain("Not ranked");
+  expect(pairs.textContent).toContain("1–2");
+});
+
+test("lineups with few games are in their own group, and two can be compared", async () => {
+  const sent = open("/lineups?size=2", {
+    [`${base}lineups`]: report({
+      items: [lineup("l1", 1, 9), lineup("l2", null, 2)],
+      total: 2,
+    }),
+    [`${base}combinations`]: () =>
+      problem(500, { title: "Trouble", errors: [] }),
+    "GET /players/1/builds": () => ({ items: [] }),
+    "GET /players/2/builds": () => ({ items: [] }),
+  });
+  const ranked = await screen.findByRole("region", { name: "Ranked lineups" });
+  const rest = screen.getByRole("region", { name: "Unranked lineups" });
+  expect(ranked.textContent).toContain("PG Ayo (Sniper), C Bea (Lock)");
+  expect(within(rest).queryByText("Rank")).toBeNull();
+  expect(text()).toContain("pulls a short record towards");
+  screen.getAllByRole("checkbox").forEach((box) => fireEvent.click(box));
+  expect(
+    screen
+      .getByRole("link", { name: "Compare 2 lineups" })
+      .getAttribute("href"),
+  ).toBe("/squads/s/compare?type=lineup&ids=l1,l2");
+  fireEvent.change(screen.getByLabelText("Same"), {
+    target: { value: "position" },
+  });
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(sent.some((s) => s.request === `${base}combinations`)).toBe(true);
+});
+
+test("a lineup explains the fifth teammate", async () => {
+  open("/lineups/l1", {
+    [`${base}lineups/l1`]: report({
+      ...lineup("l1", null, 2),
+      member_summaries: members.map((p) => ({
+        ...p,
+        ...entry("", null, 1, 2),
+      })),
+      company: [{ player_ids: [], record: record(1, 2) }],
+      games: [result],
+    }),
+    [`${base}trends`]: trend([1, 2]),
+  });
+  expect(
+    await screen.findByText(/Who else was on the team differs/),
+  ).toBeTruthy();
+  expect(text()).toContain("Nobody else from the squad");
+  expect(text()).toContain("Only 2 games, so not ranked");
+});
+
+test("nothing is called best on a small or missing sample, and fewer turnovers are better", () => {
+  const item = (id: string, value: number | null, games = 9) => ({
+    ...entry(id, null, 1, 9),
+    metrics: { turnovers: m(value, games), usage_proxy: m(value, games) },
+  });
+  expect(best([item("a", 3), item("b", 2)], "turnovers")).toBe(2);
+  expect(best([item("a", 3), item("b", 2, 4)], "turnovers")).toBeNull();
+  expect(best([item("a", 3), item("b", null)], "turnovers")).toBeNull();
+  expect(best([item("a", 3), item("b", 3)], "turnovers")).toBeNull();
+  expect(best([item("a", 3), item("b", 2)], "usage_proxy")).toBeNull();
+});
+
+test("a comparison says how each member differs", () => {
+  const ayo = { player_id: "1", build_id: "b1", position: "PG" };
+  expect(differs(ayo, [[ayo]])).toBeNull();
+  expect(differs(ayo, [[{ ...ayo, build_id: "x", position: "SG" }]])).toBe(
+    "Other build, Other position",
+  );
+  expect(differs(ayo, [[]])).toBe("Not in every lineup");
+});
+
+test("comparing starts from the address and marks the best", async () => {
+  const better = entry("2", 1, 8, 12);
+  better.metrics = all(playerMetrics, 0.6);
+  open("/compare?type=player&ids=1,2", {
+    [`${base}players`]: report({
+      items: [entry("1", 1, 8, 12), better],
+      total: 2,
+    }),
+    [`${base}compare`]: report({ items: [entry("1", 1, 8, 12), better] }),
+  });
+  const table = await screen.findByRole("region", { name: "Comparison" });
+  const row = within(table).getByRole("row", { name: /^Turnovers/ });
+  expect(within(row).getAllByRole("cell")[0]?.textContent).toContain("Best");
+  expect(within(row).getAllByRole("cell")[1]?.textContent).not.toContain(
+    "Best",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Remove Bea" }));
+  expect(await screen.findByText(/Choose two to four/)).toBeTruthy();
+});
+
+test("defence shows coverage, empty cells and the games that need an answer", async () => {
+  open("/defence?metric=matchup_plus_minus", {
+    [`${base}matchups`]: report(
+      matchups([defence({ position: "PG", opponent_position: "C" })]),
+    ),
+    [`${base}trends`]: trend([1]),
+  });
+  const grid = await screen.findByRole("region", {
+    name: "Position against position",
+  });
+  expect(within(grid).getAllByText("No data")).toHaveLength(24);
+  expect(grid.textContent).toContain("2 confirmed, 5 assumed");
+  expect(text()).toContain(
+    "Of 8 matchups, 2 confirmed, 5 assumed, 1 unavailable",
+  );
+  expect(text()).toContain("1 game still needs a matchup");
+  expect(
+    text().match(/It does not isolate one defender/g)?.length,
+  ).toBeGreaterThan(1);
+});

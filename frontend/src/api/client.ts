@@ -33,6 +33,7 @@ export type Build = {
   wingspan_in: number | null;
   overall: number | null;
   attributes: Record<string, number | null>;
+  ingestion_id?: string | null;
   archived_at: string | null;
   created_at: string;
   updated_at: string;
@@ -284,3 +285,14 @@ export type GameEvent = {
   changes: { field: string; before: unknown; after: unknown }[];
   created_at: string;
 };
+
+export type Defender = {
+  participant_id: string;
+  classification: "confirmed" | "assumed" | "unavailable";
+  reason: string;
+  opponent_ids: string[] | null;
+  /** Whom the arrows on the screenshot point at. A hint, not a record. */
+  marked_opponent_id: string | null;
+};
+
+export type Assignments = { game_revision: number; defenders: Defender[] };

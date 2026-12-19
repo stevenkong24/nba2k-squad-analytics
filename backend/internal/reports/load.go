@@ -134,8 +134,9 @@ func loadGames(ctx context.Context, q *db.Queries, squadID pgtype.UUID, edition 
 }
 
 func guarded(m db.ListCountedRowsRow, r *rowsOf, stored map[pgtype.UUID]*matchups.Record) analytics.Guarded {
-	class, ids, _ := matchups.Classify(m.PositionPlayed, r.rivals, stored[m.ID])
-	out := analytics.Guarded{Classification: string(class)}
+	record := stored[m.ID]
+	class, ids, _ := matchups.Classify(m.PositionPlayed, r.rivals, record)
+	out := analytics.Guarded{Classification: string(class), Open: class == matchups.Unavailable && record == nil}
 	for _, id := range ids {
 		for _, o := range r.rivals {
 			if o.ID == id {

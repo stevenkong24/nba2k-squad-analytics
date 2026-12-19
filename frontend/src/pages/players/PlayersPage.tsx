@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { useOutletContext } from "react-router";
+import { Link, useOutletContext } from "react-router";
 
 import {
   api,
@@ -15,6 +15,7 @@ import { Filters } from "../../components/Filters";
 import { Failure, Loading, Success } from "../../components/states";
 import { Table, type Column } from "../../components/Table";
 import { useUrlState } from "../../urlState";
+import { Ranking } from "./parts";
 import { AddPlayer, currentTag, EditPlayer, join } from "./PlayerDialogs";
 
 const squadSize = 4; // the fifth slot is the AI player
@@ -109,9 +110,12 @@ export function PlayersPage() {
       label: "Name",
       cell: (p) => (
         <>
-          <span className="text-section font-bold [font-stretch:78%]">
+          <Link
+            to={`/squads/${squad.id}/players/${p.id}`}
+            className="inline-flex min-h-11 items-center text-section font-bold underline decoration-control underline-offset-4 [font-stretch:78%] hover:decoration-accent"
+          >
             {p.display_name}
-          </span>
+          </Link>
           {p.archived_at && (
             <span className="ml-2 text-note font-normal text-quiet">
               Archived
@@ -211,6 +215,10 @@ export function PlayersPage() {
           Nobody is in this squad yet.
         </p>
       )}
+
+      <div className="mt-10">
+        <Ranking kind="players" />
+      </div>
 
       {others.length > 0 && (
         <section className="mt-10">

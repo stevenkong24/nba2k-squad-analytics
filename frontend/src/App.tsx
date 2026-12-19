@@ -12,6 +12,13 @@ import { Failure, Loading, Notice } from "./components/states";
 import { BuildsPage } from "./pages/builds/BuildsPage";
 import { EditBuild, NewBuild } from "./pages/builds/BuildForm";
 import { ReviewBuild } from "./pages/builds/ReviewBuild";
+import { BuildPage } from "./pages/builds/BuildPage";
+import { ComparePage } from "./pages/compare/ComparePage";
+import { DefencePage } from "./pages/defence/DefencePage";
+import { LineupPage } from "./pages/lineups/LineupPage";
+import { LineupsPage } from "./pages/lineups/LineupsPage";
+import { OverviewPage } from "./pages/overview/OverviewPage";
+import { PlayerPage } from "./pages/players/PlayerPage";
 import { UploadBuild } from "./pages/builds/UploadBuild";
 import { CorrectGame } from "./pages/games/CorrectGame";
 import { GamePage } from "./pages/games/GamePage";
@@ -24,6 +31,9 @@ import { sections } from "./sections";
 
 /** The sections that have a page. */
 const built: Record<string, ReactNode> = {
+  "": <OverviewPage />,
+  lineups: <LineupsPage />,
+  defence: <DefencePage />,
   players: <PlayersPage />,
   builds: <BuildsPage />,
   games: <GamesPage />,
@@ -84,6 +94,10 @@ function Pages() {
             element={built[path] ?? <NotBuilt label={label} />}
           />
         ))}
+        <Route path="players/:playerId" element={<PlayerPage />} />
+        <Route path="builds/:buildId" element={<BuildPage />} />
+        <Route path="lineups/:lineupId" element={<LineupPage />} />
+        <Route path="compare" element={<ComparePage />} />
         <Route path="games/:gameId" element={<GamePage />} />
         <Route path="games/:gameId/correct" element={<CorrectGame />} />
         <Route path="import/:ingestionId" element={<ReviewGame />} />

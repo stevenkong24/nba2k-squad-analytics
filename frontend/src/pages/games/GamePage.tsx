@@ -19,6 +19,7 @@ import { Failure, Loading, Success } from "../../components/states";
 import { Table } from "../../components/Table";
 import { counts, sides } from "../import/gameDraft";
 import { Screenshots } from "../import/review";
+import { Matchups } from "./Matchups";
 import { changedField, Result, shown, status, useGame, who } from "./parts";
 
 export function GamePage() {
@@ -85,6 +86,7 @@ function Details({ game, path }: { game: Game; path: string }) {
       {sides.map(({ side }) => (
         <BoxScore key={side} game={game} side={side} />
       ))}
+      <Matchups game={game} path={path} />
       <History game={game} path={path} />
       <section>
         <h2 className="mb-2 text-section">Original screenshots</h2>

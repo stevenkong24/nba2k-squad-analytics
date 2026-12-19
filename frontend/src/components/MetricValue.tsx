@@ -1,10 +1,15 @@
 import type { Metric } from "../api/client";
 
-const formats = {
+export const formats = {
   number: (v: number) => v.toFixed(1),
   percent: (v: number) => `${(v * 100).toFixed(1)}%`,
   signed: (v: number) => (v > 0 ? "+" : "") + v.toFixed(1),
+  /** The difference between two percentages. */
+  points: (v: number) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1)} points`,
 };
+
+export const show = (value: number, format: keyof typeof formats) =>
+  formats[format](value).replace("-", "−");
 
 const reasons: Record<string, string> = {
   no_games: "No games yet",
@@ -57,7 +62,7 @@ export function MetricValue({
   return (
     <span className="inline-block">
       <span className="text-section font-semibold tabular-nums">
-        {formats[format](metric.value).replace("-", "−")}
+        {show(metric.value, format)}
       </span>
       {metric.estimate && <span className="text-note text-quiet"> (est.)</span>}
       <span className="block text-note text-quiet">

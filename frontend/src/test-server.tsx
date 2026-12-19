@@ -10,6 +10,12 @@ export const problem = (status: number, body: object) =>
     headers: { "Content-Type": "application/problem+json" },
   });
 
+/** What analytics answer before the first game. */
+export const noReport = {
+  names: { players: {}, builds: {} },
+  data: { items: [], total: 0 },
+};
+
 /** Opens a page on a server that gives these answers and remembers what was sent to it. */
 export function open(path: string, answers: Record<string, () => unknown>) {
   const sent: { request: string; body: unknown }[] = [];
@@ -26,6 +32,12 @@ export function open(path: string, answers: Record<string, () => unknown>) {
           { player_id: "2", display_name: "Bea" },
         ],
       }),
+      "GET /squads/s/games/g/assignments": () => ({
+        game_revision: 1,
+        defenders: [],
+      }),
+      "GET /squads/s/analytics/players": () => noReport,
+      "GET /squads/s/analytics/builds": () => noReport,
       "GET /squads/s/ingestions": () => ({ items: [], total: 0 }),
     };
     const answer = (answers[request] ?? standard[request])?.();
