@@ -56,9 +56,44 @@ type BuildAttribute struct {
 	Value   int16
 }
 
+type Extraction struct {
+	ID            pgtype.UUID
+	IngestionID   pgtype.UUID
+	Attempt       int16
+	Status        string
+	LockedUntil   *time.Time
+	Provider      *string
+	Model         *string
+	PromptVersion *string
+	RawResponse   []byte
+	Payload       []byte
+	Error         *string
+	CreatedAt     time.Time
+	FinishedAt    *time.Time
+}
+
 type GameEdition struct {
 	Code string
 	Name string
+}
+
+type Ingestion struct {
+	ID        pgtype.UUID
+	SquadID   pgtype.UUID
+	Edition   string
+	Kind      string
+	Status    string
+	Draft     []byte
+	Revision  int32
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type IngestionUpload struct {
+	IngestionID pgtype.UUID
+	UploadID    pgtype.UUID
+	SquadID     pgtype.UUID
+	Ordinal     int16
 }
 
 type Player struct {
@@ -95,6 +130,16 @@ type SquadMembership struct {
 	PlayerID pgtype.UUID
 	JoinedAt time.Time
 	LeftAt   *time.Time
+}
+
+type Upload struct {
+	ID               pgtype.UUID
+	SquadID          pgtype.UUID
+	Sha256           string
+	MimeType         string
+	ByteSize         int64
+	OriginalFilename *string
+	CreatedAt        time.Time
 }
 
 type User struct {

@@ -38,7 +38,7 @@ authoritative; update this file in the same change.
 
 `builds.ingestion_id` leads to the original screenshots, so slice 4 adds that foreign key.
 
-## Slice 4: ingestion
+## Slice 4: ingestion (migrated)
 
 | Table | Columns | Constraints |
 |---|---|---|
