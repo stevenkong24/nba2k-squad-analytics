@@ -18,6 +18,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/audit"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/db"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/lineups"
 )
 
 // Game is a verified game.
@@ -164,6 +165,9 @@ func Create(ctx context.Context, q *db.Queries, squadID, ingestionID pgtype.UUID
 		}
 	}
 	if err := insertTeamStats(ctx, q, id, in.TeamStats); err != nil {
+		return Game{}, err
+	}
+	if err := lineups.Sync(ctx, q, id); err != nil {
 		return Game{}, err
 	}
 	out, err := Get(ctx, q, squadID, id)

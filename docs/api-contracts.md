@@ -67,7 +67,7 @@ Every metric has the same shape:
 | ✓ `PUT S/games/{id}` | Correct: `revision`, `reason`, `acknowledged_warnings` and the whole `game`. The rules are those of confirming. Not for a voided game |
 | ✓ `POST S/games/{id}/void`, `POST S/games/{id}/restore` | Exclude from analytics, or include again; needs `reason` |
 | ✓ `GET S/games/{id}/history` | `action`, `reason`, `changes` and `created_at` of every audit entry, oldest first |
-| `GET PUT S/games/{id}/assignments` | Defensive assignments |
+| ✓ `GET PUT S/games/{id}/assignments` | Matchups of your players. `PUT` replaces every record: `game_revision` and `entries` with `participant_id`, `status` (`confirmed` or `unavailable`) and `opponent_ids`. A defender without an entry goes back to what can be assumed |
 | `GET S/analytics/overview` | Squad totals, form and leaders |
 | `GET S/analytics/trends` | Series by game or week |
 | `GET S/analytics/players`, `…/players/{id}` | Ranking, detail, position splits |
@@ -163,3 +163,18 @@ The draft of a game has the same shape without `id`s, names, `revision` and time
 `revision` above 1 means the game was changed after confirming. In `history`, a field names the side and slot, such as
 `ours[1].stats.pts`. A statistics line always has all thirteen counts: `pts`, `reb`, `ast`, `stl`, `blk`, `pf`, `tov`, `fgm`, `fga`, `tpm`, `tpa`,
 `ftm` and `fta`.
+
+### Assignments
+
+```json
+{
+  "game_revision": 1,
+  "defenders": [{
+    "participant_id": "…", "classification": "assumed", "reason": "same_position", "opponent_ids": ["…"],
+    "marked_opponent_id": null
+  }]
+}
+```
+
+`reason` is `recorded`, `marked_unknown`, `same_position`, `nobody_at_position`, `several_at_position` or `position_missing`.
+`marked_opponent_id` is whom the arrows on the screenshot point at. It is a hint and never counts by itself.

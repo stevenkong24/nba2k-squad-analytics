@@ -11,6 +11,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/games"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/ingestion"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/matchups"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/squads"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/uploads"
@@ -25,6 +26,7 @@ type Services struct {
 	Uploads    *uploads.Store
 	Ingestions *ingestion.Service
 	Games      *games.Service
+	Matchups   *matchups.Service
 }
 
 // New returns the API handler.
@@ -46,6 +48,7 @@ func New(s Services) http.Handler {
 	registerUploads(mux, s.Uploads)
 	registerIngestions(mux, s.Ingestions)
 	registerGames(mux, s.Games)
+	registerAssignments(mux, s.Matchups)
 	mux.Handle("/", handler(func(http.ResponseWriter, *http.Request) error {
 		return fault.New(fault.NotFound, "No such endpoint")
 	}))

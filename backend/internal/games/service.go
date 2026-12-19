@@ -16,6 +16,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/audit"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/db"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/lineups"
 )
 
 const maxReasonLength = 500
@@ -215,6 +216,9 @@ func (s *Service) change(ctx context.Context, squadID, id pgtype.UUID, action, r
 			return err
 		}
 		if err := fn(q, before); err != nil {
+			return err
+		}
+		if err := lineups.Sync(ctx, q, id); err != nil {
 			return err
 		}
 		if after, err = Get(ctx, q, squadID, id); err != nil {
