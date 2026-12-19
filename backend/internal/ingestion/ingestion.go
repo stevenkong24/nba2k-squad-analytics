@@ -24,21 +24,21 @@ const MaxImages = 4
 
 // Ingestion is one attempt to import one build or game from screenshots. Nothing in it has been verified.
 type Ingestion struct {
-	ID         pgtype.UUID   `json:"id"`
-	SquadID    pgtype.UUID   `json:"squad_id"`
-	Edition    string        `json:"edition"`
-	Kind       string        `json:"kind"`
-	Status     string        `json:"status"`
-	Revision   int32         `json:"revision"`
-	UploadIDs  []pgtype.UUID `json:"upload_ids"` // in the order sent
-	Extraction Extraction    `json:"extraction"`
-	Draft      *BuildDraft   `json:"draft"`    // nil until something was read or typed
-	Findings   []Finding     `json:"findings"` // on the draft; nil without one
-	BuildID    pgtype.UUID   `json:"build_id"` // what confirming created
-	GameID     pgtype.UUID   `json:"game_id"`
-	CreatedAt  time.Time     `json:"created_at"`
-	UpdatedAt  time.Time     `json:"updated_at"`
-	Repeated   bool          `json:"-"` // Create found an earlier ingestion with one of the images
+	ID         pgtype.UUID     `json:"id"`
+	SquadID    pgtype.UUID     `json:"squad_id"`
+	Edition    string          `json:"edition"`
+	Kind       string          `json:"kind"`
+	Status     string          `json:"status"`
+	Revision   int32           `json:"revision"`
+	UploadIDs  []pgtype.UUID   `json:"upload_ids"` // in the order sent
+	Extraction Extraction      `json:"extraction"`
+	Draft      *BuildDraft     `json:"draft"`    // nil until something was read or typed
+	Findings   []fault.Finding `json:"findings"` // on the draft; nil without one
+	BuildID    pgtype.UUID     `json:"build_id"` // what confirming created
+	GameID     pgtype.UUID     `json:"game_id"`
+	CreatedAt  time.Time       `json:"created_at"`
+	UpdatedAt  time.Time       `json:"updated_at"`
+	Repeated   bool            `json:"-"` // Create found an earlier ingestion with one of the images
 }
 
 // Summary is an ingestion in a list.

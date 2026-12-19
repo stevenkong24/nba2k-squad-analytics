@@ -74,7 +74,7 @@ func (d BuildDraft) details() builds.Details {
 }
 
 // review returns the saved draft, or a first one from what was read, with its findings. Both are nil when there is neither.
-func review(ctx context.Context, q *db.Queries, ing db.Ingestion, payload []byte) (*BuildDraft, []Finding, error) {
+func review(ctx context.Context, q *db.Queries, ing db.Ingestion, payload []byte) (*BuildDraft, []fault.Finding, error) {
 	if ing.Kind != string(vision.Build) || (payload == nil && ing.Draft == nil) {
 		return nil, nil, nil
 	}
@@ -99,7 +99,7 @@ func review(ctx context.Context, q *db.Queries, ing db.Ingestion, payload []byte
 	findings := buildFindings(d, p.Conflicts, defs)
 	if d.PlayerID.Valid {
 		if _, err := q.GetPlayer(ctx, d.PlayerID); errors.Is(err, pgx.ErrNoRows) {
-			unknown := Finding{fault.Field{Field: "player_id", Code: "unknown_player", Message: "No such player"}, Blocking}
+			unknown := fault.Block("player_id", "unknown_player", "No such player")
 			findings = slices.Insert(findings, 0, unknown)
 		} else if err != nil {
 			return nil, nil, fmt.Errorf("read player: %w", err)
@@ -169,19 +169,8 @@ func (s *Service) Confirm(ctx context.Context, squadID, id pgtype.UUID, in Confi
 		if draft == nil {
 			return fault.New(fault.InvalidState, "There is nothing to confirm")
 		}
-		var blocking, unseen []fault.Field
-		for _, f := range findings {
-			if f.Severity == Blocking {
-				blocking = append(blocking, f.Field)
-			} else if !slices.Contains(in.AcknowledgedWarnings, f.Field.Field+":"+f.Code) {
-				unseen = append(unseen, f.Field)
-			}
-		}
-		if blocking != nil {
-			return fault.Invalid(blocking...)
-		}
-		if unseen != nil {
-			return &fault.Error{Kind: fault.Unacknowledged, Message: "Some warnings have not been accepted", Fields: unseen}
+		if err := fault.Refuse(findings, in.AcknowledgedWarnings); err != nil {
+			return err
 		}
 		if out, err = builds.CreateFrom(ctx, q, draft.PlayerID, builds.NewBuild{Edition: ing.Edition, Details: draft.details()}, id); err != nil {
 			return err

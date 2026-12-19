@@ -10,29 +10,14 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/vision"
 )
 
-// Severity says whether a finding prevents confirmation.
-type Severity string
-
-// The severities. A person may accept a warning.
-const (
-	Blocking Severity = "blocking"
-	Warning  Severity = "warning"
-)
-
-// Finding is a problem with one value of a draft.
-type Finding struct {
-	fault.Field
-	Severity Severity `json:"severity"`
-}
-
 // buildFindings checks a draft by the rules for saving a build, and points out what is missing or was shown differently.
-func buildFindings(d BuildDraft, conflicts []vision.Conflict, defs []db.AttributeDefinition) []Finding {
-	out := []Finding{}
+func buildFindings(d BuildDraft, conflicts []vision.Conflict, defs []db.AttributeDefinition) []fault.Finding {
+	out := []fault.Finding{}
 	if !d.PlayerID.Valid {
-		out = append(out, Finding{fault.Field{Field: "player_id", Code: "required", Message: "Choose a player"}, Blocking})
+		out = append(out, fault.Block("player_id", "required", "Choose a player"))
 	}
 	for _, f := range builds.Check(d.details(), defs) {
-		out = append(out, Finding{f, Blocking})
+		out = append(out, fault.Finding{Field: f, Severity: fault.Blocking})
 	}
 
 	type number struct {
@@ -52,13 +37,12 @@ func buildFindings(d BuildDraft, conflicts []vision.Conflict, defs []db.Attribut
 	for _, c := range conflicts {
 		if !settled[c.Field] {
 			explained[c.Field] = true
-			message := "The screenshots disagree: " + strings.Join(c.Values, ", ")
-			out = append(out, Finding{fault.Field{Field: c.Field, Code: "conflict", Message: message}, Warning})
+			out = append(out, fault.Warn(c.Field, "conflict", "The screenshots disagree: "+strings.Join(c.Values, ", ")))
 		}
 	}
 	for _, n := range numbers {
 		if n.value == nil && !explained[n.field] {
-			out = append(out, Finding{fault.Field{Field: n.field, Code: "missing", Message: "No value, so it will be saved as unknown"}, Warning})
+			out = append(out, fault.Warn(n.field, "missing", "No value, so it will be saved as unknown"))
 		}
 	}
 	return out

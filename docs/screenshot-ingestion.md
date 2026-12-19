@@ -154,12 +154,16 @@ The API process also runs one worker, which takes the oldest queued row of `extr
 
 Findings are attached to a field path.
 
-**Blocking:** made greater than attempted; three-pointers made greater than field goals made; negative counts; missing
-score or result; the same player twice; a registered player without a build or position; a build that belongs to
-someone else; an attribute outside its defined range.
+**Blocking for a game:** made greater than attempted; three-pointers greater than field goals; a count below 0 or above 999;
+missing score or result; a result that does not fit the score, unless the game ended early; the same player twice; an AI row
+with a player; a registered player on our side without a build or position; a build of someone else or of another edition; the
+same game again.
 
-**Warnings the reviewer must acknowledge:** points differ from `2×FGM + 3PM + FTM`; a column does not add up to
-the team total; a side has other than five participants; a possible duplicate.
+**Warnings the reviewer must acknowledge:** points differ from `2×FGM + 3PM + FTM`; a column does not add up to the team
+total; the score differs from the total points or from the sum of the quarters; a side has other than five participants; the
+screenshots disagree and the value is still empty; it is not readable which team is ours; a possible duplicate.
+
+A rule is skipped when one of its values is missing. `games.Validate` applies them to drafts, confirmations and corrections.
 
 **Build findings** are about the draft. Blocking: no player, no nickname, and the other rules for saving a build. Warnings:
 `missing` for a number without a value, and `conflict` for screenshots that disagree until the value is filled in.

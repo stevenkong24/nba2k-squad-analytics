@@ -3,6 +3,7 @@ package fault
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -30,6 +31,48 @@ type Field struct {
 	Field   string `json:"field"`
 	Code    string `json:"code"`
 	Message string `json:"message"`
+}
+
+// Severity says whether a finding prevents saving verified data.
+type Severity string
+
+// The severities. A person may accept a warning.
+const (
+	Blocking Severity = "blocking"
+	Warning  Severity = "warning"
+)
+
+// Finding is a problem with one value that a person is reviewing.
+type Finding struct {
+	Field
+	Severity Severity `json:"severity"`
+}
+
+// Block returns a finding that must be corrected.
+func Block(field, code, message string) Finding {
+	return Finding{Field{field, code, message}, Blocking}
+}
+
+// Warn returns a finding that a person may accept.
+func Warn(field, code, message string) Finding { return Finding{Field{field, code, message}, Warning} }
+
+// Refuse returns an error when a finding blocks, or when a warning is not in accepted as field:code.
+func Refuse(findings []Finding, accepted []string) error {
+	var blocking, unseen []Field
+	for _, f := range findings {
+		if f.Severity == Blocking {
+			blocking = append(blocking, f.Field)
+		} else if !slices.Contains(accepted, f.Field.Field+":"+f.Code) {
+			unseen = append(unseen, f.Field)
+		}
+	}
+	if blocking != nil {
+		return Invalid(blocking...)
+	}
+	if unseen != nil {
+		return &Error{Kind: Unacknowledged, Message: "Some warnings have not been accepted", Fields: unseen}
+	}
+	return nil
 }
 
 // Error is an expected failure. Its message must be safe to show to a user.
