@@ -87,6 +87,23 @@ func (q *Queries) EndReview(ctx context.Context, arg EndReviewParams) error {
 	return err
 }
 
+const extractAgain = `-- name: ExtractAgain :exec
+UPDATE ingestions SET status = 'extracting', updated_at = now(),
+    draft = CASE WHEN $2::boolean THEN NULL ELSE draft END,
+    revision = revision + CASE WHEN $2::boolean THEN 1 ELSE 0 END
+WHERE id = $1
+`
+
+type ExtractAgainParams struct {
+	ID        pgtype.UUID
+	DropDraft bool
+}
+
+func (q *Queries) ExtractAgain(ctx context.Context, arg ExtractAgainParams) error {
+	_, err := q.db.Exec(ctx, extractAgain, arg.ID, arg.DropDraft)
+	return err
+}
+
 const findIngestionByUploads = `-- name: FindIngestionByUploads :one
 SELECT i.id FROM ingestions i JOIN ingestion_uploads u ON u.ingestion_id = i.id
 WHERE i.squad_id = $1 AND i.kind = $2 AND i.status <> 'discarded' AND u.upload_id = ANY ($3::uuid[])

@@ -59,8 +59,8 @@ Every metric has the same shape:
 | ✓ `GET S/ingestions/{id}` | One ingestion |
 | ✓ `GET S/ingestions` | Newest first; filters `status` and `kind`. Items have `id`, `kind`, `status`, `upload_ids`, `build_id`, `game_id`, `created_at` |
 | ✓ `PUT S/ingestions/{id}/draft` | Replace the draft; needs `revision` and `draft`. Returns the ingestion |
-| `POST S/ingestions/{id}/extractions` | Retry extraction |
-| ✓ `POST S/ingestions/{id}/confirm` | Persist; sends `revision` and `acknowledged_warnings`. Returns the build; confirming again returns the same one |
+| ✓ `POST S/ingestions/{id}/extractions` | Read the screenshots again. Keeps a saved draft unless `replace_draft` is true. `invalid_state` while one is running |
+| ✓ `POST S/ingestions/{id}/confirm` | Persist; sends `revision` and `acknowledged_warnings`. Returns the build or game; confirming again returns the same one |
 | ✓ `POST S/ingestions/{id}/discard` | Abandon. Returns the ingestion |
 | ✓ `GET S/uploads/{id}/image` | Original image |
 | `GET S/games`, `GET S/games/{id}` | Filters: result, player, build, position, lineup |
@@ -120,3 +120,44 @@ that is missing or `null` becomes unknown. Errors name the field, such as `attri
 `findings` are about the draft. Both are `null` until something was read or typed; `findings` is `[]` when nothing is wrong.
 `severity` is `blocking` or `warning`. Confirming with blocking findings returns `validation_failed`. Every warning must be in
 `acknowledged_warnings` as `field:code`, such as `overall:missing`, or the answer is `unacknowledged_warnings`. The payload is in [screenshot-ingestion.md](screenshot-ingestion.md#build-payload).
+
+`suggestions`, `changes` and `duplicates` are for games only, and `null` for a build:
+
+```json
+{
+  "suggestions": [{
+    "match": { "status": "matched", "player_id": "…", "reason": "…", "candidates": [] },
+    "build": {
+      "build_id": null, "confidence": "low", "reasons": ["…"],
+      "options": [{ "build_id": "…", "nickname": "Sniper", "position": "SG", "height_in": 79, "overall": 99, "games": 0 }]
+    }
+  }],
+  "changes": [{ "field": "participants[9].stats.ast", "extracted": 0, "current": null }],
+  "duplicates": [{ "game_id": "…", "created_at": "…", "exact": false }]
+}
+```
+
+There is one suggestion for each participant of the draft. `match.status` is `matched`, `similar`, `unknown`, `not_member`,
+`unread`, `ai` or `opponent`. `build` is `null` without a chosen player.
+
+### Game
+
+The draft of a game has the same shape without `id`s, names, `revision` and times:
+
+```json
+{
+  "id": "…", "squad_id": "…", "edition": "nba2k27", "ingestion_id": "…", "revision": 1,
+  "our_score": 70, "opponent_score": 62, "result": "win", "ended_early": false, "opponent_name": null,
+  "quarters": { "ours": [22, 14, 17, 17], "opponent": [14, 16, 12, 20] },
+  "participants": [{
+    "id": "…", "side": "ours", "slot": 1, "gamertag": "Guard_One", "is_ai": false, "player_id": "…", "build_id": "…",
+    "position_played": "PG", "grade": "A", "stats": { "pts": 12, "reb": 0, "fgm": 6, "fga": 10 },
+    "player_name": "Ayo", "build_nickname": "Sniper"
+  }],
+  "team_stats": { "ours": { "pts": 70 }, "opponent": { "pts": 62 } },
+  "voided_at": null, "created_at": "…", "updated_at": "…"
+}
+```
+
+A statistics line always has all thirteen counts: `pts`, `reb`, `ast`, `stl`, `blk`, `pf`, `tov`, `fgm`, `fga`, `tpm`, `tpa`,
+`ftm` and `fta`.

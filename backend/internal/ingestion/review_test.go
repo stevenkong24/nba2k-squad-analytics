@@ -1,6 +1,7 @@
 package ingestion
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 	"sync"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/builds"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
 )
 
@@ -53,6 +55,19 @@ func (e env) player(name string) (id pgtype.UUID) {
 	return id
 }
 
+func raw(draft any) json.RawMessage {
+	b, err := json.Marshal(draft)
+	if err != nil {
+		panic(err)
+	}
+	return b
+}
+
+func buildDraft(ing Ingestion) *BuildDraft {
+	d, _ := ing.Draft.(*BuildDraft)
+	return d
+}
+
 func rev(n int32) *int32 { return &n }
 
 func TestConfirmBuild(t *testing.T) {
@@ -60,7 +75,7 @@ func TestConfirmBuild(t *testing.T) {
 	e := newEnv(t)
 	ctx, svc := t.Context(), NewService(e.pool, e.store)
 	ing := e.reviewed(svc, "partial")
-	if d := ing.Draft; d == nil || *d.Nickname != "Floor General" || *d.HeightIn != 75 || d.WeightLb != nil || d.PlayerID.Valid {
+	if d := buildDraft(ing); d == nil || *d.Nickname != "Floor General" || *d.HeightIn != 75 || d.WeightLb != nil || d.PlayerID.Valid {
 		t.Fatalf("first draft %+v", d)
 	}
 	var extraction string
@@ -71,16 +86,16 @@ func TestConfirmBuild(t *testing.T) {
 	e.wantFault("no player", err, fault.Validation, "player_id")
 
 	// Filling in one of three missing numbers leaves two warnings.
-	draft, weight := *ing.Draft, int32(190)
+	draft, weight := *buildDraft(ing), int32(190)
 	draft.PlayerID, draft.WeightLb = e.player("One"), &weight
-	if ing, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(0), draft}); err != nil || ing.Revision != 1 || len(ing.Findings) != 2 {
+	if ing, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(0), raw(draft)}); err != nil || ing.Revision != 1 || len(ing.Findings) != 2 {
 		t.Fatalf("saved %+v, %v", ing, err)
 	}
-	_, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(0), BuildDraft{}})
+	_, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(0), raw(BuildDraft{})})
 	e.wantFault("stale draft", err, fault.RevisionConflict, "")
-	_, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{nil, BuildDraft{}})
+	_, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{nil, raw(BuildDraft{})})
 	e.wantFault("no revision", err, fault.Validation, "revision")
-	if ing, err = svc.Get(ctx, e.squad, ing.ID); err != nil || *ing.Draft.WeightLb != 190 || ing.Draft.PlayerID != draft.PlayerID {
+	if ing, err = svc.Get(ctx, e.squad, ing.ID); err != nil || *buildDraft(ing).WeightLb != 190 || buildDraft(ing).PlayerID != draft.PlayerID {
 		t.Errorf("the draft was lost: %+v, %v", ing.Draft, err)
 	}
 
@@ -98,10 +113,12 @@ func TestConfirmBuild(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := range ids {
 		wg.Go(func() {
-			b, err := svc.Confirm(ctx, e.squad, ing.ID, yes)
+			v, err := svc.Confirm(ctx, e.squad, ing.ID, yes)
 			if err != nil {
 				t.Error(err)
+				return
 			}
+			b := v.(builds.Build)
 			ids[i] = b.ID
 			if b.IngestionID != ing.ID || b.PlayerID != draft.PlayerID || *b.WeightLb != 190 || b.Overall != nil || b.Attributes["strength"] != nil || *b.Attributes["steal"] != 83 {
 				t.Errorf("built %+v", b)
@@ -125,7 +142,7 @@ func TestConfirmBuild(t *testing.T) {
 		t.Error("the extraction changed")
 	}
 
-	_, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(1), draft})
+	_, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(1), raw(draft)})
 	e.wantFault("edit after confirm", err, fault.InvalidState, "")
 	_, err = svc.Discard(ctx, e.squad, ing.ID)
 	e.wantFault("discard after confirm", err, fault.InvalidState, "")
@@ -136,22 +153,22 @@ func TestFailedConfirmChangesNothing(t *testing.T) {
 	e := newEnv(t)
 	ctx, svc := t.Context(), NewService(e.pool, e.store)
 	ing := e.reviewed(svc, "success")
-	draft := *ing.Draft
+	draft := *buildDraft(ing)
 
 	// This draft can be saved, but not confirmed.
 	short := int32(7)
 	draft.HeightIn, draft.Nickname, draft.PlayerID = &short, nil, pgtype.UUID{Valid: true}
-	if _, err := svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(0), draft}); err != nil {
+	if _, err := svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(0), raw(draft)}); err != nil {
 		t.Fatal(err)
 	}
 	_, err := svc.Confirm(ctx, e.squad, ing.ID, Confirmation{Revision: rev(1)})
 	e.wantFault("invalid draft", err, fault.Validation, "player_id,nickname,height_in")
 
 	// The player already has a build with this nickname, which only the database notices.
-	draft = *ing.Draft
+	draft = *buildDraft(ing)
 	draft.PlayerID = e.player("One")
 	e.exec("INSERT INTO builds (player_id, edition, nickname, position) VALUES ($1, 'nba2k27', 'floor general', 'PG')", draft.PlayerID)
-	if _, err := svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(1), draft}); err != nil {
+	if _, err := svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(1), raw(draft)}); err != nil {
 		t.Fatal(err)
 	}
 	_, err = svc.Confirm(ctx, e.squad, ing.ID, Confirmation{Revision: rev(2)})
@@ -163,7 +180,7 @@ func TestFailedConfirmChangesNothing(t *testing.T) {
 
 	nul := "a\x00"
 	draft.Nickname = &nul
-	_, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(2), draft})
+	_, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(2), raw(draft)})
 	e.wantFault("zero byte", err, fault.Validation, "draft")
 }
 
@@ -175,7 +192,7 @@ func TestDiscardAndContinueByHand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(0), BuildDraft{}})
+	_, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(0), raw(BuildDraft{})})
 	e.wantFault("edit while reading", err, fault.InvalidState, "")
 	_, err = svc.Confirm(ctx, e.squad, ing.ID, Confirmation{Revision: rev(0)})
 	e.wantFault("confirm while reading", err, fault.InvalidState, "")
@@ -183,7 +200,7 @@ func TestDiscardAndContinueByHand(t *testing.T) {
 	e.wantFault("discard while reading", err, fault.InvalidState, "")
 
 	e.drain(e.fake("refused"))
-	if ing, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(0), BuildDraft{}}); err != nil || ing.Status != "needs_review" {
+	if ing, err = svc.SaveDraft(ctx, e.squad, ing.ID, DraftUpdate{rev(0), raw(BuildDraft{})}); err != nil || ing.Status != "needs_review" {
 		t.Errorf("continue by hand: %+v, %v", ing, err)
 	}
 	for range 2 {

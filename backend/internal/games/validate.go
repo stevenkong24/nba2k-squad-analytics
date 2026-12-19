@@ -40,7 +40,7 @@ func Validate(in Input, edition string, known Roster) []fault.Finding {
 			add(fault.Block(field, "invalid_text", fmt.Sprintf("Must be from 1 to %d characters", maxTextLength)))
 		}
 	}
-	count := func(field string, value *int32) {
+	count := func(field string, value *int16) {
 		if value != nil && (*value < 0 || *value > maxCount) {
 			add(fault.Block(field, "out_of_range", fmt.Sprintf("Must be from 0 to %d", maxCount)))
 		}
@@ -80,8 +80,8 @@ func Validate(in Input, edition string, known Roster) []fault.Finding {
 
 	for _, t := range []struct {
 		side     string
-		score    *int32
-		quarters []*int32
+		score    *int16
+		quarters []*int16
 		total    StatLine
 	}{
 		{Ours, in.OurScore, in.Quarters.Ours, in.TeamStats.Ours},
@@ -94,7 +94,7 @@ func Validate(in Input, edition string, known Roster) []fault.Finding {
 		for i, q := range t.quarters {
 			count(fmt.Sprintf("%s[%d]", field, i), q)
 		}
-		if sum, ok := add32(t.quarters); ok && len(t.quarters) > 0 && t.score != nil && sum != *t.score {
+		if sum, ok := sumOf(t.quarters); ok && len(t.quarters) > 0 && t.score != nil && sum != *t.score {
 			add(fault.Warn(field, "sum_differs", fmt.Sprintf("The quarters add up to %d, but the score is %d", sum, *t.score)))
 		}
 		checkTeam(in, t.side, t.score, t.total, count, add)
@@ -148,13 +148,13 @@ func checkPerson(field string, p Participant, edition string, known Roster, add 
 	}
 }
 
-func checkStats(field string, s StatLine, count func(string, *int32), add func(fault.Finding)) {
+func checkStats(field string, s StatLine, count func(string, *int16), add func(fault.Finding)) {
 	for name, value := range s.Each() {
 		count(field+"."+name, *value)
 	}
 	for _, rule := range []struct {
 		name          string
-		less, most    *int32
+		less, most    *int16
 		code, message string
 	}{
 		{"fgm", s.Fgm, s.Fga, "made_exceeds_attempted", "More made than attempted"},
@@ -174,13 +174,13 @@ func checkStats(field string, s StatLine, count func(string, *int32), add func(f
 	}
 }
 
-func checkTeam(in Input, side string, score *int32, total StatLine, count func(string, *int32), add func(fault.Finding)) {
+func checkTeam(in Input, side string, score *int16, total StatLine, count func(string, *int16), add func(fault.Finding)) {
 	field := "team_stats." + side
 	checkStats(field, total, count, add)
 	if score != nil && total.Pts != nil && *score != *total.Pts {
 		add(fault.Warn(field+".pts", "differs_from_score", fmt.Sprintf("The score is %d", *score)))
 	}
-	columns, rows := map[string][]*int32{}, 0
+	columns, rows := map[string][]*int16{}, 0
 	for _, p := range in.Participants {
 		if p.Side == side {
 			rows++
@@ -194,14 +194,14 @@ func checkTeam(in Input, side string, score *int32, total StatLine, count func(s
 		return
 	}
 	for name, value := range total.Each() {
-		if sum, ok := add32(columns[name]); ok && *value != nil && sum != **value {
+		if sum, ok := sumOf(columns[name]); ok && *value != nil && sum != **value {
 			add(fault.Warn(field+"."+name, "sum_differs", fmt.Sprintf("The rows add up to %d", sum)))
 		}
 	}
 }
 
-// add32 adds values, unless one is missing.
-func add32(values []*int32) (sum int32, ok bool) {
+// sumOf adds values, unless one is missing.
+func sumOf(values []*int16) (sum int16, ok bool) {
 	for _, v := range values {
 		if v == nil {
 			return 0, false

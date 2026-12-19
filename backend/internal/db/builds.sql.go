@@ -157,6 +157,50 @@ func (q *Queries) InsertBuildAttributes(ctx context.Context, arg InsertBuildAttr
 	return err
 }
 
+const listActiveBuildsOf = `-- name: ListActiveBuildsOf :many
+SELECT id, player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall, ingestion_id, archived_at, created_at, updated_at FROM builds WHERE player_id = ANY ($2::uuid[]) AND edition = $1 AND archived_at IS NULL
+ORDER BY lower(nickname), id
+`
+
+type ListActiveBuildsOfParams struct {
+	Edition   string
+	PlayerIds []pgtype.UUID
+}
+
+func (q *Queries) ListActiveBuildsOf(ctx context.Context, arg ListActiveBuildsOfParams) ([]Build, error) {
+	rows, err := q.db.Query(ctx, listActiveBuildsOf, arg.Edition, arg.PlayerIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Build
+	for rows.Next() {
+		var i Build
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlayerID,
+			&i.Edition,
+			&i.Nickname,
+			&i.Position,
+			&i.HeightIn,
+			&i.WeightLb,
+			&i.WingspanIn,
+			&i.Overall,
+			&i.IngestionID,
+			&i.ArchivedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAttributeDefinitions = `-- name: ListAttributeDefinitions :many
 SELECT edition, key, label, category, min_value, max_value, sort_order FROM attribute_definitions WHERE edition = ANY ($1::text[]) ORDER BY edition, sort_order
 `
@@ -208,6 +252,36 @@ func (q *Queries) ListBuildAttributes(ctx context.Context, buildIds []pgtype.UUI
 			&i.Key,
 			&i.Value,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBuildOwners = `-- name: ListBuildOwners :many
+SELECT id, player_id, edition FROM builds WHERE id = ANY ($1::uuid[])
+`
+
+type ListBuildOwnersRow struct {
+	ID       pgtype.UUID
+	PlayerID pgtype.UUID
+	Edition  string
+}
+
+func (q *Queries) ListBuildOwners(ctx context.Context, ids []pgtype.UUID) ([]ListBuildOwnersRow, error) {
+	rows, err := q.db.Query(ctx, listBuildOwners, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListBuildOwnersRow
+	for rows.Next() {
+		var i ListBuildOwnersRow
+		if err := rows.Scan(&i.ID, &i.PlayerID, &i.Edition); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

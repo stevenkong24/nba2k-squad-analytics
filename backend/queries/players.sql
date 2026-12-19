@@ -30,3 +30,12 @@ UPDATE player_gamertags SET is_current = false WHERE player_id = $1 AND is_curre
 -- name: ReviveGamertag :execrows
 UPDATE player_gamertags SET is_current = true, gamertag = sqlc.arg(gamertag)
 WHERE player_id = sqlc.arg(player_id) AND gamertag_key = lower(sqlc.arg(gamertag));
+
+-- name: ListKnownGamertags :many
+SELECT g.player_id, p.display_name, g.gamertag,
+    EXISTS (SELECT 1 FROM squad_memberships m WHERE m.player_id = g.player_id AND m.squad_id = $1 AND m.left_at IS NULL) AS is_member
+FROM player_gamertags g JOIN players p ON p.id = g.player_id
+ORDER BY g.is_current DESC, g.created_at DESC, g.id;
+
+-- name: ListExistingPlayers :many
+SELECT id FROM players WHERE id = ANY (sqlc.arg(ids)::uuid[]);

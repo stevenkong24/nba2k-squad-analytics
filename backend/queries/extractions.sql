@@ -72,3 +72,9 @@ UPDATE ingestions SET draft = $2, revision = revision + 1, status = 'needs_revie
 
 -- name: EndReview :exec
 UPDATE ingestions SET status = $2, updated_at = now() WHERE id = $1;
+
+-- name: ExtractAgain :exec
+UPDATE ingestions SET status = 'extracting', updated_at = now(),
+    draft = CASE WHEN sqlc.arg(drop_draft)::boolean THEN NULL ELSE draft END,
+    revision = revision + CASE WHEN sqlc.arg(drop_draft)::boolean THEN 1 ELSE 0 END
+WHERE id = $1;

@@ -80,6 +80,30 @@ func (q *Queries) InsertPlayer(ctx context.Context, arg InsertPlayerParams) (Pla
 	return i, err
 }
 
+const listExistingPlayers = `-- name: ListExistingPlayers :many
+SELECT id FROM players WHERE id = ANY ($1::uuid[])
+`
+
+func (q *Queries) ListExistingPlayers(ctx context.Context, ids []pgtype.UUID) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, listExistingPlayers, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []pgtype.UUID
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listGamertags = `-- name: ListGamertags :many
 SELECT id, player_id, gamertag, gamertag_key, is_current, created_at FROM player_gamertags WHERE player_id = ANY ($1::uuid[])
 ORDER BY is_current DESC, created_at DESC, id
@@ -101,6 +125,45 @@ func (q *Queries) ListGamertags(ctx context.Context, playerIds []pgtype.UUID) ([
 			&i.GamertagKey,
 			&i.IsCurrent,
 			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listKnownGamertags = `-- name: ListKnownGamertags :many
+SELECT g.player_id, p.display_name, g.gamertag,
+    EXISTS (SELECT 1 FROM squad_memberships m WHERE m.player_id = g.player_id AND m.squad_id = $1 AND m.left_at IS NULL) AS is_member
+FROM player_gamertags g JOIN players p ON p.id = g.player_id
+ORDER BY g.is_current DESC, g.created_at DESC, g.id
+`
+
+type ListKnownGamertagsRow struct {
+	PlayerID    pgtype.UUID
+	DisplayName string
+	Gamertag    string
+	IsMember    bool
+}
+
+func (q *Queries) ListKnownGamertags(ctx context.Context, squadID pgtype.UUID) ([]ListKnownGamertagsRow, error) {
+	rows, err := q.db.Query(ctx, listKnownGamertags, squadID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListKnownGamertagsRow
+	for rows.Next() {
+		var i ListKnownGamertagsRow
+		if err := rows.Scan(
+			&i.PlayerID,
+			&i.DisplayName,
+			&i.Gamertag,
+			&i.IsMember,
 		); err != nil {
 			return nil, err
 		}

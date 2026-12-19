@@ -97,6 +97,13 @@ func registerIngestions(mux *http.ServeMux, svc *ingestion.Service) {
 		}
 		return svc.Confirm(r.Context(), squadID, id, in)
 	}))
+	mux.Handle("POST "+path+"/extractions", one(func(w http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
+		in, err := decode[ingestion.Retry](w, r)
+		if err != nil {
+			return nil, err
+		}
+		return svc.Extract(r.Context(), squadID, id, in)
+	}))
 	mux.Handle("POST "+path+"/discard", one(func(_ http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
 		return svc.Discard(r.Context(), squadID, id)
 	}))

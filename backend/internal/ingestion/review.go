@@ -14,6 +14,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/builds"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/db"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/games"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/vision"
 )
 
@@ -40,11 +41,11 @@ type BuildDraft struct {
 
 // DraftUpdate replaces the draft. Revision is the one the person was looking at.
 type DraftUpdate struct {
-	Revision *int32     `json:"revision"`
-	Draft    BuildDraft `json:"draft"`
+	Revision *int32          `json:"revision"`
+	Draft    json.RawMessage `json:"draft"` // a BuildDraft or a games.Input
 }
 
-// Confirmation turns the draft into a build. Warnings are named as field:code.
+// Confirmation turns the draft into a build or game. Warnings are named as field:code.
 type Confirmation struct {
 	Revision             *int32   `json:"revision"`
 	AcknowledgedWarnings []string `json:"acknowledged_warnings"`
@@ -73,28 +74,31 @@ func (d BuildDraft) details() builds.Details {
 	}
 }
 
-// review returns the saved draft, or a first one from what was read, with its findings. Both are nil when there is neither.
-func review(ctx context.Context, q *db.Queries, ing db.Ingestion, payload []byte) (*BuildDraft, []fault.Finding, error) {
-	if ing.Kind != string(vision.Build) || (payload == nil && ing.Draft == nil) {
-		return nil, nil, nil
+// review fills in the saved draft, or a first one from what was read, with its findings. Without either it does nothing.
+func review(ctx context.Context, q *db.Queries, ing db.Ingestion, payload []byte, out *Ingestion) error {
+	if payload == nil && ing.Draft == nil {
+		return nil
+	}
+	if ing.Kind == string(vision.Game) {
+		return reviewGame(ctx, q, ing, payload, out.GameID, out)
 	}
 	var p vision.BuildPayload
 	var err error
 	if payload != nil {
 		if p, err = vision.Decode[vision.BuildPayload](payload); err != nil {
-			return nil, nil, fmt.Errorf("read payload: %w", err)
+			return fmt.Errorf("read payload: %w", err)
 		}
 	}
 	d := draftOf(p)
 	if ing.Draft != nil {
 		d = BuildDraft{}
 		if err := json.Unmarshal(ing.Draft, &d); err != nil {
-			return nil, nil, fmt.Errorf("read draft: %w", err)
+			return fmt.Errorf("read draft: %w", err)
 		}
 	}
 	defs, err := q.ListAttributeDefinitions(ctx, []string{ing.Edition})
 	if err != nil {
-		return nil, nil, fmt.Errorf("list attribute definitions: %w", err)
+		return fmt.Errorf("list attribute definitions: %w", err)
 	}
 	findings := buildFindings(d, p.Conflicts, defs)
 	if d.PlayerID.Valid {
@@ -102,23 +106,20 @@ func review(ctx context.Context, q *db.Queries, ing db.Ingestion, payload []byte
 			unknown := fault.Block("player_id", "unknown_player", "No such player")
 			findings = slices.Insert(findings, 0, unknown)
 		} else if err != nil {
-			return nil, nil, fmt.Errorf("read player: %w", err)
+			return fmt.Errorf("read player: %w", err)
 		}
 	}
-	return &d, findings, nil
+	out.Draft, out.Findings = &d, findings
+	return nil
 }
 
 // SaveDraft stores corrections, complete or not. After a failed extraction it starts the review by hand.
 func (s *Service) SaveDraft(ctx context.Context, squadID, id pgtype.UUID, in DraftUpdate) (Ingestion, error) {
-	draft, err := json.Marshal(in.Draft)
-	if err != nil {
-		return Ingestion{}, fmt.Errorf("encode draft: %w", err)
-	}
-	if bytes.Contains(draft, []byte(`\u0000`)) { // PostgreSQL cannot hold it
+	if bytes.Contains(in.Draft, []byte(`\u0000`)) { // PostgreSQL cannot hold it
 		return Ingestion{}, fault.Invalid(fault.Field{Field: "draft", Code: "invalid_character", Message: "Contains an invalid character"})
 	}
 	var out Ingestion
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		ing, err := lock(ctx, q, squadID, id)
 		if err != nil {
@@ -130,6 +131,10 @@ func (s *Service) SaveDraft(ctx context.Context, squadID, id pgtype.UUID, in Dra
 		if err := current(ing, in.Revision); err != nil {
 			return err
 		}
+		draft, err := cleanDraft(ing.Kind, in.Draft)
+		if err != nil {
+			return err
+		}
 		if err := q.SaveDraft(ctx, db.SaveDraftParams{ID: id, Draft: draft}); err != nil {
 			return fmt.Errorf("save draft: %w", err)
 		}
@@ -139,17 +144,42 @@ func (s *Service) SaveDraft(ctx context.Context, squadID, id pgtype.UUID, in Dra
 	return out, err
 }
 
-// Confirm creates the build from the draft. Confirming again returns the same build.
-func (s *Service) Confirm(ctx context.Context, squadID, id pgtype.UUID, in Confirmation) (builds.Build, error) {
-	var out builds.Build
+// cleanDraft refuses fields that a draft of this kind does not have.
+func cleanDraft(kind string, draft json.RawMessage) ([]byte, error) {
+	var v any = &BuildDraft{}
+	if kind == string(vision.Game) {
+		v = &games.Input{}
+	}
+	dec := json.NewDecoder(bytes.NewReader(draft))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil || bytes.Equal(bytes.TrimSpace(draft), []byte("null")) {
+		bad := fault.New(fault.Malformed, "The draft does not have the expected shape")
+		bad.Fields = []fault.Field{{Field: "draft", Code: "malformed", Message: "Has a field or value that is not accepted"}}
+		return nil, bad
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil, fmt.Errorf("encode draft: %w", err)
+	}
+	return b, nil
+}
+
+// Confirm creates the builds.Build or games.Game from the draft. Confirming again returns the same one.
+func (s *Service) Confirm(ctx context.Context, squadID, id pgtype.UUID, in Confirmation) (any, error) {
+	var out any
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		ing, err := lock(ctx, q, squadID, id)
 		if err != nil {
 			return err
 		}
-		if ing.Status == confirmed && ing.Kind == string(vision.Build) {
-			out, err = builds.FromIngestion(ctx, q, id)
+		isGame := ing.Kind == string(vision.Game)
+		if ing.Status == confirmed {
+			if isGame {
+				out, err = games.FromIngestion(ctx, q, squadID, id)
+			} else {
+				out, err = builds.FromIngestion(ctx, q, id)
+			}
 			return err
 		}
 		if err := ready(ing, reviewing); err != nil {
@@ -158,24 +188,61 @@ func (s *Service) Confirm(ctx context.Context, squadID, id pgtype.UUID, in Confi
 		if err := current(ing, in.Revision); err != nil {
 			return err
 		}
-		x, err := q.GetLatestExtraction(ctx, id)
-		if err != nil {
-			return fmt.Errorf("read extraction: %w", err)
-		}
-		draft, findings, err := review(ctx, q, ing, x.Payload)
+		now, err := load(ctx, q, squadID, id)
 		if err != nil {
 			return err
 		}
-		if draft == nil {
-			return fault.New(fault.InvalidState, "There is nothing to confirm")
+		if slices.ContainsFunc(now.Duplicates, func(d games.Duplicate) bool { return d.Exact }) {
+			return fault.New(fault.DuplicateGame, "This game was already recorded")
 		}
-		if err := fault.Refuse(findings, in.AcknowledgedWarnings); err != nil {
+		if err := fault.Refuse(now.Findings, in.AcknowledgedWarnings); err != nil {
 			return err
 		}
-		if out, err = builds.CreateFrom(ctx, q, draft.PlayerID, builds.NewBuild{Edition: ing.Edition, Details: draft.details()}, id); err != nil {
+		switch draft := now.Draft.(type) {
+		case *BuildDraft:
+			out, err = builds.CreateFrom(ctx, q, draft.PlayerID, builds.NewBuild{Edition: ing.Edition, Details: draft.details()}, id)
+		case *games.Input:
+			out, err = games.Create(ctx, q, squadID, id, ing.Edition, *draft)
+		default:
+			err = fault.New(fault.InvalidState, "There is nothing to confirm")
+		}
+		if err != nil {
 			return err
 		}
 		return end(ctx, q, id, confirmed)
+	})
+	return out, err
+}
+
+// Retry asks for another reading.
+type Retry struct {
+	ReplaceDraft bool `json:"replace_draft"` // gives up the saved draft for what will be read
+}
+
+// Extract reads the screenshots again. A saved draft is kept unless the person gives it up.
+func (s *Service) Extract(ctx context.Context, squadID, id pgtype.UUID, in Retry) (Ingestion, error) {
+	var out Ingestion
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		ing, err := lock(ctx, q, squadID, id)
+		if err != nil {
+			return err
+		}
+		if err := ready(ing, reviewing, failed); err != nil {
+			return err
+		}
+		last, err := q.GetLatestExtraction(ctx, id)
+		if err != nil {
+			return fmt.Errorf("read extraction: %w", err)
+		}
+		if err := q.ExtractAgain(ctx, db.ExtractAgainParams{ID: id, DropDraft: in.ReplaceDraft}); err != nil {
+			return fmt.Errorf("update ingestion: %w", err)
+		}
+		if _, err := q.InsertExtraction(ctx, db.InsertExtractionParams{IngestionID: id, Attempt: last.Attempt + 1}); err != nil {
+			return fmt.Errorf("queue extraction: %w", err)
+		}
+		out, err = load(ctx, q, squadID, id)
+		return err
 	})
 	return out, err
 }

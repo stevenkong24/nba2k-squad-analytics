@@ -50,7 +50,10 @@ export function ReviewBuild() {
     mutationFn: () =>
       api(`${path}/draft`, {
         method: "PUT",
-        body: { revision: ingestion.data?.revision, draft: emptyDraft },
+        body: {
+          revision: ingestion.data?.revision,
+          draft: ingestion.data?.draft ?? emptyDraft,
+        },
       }),
     onSuccess: () => ingestion.refetch(),
   });

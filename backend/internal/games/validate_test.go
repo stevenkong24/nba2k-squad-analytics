@@ -10,10 +10,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func num(n int32) *int32    { return &n }
+func num(n int16) *int16    { return &n }
 func text(s string) *string { return &s }
 func id(n byte) pgtype.UUID { return pgtype.UUID{Bytes: [16]byte{n}, Valid: true} }
-func line(v ...int32) (s StatLine) {
+func line(v ...int16) (s StatLine) {
 	i := 0
 	for _, f := range s.Each() {
 		*f, i = num(v[i]), i+1
@@ -25,10 +25,10 @@ func line(v ...int32) (s StatLine) {
 func valid() (Input, Roster) {
 	known := Roster{Players: map[pgtype.UUID]bool{}, Builds: map[pgtype.UUID]BuildOwner{}}
 	in := Input{OurScore: num(50), OpponentScore: num(45), Result: text(Win),
-		Quarters:  Sides[[]*int32]{Ours: []*int32{num(10), num(10), num(10), num(20)}, Opponent: []*int32{num(45), num(0), num(0), num(0)}},
+		Quarters:  Sides[[]*int16]{Ours: []*int16{num(10), num(10), num(10), num(20)}, Opponent: []*int16{num(45), num(0), num(0), num(0)}},
 		TeamStats: Sides[StatLine]{Ours: line(50, 5, 10, 5, 0, 5, 5, 20, 40, 5, 10, 5, 10), Opponent: line(45, 5, 10, 5, 0, 5, 5, 20, 40, 0, 10, 5, 10)}}
 	for i := range byte(5) {
-		ours := Participant{Side: Ours, Slot: int32(i) + 1, Gamertag: text(fmt.Sprint("Us", i)), PositionPlayed: &positions[i],
+		ours := Participant{Side: Ours, Slot: int16(i) + 1, Gamertag: text(fmt.Sprint("Us", i)), PositionPlayed: &positions[i],
 			Stats: line(10, 1, 2, 1, 0, 1, 1, 4, 8, 1, 2, 1, 2)}
 		if i == 2 {
 			ours.IsAI = true
@@ -36,7 +36,7 @@ func valid() (Input, Roster) {
 			ours.PlayerID, ours.BuildID = id(i), id(10+i)
 			known.Players[ours.PlayerID], known.Builds[ours.BuildID] = true, BuildOwner{ours.PlayerID, "e"}
 		}
-		in.Participants = append(in.Participants, ours, Participant{Side: Opponent, Slot: int32(i) + 1,
+		in.Participants = append(in.Participants, ours, Participant{Side: Opponent, Slot: int16(i) + 1,
 			Stats: line(9, 1, 2, 1, 0, 1, 1, 4, 8, 0, 2, 1, 2)})
 	}
 	return in, known

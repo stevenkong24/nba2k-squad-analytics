@@ -15,6 +15,7 @@ import (
 
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/db"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/games"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/uploads"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/vision"
 )
@@ -24,21 +25,24 @@ const MaxImages = 4
 
 // Ingestion is one attempt to import one build or game from screenshots. Nothing in it has been verified.
 type Ingestion struct {
-	ID         pgtype.UUID     `json:"id"`
-	SquadID    pgtype.UUID     `json:"squad_id"`
-	Edition    string          `json:"edition"`
-	Kind       string          `json:"kind"`
-	Status     string          `json:"status"`
-	Revision   int32           `json:"revision"`
-	UploadIDs  []pgtype.UUID   `json:"upload_ids"` // in the order sent
-	Extraction Extraction      `json:"extraction"`
-	Draft      *BuildDraft     `json:"draft"`    // nil until something was read or typed
-	Findings   []fault.Finding `json:"findings"` // on the draft; nil without one
-	BuildID    pgtype.UUID     `json:"build_id"` // what confirming created
-	GameID     pgtype.UUID     `json:"game_id"`
-	CreatedAt  time.Time       `json:"created_at"`
-	UpdatedAt  time.Time       `json:"updated_at"`
-	Repeated   bool            `json:"-"` // Create found an earlier ingestion with one of the images
+	ID          pgtype.UUID       `json:"id"`
+	SquadID     pgtype.UUID       `json:"squad_id"`
+	Edition     string            `json:"edition"`
+	Kind        string            `json:"kind"`
+	Status      string            `json:"status"`
+	Revision    int32             `json:"revision"`
+	UploadIDs   []pgtype.UUID     `json:"upload_ids"` // in the order sent
+	Extraction  Extraction        `json:"extraction"`
+	Draft       any               `json:"draft"`       // a *BuildDraft or *games.Input; nil until something was read or typed
+	Findings    []fault.Finding   `json:"findings"`    // on the draft; nil without one
+	Suggestions []Suggestion      `json:"suggestions"` // one for each participant of a game
+	Changes     []Change          `json:"changes"`     // values of a game that differ from what was read
+	Duplicates  []games.Duplicate `json:"duplicates"`
+	BuildID     pgtype.UUID       `json:"build_id"` // what confirming created
+	GameID      pgtype.UUID       `json:"game_id"`
+	CreatedAt   time.Time         `json:"created_at"`
+	UpdatedAt   time.Time         `json:"updated_at"`
+	Repeated    bool              `json:"-"` // Create found an earlier ingestion with one of the images
 }
 
 // Summary is an ingestion in a list.
@@ -203,6 +207,6 @@ func load(ctx context.Context, q *db.Queries, squadID, id pgtype.UUID) (Ingestio
 	out := Ingestion{ID: ing.ID, SquadID: ing.SquadID, Edition: ing.Edition, Kind: ing.Kind, Status: ing.Status, Revision: ing.Revision,
 		UploadIDs: ids, BuildID: row.BuildID, GameID: row.GameID, CreatedAt: ing.CreatedAt, UpdatedAt: ing.UpdatedAt,
 		Extraction: Extraction{x.ID, x.Attempt, x.Status, x.Provider, x.Model, x.Payload, x.Error, x.CreatedAt, x.FinishedAt}}
-	out.Draft, out.Findings, err = review(ctx, q, ing, x.Payload)
+	err = review(ctx, q, ing, x.Payload, &out)
 	return out, err
 }

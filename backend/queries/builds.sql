@@ -34,3 +34,10 @@ DELETE FROM build_attributes WHERE build_id = $1;
 -- name: InsertBuildAttributes :exec
 INSERT INTO build_attributes (build_id, edition, key, value)
 SELECT sqlc.arg(build_id), sqlc.arg(edition), unnest(sqlc.arg(keys)::text[]), unnest(sqlc.arg(ratings)::smallint[]);
+
+-- name: ListBuildOwners :many
+SELECT id, player_id, edition FROM builds WHERE id = ANY (sqlc.arg(ids)::uuid[]);
+
+-- name: ListActiveBuildsOf :many
+SELECT * FROM builds WHERE player_id = ANY (sqlc.arg(player_ids)::uuid[]) AND edition = $1 AND archived_at IS NULL
+ORDER BY lower(nickname), id;

@@ -174,9 +174,10 @@ Numbers are never repaired silently. An unreadable value is `null`.
 
 1. Compare the extracted gamertag with every current and former gamertag, ignoring case.
 2. An exact match is proposed as that player.
-3. Otherwise list similar tags as candidates, treating commonly confused characters (`0/O`, `1/l/I`, `5/S`) as close.
-   Nothing is preselected.
+3. Otherwise list similar tags as candidates, treating commonly confused characters (`0/O`, `1/l/I`, `5/S`) as the same.
+   Nothing is preselected. Similar means at most one character in four differs.
 4. Position and statistics are never used.
+5. Only rows on our side are matched. A tag of a player outside the squad is pointed out, not chosen.
 
 ## Build suggestion
 
@@ -186,7 +187,7 @@ build position equal to the position shown, then how often the build was used at
 | Confidence | When | Interface |
 |---|---|---|
 | High | Visible characteristics match exactly one build | Preselected |
-| Medium | Exactly one build fits position and history | Preselected, flagged |
+| Medium | Exactly one build has the position shown and was used there before, and no other build was | Preselected, flagged |
 | Low | Several builds fit, or only position agrees | Nothing selected |
 
 Each suggestion lists its reasons and the alternatives. Position alone is always low confidence, even when the player has
@@ -206,4 +207,4 @@ One transaction: lock the ingestion, check the draft revision, validate again, c
 participants, statistics and lineups, write the audit entry, and mark the ingestion confirmed. Any failure rolls back
 everything.
 
-Re-extracting adds an attempt to the same ingestion. It replaces the draft only if the reviewer agrees.
+Re-extracting adds an attempt to the same ingestion. It replaces a saved draft only if the reviewer agrees.
