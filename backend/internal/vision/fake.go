@@ -24,18 +24,20 @@ func newFake(scenario string) (Extractor, error) {
 }
 
 func (f fake) Extract(ctx context.Context, req Request) (Response, error) {
+	res := Response{Provider: "fake", Model: f.scenario, PromptVersion: "1"}
 	if err := ctx.Err(); err != nil {
-		return Response{}, err
+		return res, err
 	}
 	switch f.scenario {
 	case "timeout":
-		return Response{}, fmt.Errorf("%w: the fake provider timed out", ErrTemporary)
+		return res, fmt.Errorf("%w: the fake provider timed out", ErrTemporary)
 	case "refused":
-		return Response{}, fmt.Errorf("the fake provider refused the request")
+		return res, fmt.Errorf("the fake provider refused the request")
 	}
 	raw, err := fixtures.ReadFile(fmt.Sprintf("fixtures/%s-%s.json", req.Kind, f.scenario))
 	if err != nil {
-		return Response{}, fmt.Errorf("no fixture: %w", err)
+		return res, fmt.Errorf("no fixture: %w", err)
 	}
-	return Response{Raw: raw, Payload: raw, Provider: "fake", Model: f.scenario, PromptVersion: "1"}, nil
+	res.Raw, res.Payload = raw, raw
+	return res, nil
 }

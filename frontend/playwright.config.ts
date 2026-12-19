@@ -23,6 +23,7 @@ export default defineConfig({
       env: {
         DATABASE_URL: database.href,
         HTTP_ADDR: api,
+        VISION_PROVIDER: "fake",
         UPLOAD_DIR: "../frontend/test-results/uploads",
       },
       url: `http://${api}/api/v1/health`,

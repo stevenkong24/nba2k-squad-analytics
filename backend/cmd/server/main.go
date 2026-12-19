@@ -4,10 +4,12 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -15,9 +17,11 @@ import (
 
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/builds"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/httpapi"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/ingestion"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/squads"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/uploads"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/vision"
 )
 
 func main() {
@@ -37,14 +41,24 @@ func run() error {
 	if dsn == "" || addr == "" || uploadDir == "" {
 		return errors.New("DATABASE_URL, HTTP_ADDR and UPLOAD_DIR must be set (see .env.example and Makefile)")
 	}
+	extractor, err := vision.New(os.Getenv("VISION_PROVIDER"))
+	if err != nil {
+		return fmt.Errorf("VISION_PROVIDER: %w", err)
+	}
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
 
+	store := uploads.NewStore(pool, uploadDir)
+	var worker sync.WaitGroup
+	worker.Go(func() { ingestion.NewWorker(pool, store, extractor).Run(ctx) })
+	defer worker.Wait() // runs before the pool closes
+	defer stop()        // also ends the worker when the server fails
+
 	api := httpapi.New(httpapi.Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool),
-		Builds: builds.NewService(pool), Uploads: uploads.NewStore(pool, uploadDir)})
+		Builds: builds.NewService(pool), Uploads: store})
 	srv := &http.Server{Addr: addr, Handler: api, ReadHeaderTimeout: 5 * time.Second}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()

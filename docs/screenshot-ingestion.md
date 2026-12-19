@@ -87,6 +87,23 @@ model may do better next time. Any other error is permanent.
 tests need no key or network. `fake:partial`, `fake:malformed`, `fake:timeout` and `fake:refused` simulate the other
 outcomes.
 
+## Worker
+
+The API process also runs one worker, which takes the oldest queued row of `extractions` each second. Several could run at once.
+
+| Limit | Value |
+|---|---|
+| One attempt | 60 seconds |
+| Reserved for a worker (lease) | 90 seconds |
+| Attempts | 3, then `extraction_failed`; asking again starts another three |
+| Wait before another attempt | 10 seconds, then 20 |
+
+- Each attempt is its own row with provider, model, version, raw output and error. A finished row never changes.
+- `locked_until` is the end of the lease while running, and the earliest start while queued.
+- An attempt whose lease ran out is marked failed and tried again. Its late result is discarded.
+- Stopping the program puts the current attempt back in the queue.
+- Only temporary failures are retried. A crash in the reader fails that attempt and leaves the program running.
+
 ## Validation
 
 Findings are attached to a field path.

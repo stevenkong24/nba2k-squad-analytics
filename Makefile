@@ -1,5 +1,6 @@
 -include .env
 UPLOAD_DIR ?= $(CURDIR)/data/uploads
+VISION_PROVIDER ?= fake
 export
 
 # Pinned tools, built from source; checksums are verified against sum.golang.org.

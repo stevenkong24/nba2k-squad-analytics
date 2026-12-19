@@ -42,7 +42,8 @@ type Response struct {
 	PromptVersion string
 }
 
-// Extractor reads screenshots. Implementations must return when ctx ends.
+// Extractor reads screenshots. Implementations must return when ctx ends. With an error, the response still names the
+// provider and carries any raw output.
 type Extractor interface {
 	Extract(ctx context.Context, req Request) (Response, error)
 }

@@ -1,1 +1,32 @@
-{ "position": { "value": "PG", "confidence": "high" }, "overall": { "value": 90, "confidence": "high" } }
+{
+  "gamertag": {"value": "Guard_One", "confidence": "high"},
+  "name": {"value": "Floor General", "confidence": "high"},
+  "position": {"value": "PG", "confidence": "high"},
+  "height_in": {"value": 75, "confidence": "high"},
+  "weight_lb": {"value": 190, "confidence": "high"},
+  "wingspan_in": {"value": 79, "confidence": "high"},
+  "overall": {"value": 90, "confidence": "high"},
+  "attributes": {
+    "close_shot": {"value": 70, "confidence": "high"},
+    "driving_layup": {"value": 71, "confidence": "high"},
+    "driving_dunk": {"value": 72, "confidence": "high"},
+    "standing_dunk": {"value": 73, "confidence": "high"},
+    "post_control": {"value": 74, "confidence": "high"},
+    "mid_range_shot": {"value": 75, "confidence": "high"},
+    "three_point_shot": {"value": 76, "confidence": "high"},
+    "free_throw": {"value": 77, "confidence": "high"},
+    "pass_accuracy": {"value": 78, "confidence": "high"},
+    "ball_handle": {"value": 79, "confidence": "high"},
+    "speed_with_ball": {"value": 80, "confidence": "high"},
+    "interior_defense": {"value": 81, "confidence": "high"},
+    "perimeter_defense": {"value": 82, "confidence": "high"},
+    "steal": {"value": 83, "confidence": "high"},
+    "block": {"value": 84, "confidence": "high"},
+    "offensive_rebound": {"value": 85, "confidence": "high"},
+    "defensive_rebound": {"value": 86, "confidence": "high"},
+    "speed": {"value": 87, "confidence": "high"},
+    "agility": {"value": 88, "confidence": "high"},
+    "strength": {"value": 89, "confidence": "high"},
+    "vertical": {"value": 90, "confidence": "high"}
+  }
+}

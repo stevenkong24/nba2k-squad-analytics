@@ -5,11 +5,6 @@ import (
 	"testing"
 )
 
-type buildPayload struct {
-	Position Field[string] `json:"position"`
-	Overall  Field[int]    `json:"overall"`
-}
-
 type gamePayload struct {
 	OurScore      Field[int] `json:"our_score"`
 	OpponentScore Field[int] `json:"opponent_score"`
@@ -29,7 +24,7 @@ func TestFakeSuccessAndPartial(t *testing.T) {
 	if err != nil || res.Provider != "fake" || len(res.Raw) == 0 {
 		t.Fatalf("got %+v, %v", res, err)
 	}
-	build, err := Decode[buildPayload](res.Payload)
+	build, err := Decode[BuildPayload](res.Payload)
 	if err != nil || *build.Position.Value != "PG" || *build.Overall.Value != 90 {
 		t.Errorf("got %+v, %v", build, err)
 	}
@@ -38,9 +33,16 @@ func TestFakeSuccessAndPartial(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	game, err := Decode[gamePayload](res.Payload)
-	if err != nil || *game.OurScore.Value != 68 || game.OpponentScore.Value != nil || game.OpponentScore.Confidence != Low {
+	game, err := Decode[GamePayload](res.Payload)
+	if err != nil || len(game.Teams) != 2 || *game.Teams[0].Total.Pts.Value != 68 || game.Teams[1].Total.Pts.Value != nil {
 		t.Errorf("got %+v, %v", game, err)
+	}
+	for _, provider := range []string{"fake", "fake:partial"} {
+		for _, kind := range []Kind{Build, Game} {
+			if res, err := extract(t, provider, kind); err != nil || Check(kind, res.Payload) != nil {
+				t.Errorf("%s %s: %v, %v", provider, kind, err, Check(kind, res.Payload))
+			}
+		}
 	}
 }
 
@@ -50,7 +52,7 @@ func TestFakeFailures(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err = Decode[buildPayload](res.Payload); !IsTemporary(err) {
+		if err := Check(kind, res.Payload); !IsTemporary(err) {
 			t.Errorf("malformed %s output: got %v", kind, err)
 		}
 	}
