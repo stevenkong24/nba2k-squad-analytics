@@ -12,6 +12,27 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const clearPlayers = `-- name: ClearPlayers :exec
+UPDATE game_participants SET player_id = NULL, build_id = NULL WHERE game_id = $1 AND player_id IS NOT NULL
+`
+
+func (q *Queries) ClearPlayers(ctx context.Context, gameID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, clearPlayers, gameID)
+	return err
+}
+
+const countAssignmentsOf = `-- name: CountAssignmentsOf :one
+SELECT count(*) FROM defensive_assignments
+WHERE defender_participant_id = ANY ($1::uuid[]) OR opponent_participant_id = ANY ($1::uuid[])
+`
+
+func (q *Queries) CountAssignmentsOf(ctx context.Context, participantIds []pgtype.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countAssignmentsOf, participantIds)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countBuildUse = `-- name: CountBuildUse :many
 SELECT p.build_id, p.position_played, count(*) AS games
 FROM game_participants p JOIN games g ON g.id = p.game_id
@@ -49,6 +70,80 @@ func (q *Queries) CountBuildUse(ctx context.Context, arg CountBuildUseParams) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const countGames = `-- name: CountGames :one
+SELECT count(*) FROM games g
+WHERE g.squad_id = $1 AND ($2::boolean OR g.voided_at IS NULL)
+    AND ($3::text IS NULL OR g.edition = $3)
+    AND ($4::text IS NULL OR g.result = $4)
+    AND ($5::uuid IS NULL AND $6::uuid IS NULL AND $7::text IS NULL
+        OR EXISTS (SELECT 1 FROM game_participants p WHERE p.game_id = g.id AND p.side = 'ours'
+            AND ($5::uuid IS NULL OR p.player_id = $5)
+            AND ($6::uuid IS NULL OR p.build_id = $6)
+            AND ($7::text IS NULL OR (p.position_played = $7 AND p.player_id IS NOT NULL))))
+`
+
+type CountGamesParams struct {
+	SquadID        pgtype.UUID
+	IncludeVoided  bool
+	Edition        *string
+	Result         *string
+	PlayerID       pgtype.UUID
+	BuildID        pgtype.UUID
+	PositionPlayed *string
+}
+
+func (q *Queries) CountGames(ctx context.Context, arg CountGamesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countGames,
+		arg.SquadID,
+		arg.IncludeVoided,
+		arg.Edition,
+		arg.Result,
+		arg.PlayerID,
+		arg.BuildID,
+		arg.PositionPlayed,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const deleteAssignmentsOf = `-- name: DeleteAssignmentsOf :exec
+DELETE FROM defensive_assignments
+WHERE defender_participant_id = ANY ($1::uuid[]) OR opponent_participant_id = ANY ($1::uuid[])
+`
+
+func (q *Queries) DeleteAssignmentsOf(ctx context.Context, participantIds []pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteAssignmentsOf, participantIds)
+	return err
+}
+
+const deleteParticipants = `-- name: DeleteParticipants :exec
+DELETE FROM game_participants WHERE id = ANY ($1::uuid[])
+`
+
+func (q *Queries) DeleteParticipants(ctx context.Context, ids []pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteParticipants, ids)
+	return err
+}
+
+const deletePlayerStats = `-- name: DeletePlayerStats :exec
+DELETE FROM player_game_stats WHERE participant_id = $1
+`
+
+func (q *Queries) DeletePlayerStats(ctx context.Context, participantID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deletePlayerStats, participantID)
+	return err
+}
+
+const deleteTeamStats = `-- name: DeleteTeamStats :exec
+DELETE FROM game_team_stats WHERE game_id = $1
+`
+
+func (q *Queries) DeleteTeamStats(ctx context.Context, gameID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteTeamStats, gameID)
+	return err
 }
 
 const getGame = `-- name: GetGame :one
@@ -271,6 +366,107 @@ func (q *Queries) InsertTeamStats(ctx context.Context, arg InsertTeamStatsParams
 	return err
 }
 
+const listGameUploads = `-- name: ListGameUploads :many
+SELECT g.id AS game_id, u.upload_id FROM games g JOIN ingestion_uploads u ON u.ingestion_id = g.ingestion_id
+WHERE g.id = ANY ($1::uuid[]) ORDER BY g.id, u.ordinal
+`
+
+type ListGameUploadsRow struct {
+	GameID   pgtype.UUID
+	UploadID pgtype.UUID
+}
+
+func (q *Queries) ListGameUploads(ctx context.Context, gameIds []pgtype.UUID) ([]ListGameUploadsRow, error) {
+	rows, err := q.db.Query(ctx, listGameUploads, gameIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListGameUploadsRow
+	for rows.Next() {
+		var i ListGameUploadsRow
+		if err := rows.Scan(&i.GameID, &i.UploadID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGames = `-- name: ListGames :many
+SELECT id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint, revision, voided_at, created_at, updated_at FROM games g
+WHERE g.squad_id = $1 AND ($2::boolean OR g.voided_at IS NULL)
+    AND ($3::text IS NULL OR g.edition = $3)
+    AND ($4::text IS NULL OR g.result = $4)
+    AND ($5::uuid IS NULL AND $6::uuid IS NULL AND $7::text IS NULL
+        OR EXISTS (SELECT 1 FROM game_participants p WHERE p.game_id = g.id AND p.side = 'ours'
+            AND ($5::uuid IS NULL OR p.player_id = $5)
+            AND ($6::uuid IS NULL OR p.build_id = $6)
+            AND ($7::text IS NULL OR (p.position_played = $7 AND p.player_id IS NOT NULL))))
+ORDER BY g.created_at DESC, g.id DESC LIMIT $9 OFFSET $8
+`
+
+type ListGamesParams struct {
+	SquadID        pgtype.UUID
+	IncludeVoided  bool
+	Edition        *string
+	Result         *string
+	PlayerID       pgtype.UUID
+	BuildID        pgtype.UUID
+	PositionPlayed *string
+	RowOffset      int32
+	RowLimit       int32
+}
+
+func (q *Queries) ListGames(ctx context.Context, arg ListGamesParams) ([]Game, error) {
+	rows, err := q.db.Query(ctx, listGames,
+		arg.SquadID,
+		arg.IncludeVoided,
+		arg.Edition,
+		arg.Result,
+		arg.PlayerID,
+		arg.BuildID,
+		arg.PositionPlayed,
+		arg.RowOffset,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Game
+	for rows.Next() {
+		var i Game
+		if err := rows.Scan(
+			&i.ID,
+			&i.SquadID,
+			&i.Edition,
+			&i.IngestionID,
+			&i.OurScore,
+			&i.OpponentScore,
+			&i.Result,
+			&i.EndedEarly,
+			&i.OpponentName,
+			&i.Metadata,
+			&i.Fingerprint,
+			&i.Revision,
+			&i.VoidedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listGamesWithScore = `-- name: ListGamesWithScore :many
 SELECT g.id, g.created_at, g.fingerprint,
     ARRAY(SELECT p.side || ':' || lower(p.gamertag) FROM game_participants p
@@ -423,4 +619,105 @@ func (q *Queries) ListTeamStats(ctx context.Context, gameIds []pgtype.UUID) ([]G
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockGame = `-- name: LockGame :one
+SELECT id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint, revision, voided_at, created_at, updated_at FROM games WHERE squad_id = $1 AND id = $2 FOR UPDATE
+`
+
+type LockGameParams struct {
+	SquadID pgtype.UUID
+	ID      pgtype.UUID
+}
+
+func (q *Queries) LockGame(ctx context.Context, arg LockGameParams) (Game, error) {
+	row := q.db.QueryRow(ctx, lockGame, arg.SquadID, arg.ID)
+	var i Game
+	err := row.Scan(
+		&i.ID,
+		&i.SquadID,
+		&i.Edition,
+		&i.IngestionID,
+		&i.OurScore,
+		&i.OpponentScore,
+		&i.Result,
+		&i.EndedEarly,
+		&i.OpponentName,
+		&i.Metadata,
+		&i.Fingerprint,
+		&i.Revision,
+		&i.VoidedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const setVoided = `-- name: SetVoided :exec
+UPDATE games SET voided_at = CASE WHEN $2::boolean THEN now() END, revision = revision + 1, updated_at = now() WHERE id = $1
+`
+
+type SetVoidedParams struct {
+	ID     pgtype.UUID
+	Voided bool
+}
+
+func (q *Queries) SetVoided(ctx context.Context, arg SetVoidedParams) error {
+	_, err := q.db.Exec(ctx, setVoided, arg.ID, arg.Voided)
+	return err
+}
+
+const updateGame = `-- name: UpdateGame :exec
+UPDATE games SET our_score = $2, opponent_score = $3, result = $4, ended_early = $5, opponent_name = $6, metadata = $7,
+    fingerprint = $8, revision = revision + 1, updated_at = now() WHERE id = $1
+`
+
+type UpdateGameParams struct {
+	ID            pgtype.UUID
+	OurScore      int16
+	OpponentScore int16
+	Result        string
+	EndedEarly    bool
+	OpponentName  *string
+	Metadata      []byte
+	Fingerprint   *string
+}
+
+func (q *Queries) UpdateGame(ctx context.Context, arg UpdateGameParams) error {
+	_, err := q.db.Exec(ctx, updateGame,
+		arg.ID,
+		arg.OurScore,
+		arg.OpponentScore,
+		arg.Result,
+		arg.EndedEarly,
+		arg.OpponentName,
+		arg.Metadata,
+		arg.Fingerprint,
+	)
+	return err
+}
+
+const updateParticipant = `-- name: UpdateParticipant :exec
+UPDATE game_participants SET gamertag = $2, is_ai = $3, player_id = $4, build_id = $5, position_played = $6 WHERE id = $1
+`
+
+type UpdateParticipantParams struct {
+	ID             pgtype.UUID
+	Gamertag       *string
+	IsAi           bool
+	PlayerID       pgtype.UUID
+	BuildID        pgtype.UUID
+	PositionPlayed *string
+}
+
+func (q *Queries) UpdateParticipant(ctx context.Context, arg UpdateParticipantParams) error {
+	_, err := q.db.Exec(ctx, updateParticipant,
+		arg.ID,
+		arg.Gamertag,
+		arg.IsAi,
+		arg.PlayerID,
+		arg.BuildID,
+		arg.PositionPlayed,
+	)
+	return err
 }

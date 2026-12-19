@@ -29,9 +29,10 @@ type Game struct {
 	Revision     int32       `json:"revision"`
 	Participants []Player    `json:"participants"` // replaces the list in Input
 	Input
-	VoidedAt  *time.Time `json:"voided_at"`
-	CreatedAt time.Time  `json:"created_at"`
-	UpdatedAt time.Time  `json:"updated_at"`
+	UploadIDs []pgtype.UUID `json:"upload_ids"`
+	VoidedAt  *time.Time    `json:"voided_at"`
+	CreatedAt time.Time     `json:"created_at"`
+	UpdatedAt time.Time     `json:"updated_at"`
 }
 
 // Player is a participant with the names behind its IDs.
@@ -147,9 +148,9 @@ func fingerprint(edition string, in Input) *string {
 
 // Create records a game through q, which must belong to a transaction. Check must have accepted it in that transaction.
 func Create(ctx context.Context, q *db.Queries, squadID, ingestionID pgtype.UUID, edition string, in Input) (Game, error) {
-	metadata, err := json.Marshal(metadata{in.Quarters})
+	metadata, err := encodeMetadata(in)
 	if err != nil {
-		return Game{}, fmt.Errorf("encode metadata: %w", err)
+		return Game{}, err
 	}
 	id, err := q.InsertGame(ctx, db.InsertGameParams{SquadID: squadID, Edition: edition, IngestionID: ingestionID, OurScore: *in.OurScore,
 		OpponentScore: *in.OpponentScore, Result: *in.Result, EndedEarly: in.EndedEarly, OpponentName: in.OpponentName,
@@ -176,6 +177,14 @@ type metadata struct {
 	Quarters Sides[[]*int16] `json:"quarters"`
 }
 
+func encodeMetadata(in Input) ([]byte, error) {
+	b, err := json.Marshal(metadata{in.Quarters})
+	if err != nil {
+		return nil, fmt.Errorf("encode metadata: %w", err)
+	}
+	return b, nil
+}
+
 type extra struct {
 	Grade *string `json:"grade"`
 }
@@ -186,6 +195,10 @@ func insertParticipant(ctx context.Context, q *db.Queries, gameID pgtype.UUID, p
 	if err != nil {
 		return fmt.Errorf("insert participant: %w", err)
 	}
+	return insertStats(ctx, q, id, p)
+}
+
+func insertStats(ctx context.Context, q *db.Queries, id pgtype.UUID, p Participant) error {
 	more, err := json.Marshal(extra{p.Grade})
 	if err != nil {
 		return fmt.Errorf("encode extra statistics: %w", err)
@@ -237,7 +250,7 @@ func one(ctx context.Context, q *db.Queries, row db.Game, err error) (Game, erro
 	return out[0], nil
 }
 
-// complete adds participants and statistics to games, with two queries however many there are.
+// complete adds participants and statistics to games, with the same few queries however many there are.
 func complete(ctx context.Context, q *db.Queries, rows ...db.Game) ([]Game, error) {
 	ids := make([]pgtype.UUID, len(rows))
 	for i, r := range rows {
@@ -251,13 +264,17 @@ func complete(ctx context.Context, q *db.Queries, rows ...db.Game) ([]Game, erro
 	if err != nil {
 		return nil, fmt.Errorf("list team statistics: %w", err)
 	}
+	uploads, err := q.ListGameUploads(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("list screenshots: %w", err)
+	}
 	out, at := make([]Game, len(rows)), map[pgtype.UUID]*Game{}
 	for i, r := range rows {
 		var m metadata
 		if err := json.Unmarshal(r.Metadata, &m); err != nil {
 			return nil, fmt.Errorf("read metadata: %w", err)
 		}
-		out[i] = Game{ID: r.ID, SquadID: r.SquadID, Edition: r.Edition, IngestionID: r.IngestionID, Revision: r.Revision, Participants: []Player{},
+		out[i] = Game{ID: r.ID, SquadID: r.SquadID, Edition: r.Edition, IngestionID: r.IngestionID, Revision: r.Revision, Participants: []Player{}, UploadIDs: []pgtype.UUID{},
 			Input: Input{OurScore: &r.OurScore, OpponentScore: &r.OpponentScore, Result: &r.Result, EndedEarly: r.EndedEarly,
 				OpponentName: r.OpponentName, Quarters: m.Quarters},
 			VoidedAt: r.VoidedAt, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
@@ -274,6 +291,9 @@ func complete(ctx context.Context, q *db.Queries, rows ...db.Game) ([]Game, erro
 			Participant: Participant{Side: p.Side, Slot: p.Slot, Gamertag: p.Gamertag, IsAI: p.IsAi, PlayerID: p.PlayerID, BuildID: p.BuildID,
 				PositionPlayed: p.PositionPlayed, Grade: e.Grade,
 				Stats: StatLine{s.Pts, s.Reb, s.Ast, s.Stl, s.Blk, s.Pf, s.Tov, s.Fgm, s.Fga, s.Tpm, s.Tpa, s.Ftm, s.Fta}}})
+	}
+	for _, u := range uploads {
+		at[u.GameID].UploadIDs = append(at[u.GameID].UploadIDs, u.UploadID)
 	}
 	for _, t := range totals {
 		line := StatLine{t.Pts, t.Reb, t.Ast, t.Stl, t.Blk, t.Pf, t.Tov, t.Fgm, t.Fga, t.Tpm, t.Tpa, t.Ftm, t.Fta}

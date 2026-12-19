@@ -23,13 +23,6 @@ type Suggestion struct {
 	Build *BuildSuggestion `json:"build"`
 }
 
-// Change is a value that a person changed. Nil means empty.
-type Change struct {
-	Field     string `json:"field"`
-	Extracted any    `json:"extracted"`
-	Current   any    `json:"current"`
-}
-
 // gameOf turns what was read into a draft without players. It also returns the draft's path for every payload path that
 // can have a conflict, and whether it could tell which team is ours.
 func gameOf(p vision.GamePayload) (in games.Input, paths map[string]string, sidesKnown bool) {
@@ -134,7 +127,7 @@ func reviewGame(ctx context.Context, q *db.Queries, ing db.Ingestion, payload []
 	if out.Findings, out.Duplicates, err = games.Check(ctx, q, ing.SquadID, ing.Edition, in, own); err != nil {
 		return err
 	}
-	current := flatten(in)
+	current := games.Flatten(in)
 	if payload != nil {
 		if !sidesKnown {
 			out.Findings = append(out.Findings, fault.Warn("participants", "side_unread", "It is not readable which team is yours. Check that the teams are the right way round"))
@@ -144,7 +137,7 @@ func reviewGame(ctx context.Context, q *db.Queries, ing db.Ingestion, payload []
 				out.Findings = append(out.Findings, fault.Warn(field, "conflict", "The screenshots disagree: "+strings.Join(c.Values, ", ")))
 			}
 		}
-		out.Changes = changes(flatten(read), current)
+		out.Changes = games.Diff(games.Flatten(read), current)
 	}
 	out.Draft = &in
 	return nil
@@ -205,53 +198,4 @@ func suggest(ctx context.Context, q *db.Queries, ing db.Ingestion, in *games.Inp
 		}
 	}
 	return out, nil
-}
-
-// changes lists what differs from the extraction, except for players and builds, which no screenshot shows.
-func changes(read, current map[string]any) []Change {
-	fields := map[string]bool{}
-	for field := range read {
-		fields[field] = true
-	}
-	for field := range current {
-		fields[field] = true
-	}
-	out := []Change{}
-	for field := range fields {
-		if read[field] != current[field] && !strings.HasSuffix(field, ".player_id") && !strings.HasSuffix(field, ".build_id") {
-			out = append(out, Change{field, read[field], current[field]})
-		}
-	}
-	slices.SortFunc(out, func(a, b Change) int { return strings.Compare(a.Field, b.Field) })
-	return out
-}
-
-// flatten maps every path of a draft, such as participants[2].stats.fgm, to its value.
-func flatten(in games.Input) map[string]any {
-	out := map[string]any{}
-	var tree any
-	b, err := json.Marshal(in)
-	if err == nil {
-		err = json.Unmarshal(b, &tree)
-	}
-	if err != nil {
-		panic(err) // plain values always encode
-	}
-	var walk func(path string, v any)
-	walk = func(path string, v any) {
-		switch v := v.(type) {
-		case map[string]any:
-			for key, child := range v {
-				walk(strings.TrimPrefix(path+"."+key, "."), child)
-			}
-		case []any:
-			for i, child := range v {
-				walk(fmt.Sprintf("%s[%d]", path, i), child)
-			}
-		default:
-			out[path] = v
-		}
-	}
-	walk("", tree)
-	return out
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/builds"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/dbtest"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/games"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/ingestion"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/squads"
@@ -31,7 +32,7 @@ func newClient(t *testing.T) client {
 	pool := dbtest.New(t)
 	store := uploads.NewStore(pool, t.TempDir())
 	api := New(Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool), Builds: builds.NewService(pool), Uploads: store,
-		Ingestions: ingestion.NewService(pool, store)})
+		Ingestions: ingestion.NewService(pool, store), Games: games.NewService(pool)})
 	return client{t, pool, store, api, func(rec *httptest.ResponseRecorder, method, path, body string) {
 		api.ServeHTTP(rec, httptest.NewRequest(method, "/api/v1"+path, strings.NewReader(body)))
 	}}

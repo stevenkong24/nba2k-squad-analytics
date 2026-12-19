@@ -42,3 +42,63 @@ FROM game_participants p JOIN games g ON g.id = p.game_id
 WHERE g.squad_id = $1 AND g.voided_at IS NULL AND p.side = 'ours' AND p.player_id = ANY (sqlc.arg(player_ids)::uuid[])
     AND p.build_id IS NOT NULL
 GROUP BY p.build_id, p.position_played;
+
+-- name: LockGame :one
+SELECT * FROM games WHERE squad_id = $1 AND id = $2 FOR UPDATE;
+
+-- name: ListGames :many
+SELECT * FROM games g
+WHERE g.squad_id = $1 AND (sqlc.arg(include_voided)::boolean OR g.voided_at IS NULL)
+    AND (sqlc.narg(edition)::text IS NULL OR g.edition = sqlc.narg(edition))
+    AND (sqlc.narg(result)::text IS NULL OR g.result = sqlc.narg(result))
+    AND (sqlc.narg(player_id)::uuid IS NULL AND sqlc.narg(build_id)::uuid IS NULL AND sqlc.narg(position_played)::text IS NULL
+        OR EXISTS (SELECT 1 FROM game_participants p WHERE p.game_id = g.id AND p.side = 'ours'
+            AND (sqlc.narg(player_id)::uuid IS NULL OR p.player_id = sqlc.narg(player_id))
+            AND (sqlc.narg(build_id)::uuid IS NULL OR p.build_id = sqlc.narg(build_id))
+            AND (sqlc.narg(position_played)::text IS NULL OR (p.position_played = sqlc.narg(position_played) AND p.player_id IS NOT NULL))))
+ORDER BY g.created_at DESC, g.id DESC LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
+
+-- name: CountGames :one
+SELECT count(*) FROM games g
+WHERE g.squad_id = $1 AND (sqlc.arg(include_voided)::boolean OR g.voided_at IS NULL)
+    AND (sqlc.narg(edition)::text IS NULL OR g.edition = sqlc.narg(edition))
+    AND (sqlc.narg(result)::text IS NULL OR g.result = sqlc.narg(result))
+    AND (sqlc.narg(player_id)::uuid IS NULL AND sqlc.narg(build_id)::uuid IS NULL AND sqlc.narg(position_played)::text IS NULL
+        OR EXISTS (SELECT 1 FROM game_participants p WHERE p.game_id = g.id AND p.side = 'ours'
+            AND (sqlc.narg(player_id)::uuid IS NULL OR p.player_id = sqlc.narg(player_id))
+            AND (sqlc.narg(build_id)::uuid IS NULL OR p.build_id = sqlc.narg(build_id))
+            AND (sqlc.narg(position_played)::text IS NULL OR (p.position_played = sqlc.narg(position_played) AND p.player_id IS NOT NULL))));
+
+-- name: ListGameUploads :many
+SELECT g.id AS game_id, u.upload_id FROM games g JOIN ingestion_uploads u ON u.ingestion_id = g.ingestion_id
+WHERE g.id = ANY (sqlc.arg(game_ids)::uuid[]) ORDER BY g.id, u.ordinal;
+
+-- name: UpdateGame :exec
+UPDATE games SET our_score = $2, opponent_score = $3, result = $4, ended_early = $5, opponent_name = $6, metadata = $7,
+    fingerprint = $8, revision = revision + 1, updated_at = now() WHERE id = $1;
+
+-- name: ClearPlayers :exec
+UPDATE game_participants SET player_id = NULL, build_id = NULL WHERE game_id = $1 AND player_id IS NOT NULL;
+
+-- name: UpdateParticipant :exec
+UPDATE game_participants SET gamertag = $2, is_ai = $3, player_id = $4, build_id = $5, position_played = $6 WHERE id = $1;
+
+-- name: DeleteParticipants :exec
+DELETE FROM game_participants WHERE id = ANY (sqlc.arg(ids)::uuid[]);
+
+-- name: DeletePlayerStats :exec
+DELETE FROM player_game_stats WHERE participant_id = $1;
+
+-- name: DeleteTeamStats :exec
+DELETE FROM game_team_stats WHERE game_id = $1;
+
+-- name: CountAssignmentsOf :one
+SELECT count(*) FROM defensive_assignments
+WHERE defender_participant_id = ANY (sqlc.arg(participant_ids)::uuid[]) OR opponent_participant_id = ANY (sqlc.arg(participant_ids)::uuid[]);
+
+-- name: DeleteAssignmentsOf :exec
+DELETE FROM defensive_assignments
+WHERE defender_participant_id = ANY (sqlc.arg(participant_ids)::uuid[]) OR opponent_participant_id = ANY (sqlc.arg(participant_ids)::uuid[]);
+
+-- name: SetVoided :exec
+UPDATE games SET voided_at = CASE WHEN sqlc.arg(voided)::boolean THEN now() END, revision = revision + 1, updated_at = now() WHERE id = $1;

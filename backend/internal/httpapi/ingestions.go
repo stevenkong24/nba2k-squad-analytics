@@ -61,50 +61,32 @@ func registerIngestions(mux *http.ServeMux, svc *ingestion.Service) {
 		}
 		return writeJSON(w, r, http.StatusOK, newList(items, total, p))
 	}))
-	// one handles a request about a single ingestion.
-	one := func(call func(w http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error)) handler {
-		return func(w http.ResponseWriter, r *http.Request) error {
-			squadID, err := pathID(r, "squad_id")
-			if err != nil {
-				return err
-			}
-			id, err := pathID(r, "id")
-			if err != nil {
-				return err
-			}
-			out, err := call(w, r, squadID, id)
-			if err != nil {
-				return err
-			}
-			return writeJSON(w, r, http.StatusOK, out)
-		}
-	}
 	const path = "/api/v1/squads/{squad_id}/ingestions/{id}"
-	mux.Handle("GET "+path, one(func(_ http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
+	mux.Handle("GET "+path, squadItem(func(_ http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
 		return svc.Get(r.Context(), squadID, id)
 	}))
-	mux.Handle("PUT "+path+"/draft", one(func(w http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
+	mux.Handle("PUT "+path+"/draft", squadItem(func(w http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
 		in, err := decode[ingestion.DraftUpdate](w, r)
 		if err != nil {
 			return nil, err
 		}
 		return svc.SaveDraft(r.Context(), squadID, id, in)
 	}))
-	mux.Handle("POST "+path+"/confirm", one(func(w http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
+	mux.Handle("POST "+path+"/confirm", squadItem(func(w http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
 		in, err := decode[ingestion.Confirmation](w, r)
 		if err != nil {
 			return nil, err
 		}
 		return svc.Confirm(r.Context(), squadID, id, in)
 	}))
-	mux.Handle("POST "+path+"/extractions", one(func(w http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
+	mux.Handle("POST "+path+"/extractions", squadItem(func(w http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
 		in, err := decode[ingestion.Retry](w, r)
 		if err != nil {
 			return nil, err
 		}
 		return svc.Extract(r.Context(), squadID, id, in)
 	}))
-	mux.Handle("POST "+path+"/discard", one(func(_ http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
+	mux.Handle("POST "+path+"/discard", squadItem(func(_ http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
 		return svc.Discard(r.Context(), squadID, id)
 	}))
 }

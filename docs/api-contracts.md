@@ -63,10 +63,10 @@ Every metric has the same shape:
 | ✓ `POST S/ingestions/{id}/confirm` | Persist; sends `revision` and `acknowledged_warnings`. Returns the build or game; confirming again returns the same one |
 | ✓ `POST S/ingestions/{id}/discard` | Abandon. Returns the ingestion |
 | ✓ `GET S/uploads/{id}/image` | Original image |
-| `GET S/games`, `GET S/games/{id}` | Filters: result, player, build, position, lineup |
-| `PUT S/games/{id}` | Correct; needs `revision` and `reason` |
-| `POST S/games/{id}/void`, `POST S/games/{id}/restore` | Exclude from analytics, or include again; needs `reason` |
-| `GET S/games/{id}/history` | Audit entries |
+| ✓ `GET S/games`, `GET S/games/{id}` | Newest first. Filters: `edition`, `result`, `player_id`, `build_id`, `position`, `include_voided`. Player, build and position must fit the same row on our side |
+| ✓ `PUT S/games/{id}` | Correct: `revision`, `reason`, `acknowledged_warnings` and the whole `game`. The rules are those of confirming. Not for a voided game |
+| ✓ `POST S/games/{id}/void`, `POST S/games/{id}/restore` | Exclude from analytics, or include again; needs `reason` |
+| ✓ `GET S/games/{id}/history` | `action`, `reason`, `changes` and `created_at` of every audit entry, oldest first |
 | `GET PUT S/games/{id}/assignments` | Defensive assignments |
 | `GET S/analytics/overview` | Squad totals, form and leaders |
 | `GET S/analytics/trends` | Series by game or week |
@@ -132,7 +132,7 @@ that is missing or `null` becomes unknown. Errors name the field, such as `attri
       "options": [{ "build_id": "…", "nickname": "Sniper", "position": "SG", "height_in": 79, "overall": 99, "games": 0 }]
     }
   }],
-  "changes": [{ "field": "participants[9].stats.ast", "extracted": 0, "current": null }],
+  "changes": [{ "field": "participants[9].stats.ast", "before": 0, "after": null }],
   "duplicates": [{ "game_id": "…", "created_at": "…", "exact": false }]
 }
 ```
@@ -155,9 +155,10 @@ The draft of a game has the same shape without `id`s, names, `revision` and time
     "player_name": "Ayo", "build_nickname": "Sniper"
   }],
   "team_stats": { "ours": { "pts": 70 }, "opponent": { "pts": 62 } },
-  "voided_at": null, "created_at": "…", "updated_at": "…"
+  "upload_ids": ["…"], "voided_at": null, "created_at": "…", "updated_at": "…"
 }
 ```
 
-A statistics line always has all thirteen counts: `pts`, `reb`, `ast`, `stl`, `blk`, `pf`, `tov`, `fgm`, `fga`, `tpm`, `tpa`,
+`revision` above 1 means the game was changed after confirming. In `history`, a field names the side and slot, such as
+`ours[1].stats.pts`. A statistics line always has all thirteen counts: `pts`, `reb`, `ast`, `stl`, `blk`, `pf`, `tov`, `fgm`, `fga`, `tpm`, `tpa`,
 `ftm` and `fta`.

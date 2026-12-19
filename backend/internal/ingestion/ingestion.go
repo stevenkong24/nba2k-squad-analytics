@@ -36,7 +36,7 @@ type Ingestion struct {
 	Draft       any               `json:"draft"`       // a *BuildDraft or *games.Input; nil until something was read or typed
 	Findings    []fault.Finding   `json:"findings"`    // on the draft; nil without one
 	Suggestions []Suggestion      `json:"suggestions"` // one for each participant of a game
-	Changes     []Change          `json:"changes"`     // values of a game that differ from what was read
+	Changes     []games.Change    `json:"changes"`     // values of a game that differ from what was read
 	Duplicates  []games.Duplicate `json:"duplicates"`
 	BuildID     pgtype.UUID       `json:"build_id"` // what confirming created
 	GameID      pgtype.UUID       `json:"game_id"`
