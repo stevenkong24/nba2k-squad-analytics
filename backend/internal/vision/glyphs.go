@@ -31,9 +31,10 @@ type example struct {
 
 // The character sets. They are separate, because B in a grade looks like 8 in a count.
 const (
-	counts  = "counts"
-	grades  = "grades"
-	ratings = "ratings"
+	counts   = "counts"
+	grades   = "grades"
+	ratings  = "ratings"
+	quarters = "quarters" // also the final score
 )
 
 type alphabet map[string][]example

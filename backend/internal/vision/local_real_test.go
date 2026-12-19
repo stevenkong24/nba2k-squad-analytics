@@ -21,6 +21,8 @@ type expected struct {
 	Kind     Kind       `json:"kind"`
 	Sides    []string   `json:"sides"`
 	Rows     [][]string `json:"rows"` // name, grade, seven counts, three pairs
+	Quarters [][]string `json:"quarters"`
+	Arrows   []int      `json:"arrows"` // our row and the opponent's, from 1
 	Ratings  []string   `json:"ratings"`
 	Overall  string     `json:"overall"`
 	Gamertag string     `json:"gamertag"`
@@ -71,8 +73,8 @@ func TestRealScreenshots(t *testing.T) {
 		all := learnFrom("")
 		var b bytes.Buffer
 		b.WriteString("{")
-		for i, set := range []string{counts, grades, ratings} {
-			fmt.Fprintf(&b, "%s\n%q: [", []string{"", ",", ","}[i], set)
+		for i, set := range []string{counts, grades, ratings, quarters} {
+			fmt.Fprintf(&b, "%s\n%q: [", []string{"", ","}[min(i, 1)], set)
 			for j, e := range all[set] {
 				line, _ := json.Marshal(e) //nolint:errchkjson // plain values
 				fmt.Fprintf(&b, "%s\n%s", []string{"", ","}[min(j, 1)], line)
@@ -133,6 +135,12 @@ func learnScreenshot(t *testing.T, a alphabet, data []byte, w expected) {
 	}
 	if w.Overall != "" {
 		a.learn(ratings, cut(gray, overallBox, overallScale), w.Overall)
+	}
+	for team, scores := range w.Quarters {
+		for q, v := range scores {
+			a.learn(quarters, cut(gray, quarterBox(team, q), quarterScale), v)
+		}
+		a.learn(quarters, cut(gray, scoreBox(team), scoreScale), w.Rows[team*6+5][2])
 	}
 	for i, row := range w.Rows {
 		for c, x := range columnX {
@@ -213,7 +221,14 @@ func compare(t *testing.T, results map[string]*tally, name string, res Response,
 	if err != nil {
 		t.Fatal(err)
 	}
+	if len(p.Matchups) != 1 || p.Matchups[0] != (Matchup{w.Arrows[0], w.Arrows[1]}) {
+		t.Errorf("%s: the arrows mark %v, not %v", name, p.Matchups, w.Arrows)
+	}
 	for i, team := range p.Teams {
+		count("score", strconv.Itoa(i), w.Rows[i*6+5][2], number(team.Score), team.Score.Confidence)
+		for q, f := range team.Quarters {
+			count("quarter", fmt.Sprintf("team %d quarter %d", i+1, q+1), w.Quarters[i][q], number(f), f.Confidence)
+		}
 		count("side", strconv.Itoa(i), w.Sides[i], text(team.Side), team.Side.Confidence)
 		for j, r := range append(team.Players, team.Total) {
 			row, at := w.Rows[i*6+j], fmt.Sprintf("team %d row %d", i+1, j+1)

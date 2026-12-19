@@ -95,10 +95,19 @@ Heights are in inches. `notes` explain what could not be read.
 Several screenshots of one build are combined: a value that only some show is kept. When they disagree, the value is null and
 `conflicts` lists what each one showed, such as `{"field": "attributes.steal", "values": ["83", "85"]}`.
 
+### Game payload
+
+`teams` from top to bottom, each with `side` (`ours` or `opponent`, from the labels), `score`, `quarters`, five `players` and a
+`total`. A row has `gamertag`, `grade` and the thirteen counts; `7/12` becomes a made and an attempted value. `AI Player` in the
+gamertag column is a label. `matchups` holds the pair of rows that the arrows mark, counted from 1.
+
+Several screenshots of one game are combined by side and gamertag. A row without a shared gamertag goes to its own position, or
+the first free one. Conflicts work as for builds, with paths such as `teams[0].players[2].pts`.
+
 ## The local reader
 
-`local` reads 1920 × 1080 screenshots of the two screens above, on this computer: one box score, or one to four screenshots of
-the same build. Another size or screen is a permanent error that says why. It recognises a screen by the fixed colours of its frame.
+`local` reads 1920 × 1080 screenshots of the two screens above, on this computer, one to four of the
+same build or game. Another size or screen is a permanent error that says why. It recognises a screen by the fixed colours of its frame.
 
 - **Numbers, grades and ratings:** it cuts out each known position, splits it into connected shapes and compares each with
   examples in `glyphs.json`. These are single characters cut from real screenshots.
@@ -113,8 +122,8 @@ the same build. Another size or screen is a permanent error that says why. It re
 | Low | Anything doubtful or possibly covered: for example a rating below 25, or more shots made than attempted |
 
 Measured on the six screenshots with examples from the other five: 352 of 360 box-score numbers, 34 of 36 grades, 63 of 63
-ratings, and all sides, overalls, heights, weights, wingspans, positions and build names. Every misread number and grade was
-marked low. All 15 of the squad's gamertags were right, and 9 of 14 others; one wrong one was not marked. Tesseract cannot
+ratings, and all sides, overalls, heights, weights, wingspans, positions and build names. All 24 quarter scores, 6 final scores and 3 pairs of arrows
+were right. Every misread number and grade was marked low. All 15 of the squad's gamertags were right, and 9 of 14 others; one wrong one was not marked. Tesseract cannot
 tell a capital I from a small l here. The settings were chosen on these same screenshots, so expect somewhat worse on new ones.
 
 To teach it more, add screenshots and their values to `data/expected.json`, then run in `backend/`:

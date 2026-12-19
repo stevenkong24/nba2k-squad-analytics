@@ -1,7 +1,10 @@
 {
+  "matchups": [{"ours": 5, "opponent": 4}],
   "teams": [
     {
       "side": {"value": "ours", "confidence": "high"},
+      "score": {"value": 68, "confidence": "high"},
+      "quarters": [{"value": 20, "confidence": "high"}, {"value": 15, "confidence": "high"}, {"value": 18, "confidence": "high"}, {"value": 15, "confidence": "high"}],
       "players": [
         {
           "gamertag": {"value": "Guard_One", "confidence": "high"},
@@ -109,6 +112,8 @@
     },
     {
       "side": {"value": "opponent", "confidence": "high"},
+      "score": {"value": 61, "confidence": "high"},
+      "quarters": [{"value": 14, "confidence": "high"}, {"value": 16, "confidence": "high"}, {"value": 12, "confidence": "high"}, {"value": 19, "confidence": "high"}],
       "players": [
         {
           "gamertag": {"value": "Rival_One", "confidence": "high"},

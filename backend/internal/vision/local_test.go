@@ -93,6 +93,10 @@ func gameScreen(t *testing.T) screen {
 	}
 	s.fill(image.Rect(490, 264, 1766, 298), color.RGBA{255, 240, 0, 255}) // the cursor
 	for team := range rowY {
+		for q, x := range quarterX {
+			s.write(image.Pt(x, quarterY[team]), quarters, []string{"6", "12", "20", "17"}[q], quarterScale, color.White)
+		}
+		s.write(image.Pt(428, scoreY[team]), quarters, []string{"75", "80"}[team], scoreScale, color.White)
 		for x := range []int{6, 8}[team] { // My Team, then Opponent
 			left := 616 + x*[]int{16, 13}[team]
 			s.fill(image.Rect(left, sideY[team]-6, left+7, sideY[team]+6), color.White)
@@ -112,6 +116,8 @@ func gameScreen(t *testing.T) screen {
 			}
 		}
 	}
+	s.fill(image.Rect(597, rowY[0][0]-5, 604, rowY[0][0]+5), color.RGBA{0, 254, 0, 255})
+	s.fill(image.Rect(597, rowY[1][3]-5, 604, rowY[1][3]+5), color.RGBA{254, 0, 0, 255})
 	return s
 }
 
@@ -181,7 +187,20 @@ func TestLocalReadsABoxScoreWithoutTesseract(t *testing.T) {
 	if len(p.Teams) != 2 || show(p.Teams[0].Side) != "ours high" || show(p.Teams[1].Side) != "opponent high" {
 		t.Fatalf("got %+v", p.Teams)
 	}
+	if len(p.Matchups) != 1 || p.Matchups[0] != (Matchup{Ours: 1, Opponent: 4}) {
+		t.Errorf("matchups %v", p.Matchups)
+	}
+	if show(p.Teams[0].Score) != "75 high" || show(p.Teams[1].Score) != "80 high" {
+		t.Errorf("scores %s and %s", show(p.Teams[0].Score), show(p.Teams[1].Score))
+	}
 	for _, team := range p.Teams {
+		got := ""
+		for _, q := range team.Quarters {
+			got += show(q) + ","
+		}
+		if got != "6 high,12 high,20 high,17 high," {
+			t.Errorf("quarters %s", got)
+		}
 		if len(team.Players) != 5 {
 			t.Fatalf("got %d players", len(team.Players))
 		}
@@ -244,6 +263,17 @@ func TestLocalCombinesBuildScreenshots(t *testing.T) {
 	}
 }
 
+func TestLocalCombinesBoxScores(t *testing.T) {
+	t.Parallel()
+	one, two := gameScreen(t), gameScreen(t)
+	x, y := columnX[1], rowY[0][1]
+	one.fill(image.Rect(x-40, y-16, x+40, y+16), color.Black)
+	p := decodeLocal[GamePayload](t, Game, one, two)
+	if got := show(p.Teams[0].Players[1].Pts); got != "20 high" || len(p.Conflicts) != 0 || len(p.Matchups) != 1 {
+		t.Errorf("points %s, conflicts %v, matchups %v", got, p.Conflicts, p.Matchups)
+	}
+}
+
 func TestLocalDoubtsCoveredValues(t *testing.T) {
 	t.Parallel()
 	grey := color.RGBA{120, 120, 120, 255}
@@ -299,8 +329,8 @@ func TestLocalRefusesOtherScreens(t *testing.T) {
 			t.Errorf("want a permanent error with %q, got %v", want, err)
 		}
 	}
-	if _, err := (local{}).Extract(t.Context(), Request{Kind: Game, Images: make([]Image, 2)}); err == nil || IsTemporary(err) {
-		t.Errorf("two images: %v", err)
+	if _, err := (local{}).Extract(t.Context(), Request{Kind: Game}); err == nil || IsTemporary(err) {
+		t.Errorf("no image: %v", err)
 	}
 }
 

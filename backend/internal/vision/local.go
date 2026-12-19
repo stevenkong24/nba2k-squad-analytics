@@ -58,6 +58,10 @@ var (
 	sideY    = [2]int{233, 545}
 	columnX  = []int{877, 952, 1032, 1105, 1181, 1254, 1328, 1400, 1493, 1608, 1712} // grade to free throws
 	columnW  = []int{30, 32, 32, 32, 32, 32, 32, 32, 55, 52, 45}                     // half of the width
+	quarterX = []int{180, 234, 288, 342}
+	quarterY = [2]int{427, 593}
+	scoreY   = [2]int{430, 590}
+	arrowX   = 599
 	tagLeft  = 612
 	tagRight = 845
 	gamePins = map[image.Point]color.RGBA{
@@ -83,17 +87,14 @@ type reading struct {
 }
 
 func (l local) Extract(ctx context.Context, req Request) (Response, error) {
-	res := Response{Provider: "local", Model: "glyphs", PromptVersion: "nba2k27-1080p-1"}
+	res := Response{Provider: "local", Model: "glyphs", PromptVersion: "nba2k27-1080p-2"}
 	if l.ocr.path != "" {
 		res.Model += "+tesseract-" + l.ocr.version(ctx)
 	}
-	if len(req.Images) != 1 && req.Kind != Build {
-		return res, fmt.Errorf("this reader takes one box score at a time, not %d. %s", len(req.Images), byHand)
-	}
 	var (
-		looks []look
-		parts []BuildPayload
-		game  GamePayload
+		looks  []look
+		builds []BuildPayload
+		games  []GamePayload
 	)
 	for i, screenshot := range req.Images {
 		at := ""
@@ -105,9 +106,9 @@ func (l local) Extract(ctx context.Context, req Request) (Response, error) {
 			return res, fmt.Errorf("%s%w", at, err)
 		}
 		if req.Kind == Build {
-			parts = append(parts, r.build(img, req.AttributeKeys))
+			builds = append(builds, r.build(img, req.AttributeKeys))
 		} else {
-			game = r.game()
+			games = append(games, r.game(img))
 		}
 		for _, seen := range r.looks {
 			seen.At = at + seen.At
@@ -117,9 +118,14 @@ func (l local) Extract(ctx context.Context, req Request) (Response, error) {
 	if err := ctx.Err(); err != nil {
 		return res, err
 	}
-	var payload any = game
+	if len(req.Images) == 0 {
+		return res, errors.New("there is no screenshot to read")
+	}
+	var payload any
 	if req.Kind == Build {
-		payload = combineBuilds(parts)
+		payload = combineBuilds(builds)
+	} else {
+		payload = combineGames(games)
 	}
 	var err error
 	if res.Raw, err = json.Marshal(looks); err != nil {
@@ -229,11 +235,16 @@ func (r *reading) rating(at string, c cell) Field[int] {
 	return f
 }
 
-func (r *reading) game() GamePayload {
+func (r *reading) game(img image.Image) GamePayload {
 	p := GamePayload{Teams: make([]Team, 2)}
 	for t := range p.Teams {
 		team := &p.Teams[t]
 		team.Side = r.side(t)
+		team.Score = number(r.shapes(fmt.Sprintf("team %d score", t+1), cut(r.gray, scoreBox(t), scoreScale), quarters))
+		for q := range quarterX {
+			at := fmt.Sprintf("team %d quarter %d", t+1, q+1)
+			team.Quarters = append(team.Quarters, number(r.shapes(at, cut(r.gray, quarterBox(t, q), quarterScale), quarters)))
+		}
 		for i, y := range rowY[t] {
 			at := fmt.Sprintf("team %d row %d", t+1, i+1)
 			row := r.row(at, y)
@@ -244,13 +255,30 @@ func (r *reading) game() GamePayload {
 			}
 			row.Gamertag = r.text(at+" gamertag", withoutIcon(r.gray, image.Rect(tagLeft, y-17, tagRight, y+16)))
 			if v := row.Gamertag.Value; v != nil && aiLabel.MatchString(*v) {
-				*v = "AI Player"
+				*v = AIPlayer
 			}
 			team.Players = append(team.Players, row)
 		}
 	}
+	if you, matchup := arrows(img); you > 0 && matchup > 0 {
+		p.Matchups = []Matchup{{Ours: you, Opponent: matchup}}
+	}
 	p.Notes = r.notes
 	return p
+}
+
+// arrows returns the rows, counted from 1, that the green and the red arrow mark, or 0. They are always on different teams.
+func arrows(img image.Image) (you, matchup int) {
+	for t := range rowY {
+		for i, y := range rowY[t][:5] {
+			if similar(img, arrowX, y, color.RGBA{0, 254, 0, 255}) {
+				you = i + 1
+			} else if similar(img, arrowX, y, color.RGBA{254, 0, 0, 255}) {
+				matchup = i + 1
+			}
+		}
+	}
+	return you, matchup
 }
 
 // Tesseract cannot tell a capital I from a small l in this font.
@@ -307,6 +335,18 @@ var grade = regexp.MustCompile(`^[A-F][+-]?$`)
 
 func gameCell(gray *image.Gray, column, x, y int) cell {
 	return cut(gray, image.Rect(x-columnW[column], y-15, x+columnW[column], y+15), enlarge)
+}
+
+// The scores by quarter and the final score use the same font in two sizes. The scales bring them to one.
+const quarterScale, scoreScale = 2, 0.94
+
+func quarterBox(team, quarter int) image.Rectangle {
+	x, y := quarterX[quarter], quarterY[team]
+	return image.Rect(x-21, y-30, x+21, y+30)
+}
+
+func scoreBox(team int) image.Rectangle {
+	return image.Rect(428-46, scoreY[team]-42, 428+46, scoreY[team]+42)
 }
 
 func (r *reading) shapes(at string, c cell, set string) (string, bool) {
