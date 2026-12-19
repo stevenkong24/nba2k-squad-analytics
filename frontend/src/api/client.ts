@@ -158,18 +158,105 @@ export type BuildDraft = {
 
 export type Finding = FieldError & { severity: "blocking" | "warning" };
 
-export type Ingestion = {
+export type IngestionStatus =
+  | "extracting"
+  | "extraction_failed"
+  | "needs_review"
+  | "confirmed"
+  | "discarded";
+
+export type Ingestion<Payload = BuildPayload, Draft = BuildDraft> = {
   id: string;
   edition: string;
-  status:
-    | "extracting"
-    | "extraction_failed"
-    | "needs_review"
-    | "confirmed"
-    | "discarded";
+  status: IngestionStatus;
   revision: number;
   upload_ids: string[];
-  extraction: { payload: BuildPayload | null; error: string | null };
-  draft: BuildDraft | null;
+  extraction: { payload: Payload | null; error: string | null };
+  draft: Draft | null;
   findings: Finding[] | null;
+  build_id?: string | null;
+  game_id?: string | null;
+  /** Set when an upload found this earlier ingestion instead of making one. */
+  repeated?: boolean;
+};
+
+export type IngestionSummary = {
+  id: string;
+  kind: "build" | "game";
+  status: IngestionStatus;
+  upload_ids: string[];
+  created_at: string;
+};
+
+export type Stats = Record<
+  | "pts"
+  | "reb"
+  | "ast"
+  | "stl"
+  | "blk"
+  | "pf"
+  | "tov"
+  | "fgm"
+  | "fga"
+  | "tpm"
+  | "tpa"
+  | "ftm"
+  | "fta",
+  number | null
+>;
+
+export type Side = "ours" | "opponent";
+
+export type Participant = {
+  side: Side;
+  slot: number;
+  gamertag: string | null;
+  is_ai: boolean;
+  player_id: string | null;
+  build_id: string | null;
+  position_played: string | null;
+  grade: string | null;
+  stats: Stats;
+};
+
+/** What a person can enter about a game. Null means not recorded. */
+export type GameDraft = {
+  our_score: number | null;
+  opponent_score: number | null;
+  result: string | null;
+  ended_early: boolean;
+  opponent_name: string | null;
+  quarters: Record<Side, (number | null)[] | null>;
+  participants: Participant[];
+  team_stats: Record<Side, Stats>;
+};
+
+export type Suggestion = {
+  match: {
+    status: string;
+    player_id: string | null;
+    reason: string;
+    candidates: { player_id: string; display_name: string; gamertag: string }[];
+  };
+  build: {
+    build_id: string | null;
+    confidence: "medium" | "low";
+    reasons: string[];
+    options: {
+      build_id: string;
+      nickname: string;
+      position: string;
+      height_in: number | null;
+      overall: number | null;
+      games: number;
+    }[];
+  } | null;
+};
+
+export type GameIngestion = Ingestion<{ notes?: string[] }, GameDraft> & {
+  suggestions: Suggestion[] | null;
+  changes: { field: string; before: unknown; after: unknown }[] | null;
+  duplicates: { game_id: string; created_at: string; exact: boolean }[] | null;
+  /** Fields that the reader was not sure about. */
+  unsure: string[] | null;
 };

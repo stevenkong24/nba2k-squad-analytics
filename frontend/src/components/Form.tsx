@@ -75,7 +75,7 @@ export function Form({
     <form
       ref={ref}
       noValidate
-      className="mt-4 grid gap-4"
+      className="mt-4 grid grid-cols-1 gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (mutation.isPending || blocked) return;

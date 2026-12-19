@@ -59,11 +59,14 @@ func TestIngestions(t *testing.T) {
 		t.Errorf("extraction %v", x)
 	}
 
-	if status, again := send("build", img.Bytes()); status != 200 || again["id"] != created["id"] {
+	if status, again := send("build", img.Bytes()); status != 200 || again["id"] != created["id"] || again["repeated"] != true {
 		t.Errorf("the same image again: %d %v", status, again)
 	}
 	if l := c.do("GET", path+"?status=extracting&kind=build", "", 200); l["total"] != 1.0 {
 		t.Errorf("listed %v", l)
+	}
+	if l := c.do("GET", path+"?status=open", "", 200); l["total"] != 1.0 || len(l["items"].([]any)) != 1 {
+		t.Errorf("open: %v", l)
 	}
 	one := path + "/" + created["id"].(string)
 	c.count(`WITH x AS (UPDATE extractions SET status = 'failed', error = 'x', finished_at = now() RETURNING id),
@@ -89,11 +92,14 @@ func TestIngestions(t *testing.T) {
 		t.Errorf("confirmed %v", b)
 	}
 	c.do("POST", one+"/discard", "", 409)
+	if l := c.do("GET", path+"?status=open", "", 200); l["total"] != 0.0 || len(l["items"].([]any)) != 0 {
+		t.Errorf("a confirmed ingestion is open: %v", l)
+	}
 
 	if status, p := send("build"); status != 422 || fields(p) != "images" {
 		t.Errorf("no image: %d %v", status, p)
 	}
-	if status, p := send("build", []byte("text")); status != 415 {
+	if status, p := send("build", img.Bytes()[:20], []byte("text")); status != 415 || fields(p) != "images[0]" {
 		t.Errorf("not an image: %d %v", status, p)
 	}
 	if status, p := send("build", make([]byte, ingestion.MaxImages*uploads.MaxBytes+2*maxJSONBytes)); status != 413 {

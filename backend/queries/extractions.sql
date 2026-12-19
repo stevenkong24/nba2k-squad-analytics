@@ -53,12 +53,14 @@ ORDER BY i.created_at, i.id LIMIT 1;
 SELECT i.id, i.kind, i.status, i.created_at, b.id AS build_id, g.id AS game_id,
     ARRAY(SELECT u.upload_id FROM ingestion_uploads u WHERE u.ingestion_id = i.id ORDER BY u.ordinal)::uuid[] AS upload_ids
 FROM ingestions i LEFT JOIN builds b ON b.ingestion_id = i.id LEFT JOIN games g ON g.ingestion_id = i.id
-WHERE i.squad_id = $1 AND (sqlc.arg(status)::text = '' OR i.status = sqlc.arg(status))
+WHERE i.squad_id = $1 AND (sqlc.arg(status)::text = '' OR i.status = sqlc.arg(status)
+        OR sqlc.arg(status) = 'open' AND i.status NOT IN ('confirmed', 'discarded'))
     AND (sqlc.arg(kind)::text = '' OR i.kind = sqlc.arg(kind))
 ORDER BY i.created_at DESC, i.id DESC LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
 
 -- name: CountSquadIngestions :one
-SELECT count(*) FROM ingestions WHERE squad_id = $1 AND (sqlc.arg(status)::text = '' OR status = sqlc.arg(status))
+SELECT count(*) FROM ingestions WHERE squad_id = $1 AND (sqlc.arg(status)::text = '' OR status = sqlc.arg(status)
+        OR sqlc.arg(status) = 'open' AND status NOT IN ('confirmed', 'discarded'))
     AND (sqlc.arg(kind)::text = '' OR kind = sqlc.arg(kind));
 
 -- name: GetLatestExtraction :one

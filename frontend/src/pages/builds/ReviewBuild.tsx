@@ -1,10 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type FormEvent } from "react";
-import { useNavigate, useOutletContext, useParams } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { useNavigate, useOutletContext } from "react-router";
 
 import {
-  api,
-  ApiError,
   type Attribute,
   type Build,
   type BuildDraft,
@@ -13,15 +11,19 @@ import {
   type Member,
   type Squad,
 } from "../../api/client";
-import { Button, LinkButton } from "../../components/Button";
-import { Dialog } from "../../components/Dialog";
 import { Form, SelectField } from "../../components/Form";
-import { Failure, Loading, Notice } from "../../components/states";
+import { Failure, Loading } from "../../components/states";
+import {
+  Checks,
+  Discard,
+  ReviewStates,
+  Screenshots,
+  useChecks,
+  useDraft,
+} from "../import/review";
 import { BuildFields } from "./BuildForm";
 import { toDraft, toTexts } from "./convert";
-import { useAttributes, useMembers } from "./queries";
-
-const saveDelay = 500; // milliseconds after the last change
+import { edition, useAttributes, useMembers } from "./queries";
 
 const emptyDraft: BuildDraft = {
   player_id: null,
@@ -36,119 +38,36 @@ const emptyDraft: BuildDraft = {
 
 export function ReviewBuild() {
   const squad = useOutletContext<Squad>();
-  const { ingestionId = "" } = useParams();
-  const path = `/squads/${squad.id}/ingestions/${ingestionId}`;
-  const [version, setVersion] = useState(0);
-  const ingestion = useQuery({
-    queryKey: ["ingestion", ingestionId],
-    queryFn: ({ signal }) => api<Ingestion>(path, { signal }),
-    gcTime: 0, // the form copies the draft once, so it must never start from an old copy
-    refetchInterval: ({ state }) =>
-      state.data?.status === "extracting" ? 1000 : false,
-  });
-  const byHand = useMutation({
-    mutationFn: () =>
-      api(`${path}/draft`, {
-        method: "PUT",
-        body: {
-          revision: ingestion.data?.revision,
-          draft: ingestion.data?.draft ?? emptyDraft,
-        },
-      }),
-    onSuccess: () => ingestion.refetch(),
-  });
   const members = useMembers(squad.id);
-  const attributes = useAttributes(ingestion.data?.edition ?? "nba2k27");
-  const title = <title>Check build – NBA 2K Squad Analytics</title>;
+  const attributes = useAttributes(edition);
   const builds = `/squads/${squad.id}/builds`;
-
-  for (const query of [ingestion, members, attributes])
-    if (query.error && !query.data)
-      return (
-        <>
-          {title}
-          <Failure error={query.error} onRetry={() => void query.refetch()} />
-        </>
-      );
-  if (!ingestion.data || !members.data || !attributes.data)
-    return (
-      <>
-        {title}
-        <Loading what="the screenshot" />
-      </>
-    );
-
-  switch (ingestion.data.status) {
-    case "extracting":
-      return (
-        <>
-          {title}
-          <p role="status" className="py-10 text-quiet">
-            Reading the screenshot… This usually takes a few seconds. You can
-            leave and come back to this address.
-          </p>
-        </>
-      );
-    case "extraction_failed":
-      return (
-        <div className="py-6">
-          {title}
-          <h1 className="text-title">The screenshot couldn't be read</h1>
-          <p role="alert" className="my-2 max-w-prose text-danger">
-            {byHand.error?.message ?? ingestion.data.extraction.error}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button
-              look="main"
-              aria-disabled={byHand.isPending}
-              onClick={() => {
-                if (!byHand.isPending) byHand.mutate();
-              }}
-            >
-              Enter the values by hand
-            </Button>
-            <LinkButton to={`${builds}/import`}>
-              Upload another screenshot
-            </LinkButton>
-            <Discard path={path} />
-          </div>
-        </div>
-      );
-    case "confirmed":
-      return (
-        <Notice title="This build was already added">
-          {title}
-          <LinkButton look="main" to={builds}>
-            Go to builds
-          </LinkButton>
-        </Notice>
-      );
-    case "discarded":
-      return (
-        <Notice title="This screenshot was discarded">
-          {title}
-          <LinkButton look="main" to={`${builds}/import`}>
-            Upload another screenshot
-          </LinkButton>
-        </Notice>
-      );
-  }
   return (
-    <div className="py-6">
-      {title}
-      <h1 className="text-title">Check build</h1>
-      <Review
-        key={version}
-        path={path}
-        ingestion={ingestion.data}
-        members={members.data.items}
-        ratings={attributes.data.items}
-        reload={async () => {
-          await ingestion.refetch();
-          setVersion(version + 1);
-        }}
-      />
-    </div>
+    <ReviewStates<Ingestion>
+      noun="build"
+      empty={emptyDraft}
+      upload={`${builds}/import`}
+      finished={() => ({ to: builds, label: "Go to builds" })}
+    >
+      {(props) => {
+        for (const query of [members, attributes])
+          if (query.error && !query.data)
+            return (
+              <Failure
+                error={query.error}
+                onRetry={() => void query.refetch()}
+              />
+            );
+        if (!members.data || !attributes.data)
+          return <Loading what="players and attributes" />;
+        return (
+          <Review
+            {...props}
+            members={members.data.items}
+            ratings={attributes.data.items}
+          />
+        );
+      }}
+    </ReviewStates>
   );
 }
 
@@ -168,55 +87,16 @@ function Review({
   const squad = useOutletContext<Squad>();
   const queries = useQueryClient();
   const navigate = useNavigate();
-  const draft = ingestion.draft ?? emptyDraft;
-  const [start] = useState(() => ({
-    ...toTexts(draft),
-    player_id: draft.player_id ?? "",
-  }));
-  const [texts, setTexts] = useState<Record<string, string>>(start);
-  const [findings, setFindings] = useState(ingestion.findings ?? []);
-  const [failure, setFailure] = useState<ApiError>();
-  const [accepted, setAccepted] = useState("");
-
-  // The revision is the one this page saved, so another person's newer draft is noticed and not replaced.
-  const saved = useRef({
-    revision: ingestion.revision,
-    texts: start as typeof texts,
+  const builds = `/squads/${squad.id}/builds`;
+  const [start] = useState((): Record<string, string> => {
+    const draft = ingestion.draft ?? emptyDraft;
+    return { ...toTexts(draft), player_id: draft.player_id ?? "" };
   });
-  const latest = useRef<Record<string, string>>(start);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
-
-  /** Saves the newest values, one request at a time. */
-  const save = () => {
-    clearTimeout(timer.current);
-    const run = queue.current.then(async () => {
-      const values = latest.current;
-      if (values === saved.current.texts) return;
-      const next = await api<Ingestion>(`${path}/draft`, {
-        method: "PUT",
-        body: { revision: saved.current.revision, draft: toDraft(values) },
-      });
-      saved.current = { revision: next.revision, texts: values };
-      setFindings(next.findings ?? []);
-      setFailure(undefined);
-    });
-    queue.current = run.catch((error: unknown) =>
-      setFailure(
-        error instanceof ApiError
-          ? error
-          : new ApiError("unexpected", "Something unexpected went wrong."),
-      ),
-    );
-    return run;
-  };
+  const draft = useDraft(path, ingestion, start, toDraft);
+  const checks = useChecks(draft);
   const change = (e: FormEvent) => {
     const { name, value } = e.target as HTMLInputElement;
-    if (!name) return;
-    latest.current = { ...latest.current, [name]: value };
-    setTexts(latest.current);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => void save().catch(() => {}), saveDelay);
+    if (name) draft.change({ [name]: value });
   };
 
   const { payload } = ingestion.extraction;
@@ -227,10 +107,10 @@ function Review({
     const check = (message: string) => (
       <strong className="text-ink">Check: {message}</strong>
     );
-    const conflict = findings.find(
+    const conflict = checks.warnings.find(
       (f) => f.field === field && f.code === "conflict",
     );
-    if ((texts[field] ?? "").trim() !== seen.text)
+    if ((draft.texts[field] ?? "").trim() !== seen.text)
       return seen.text ? `Edited. Read as ${seen.text}` : "Typed by you";
     if (conflict) return check(conflict.message);
     if (!seen.text) return check("not readable");
@@ -238,10 +118,6 @@ function Review({
       seen.confidence
     ];
   };
-
-  const blocking = findings.filter((f) => f.severity === "blocking");
-  const warnings = findings.filter((f) => f.severity === "warning");
-  const codes = warnings.map((f) => `${f.field}:${f.code}`);
   const labels: Record<string, string> = {
     player_id: "Player",
     nickname: "Build name",
@@ -254,28 +130,11 @@ function Review({
     overall: "Overall",
     ...Object.fromEntries(ratings.map((a) => [`attributes.${a.key}`, a.label])),
   };
-  const needed = [...blocking, ...(failure?.fields ?? [])];
-  const errors = Object.fromEntries(needed.map((f) => [f.field, f.message]));
-  const unaccepted = warnings.length > 0 && accepted !== codes.join();
 
   return (
     <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
-      <div className="grid gap-3 lg:sticky lg:top-4">
-        {ingestion.upload_ids.map((id, i) => {
-          const image = `/api/v1/squads/${squad.id}/uploads/${id}/image`;
-          return (
-            <a key={id} href={image} target="_blank" rel="noreferrer">
-              <img
-                src={image}
-                alt={`Screenshot ${i + 1}`}
-                className="w-full border border-line"
-              />
-              <span className="text-note text-accent underline underline-offset-4">
-                Open screenshot {i + 1} in full size
-              </span>
-            </a>
-          );
-        })}
+      <div className="grid min-w-0 gap-3 lg:sticky lg:top-4">
+        <Screenshots ids={ingestion.upload_ids} />
         {payload?.gamertag.value && (
           <p>
             Gamertag on the screenshot:{" "}
@@ -291,19 +150,12 @@ function Review({
       <div onChange={change}>
         <Form
           submit="Add build"
-          errors={errors}
-          blocked={blocking.length > 0 || unaccepted || failure !== undefined}
+          errors={checks.errors}
+          blocked={checks.blocked}
           save={async () => {
-            await save();
-            const build = await api<Build>(`${path}/confirm`, {
-              method: "POST",
-              body: {
-                revision: saved.current.revision,
-                acknowledged_warnings: codes,
-              },
-            });
+            const build = await draft.confirm<Build>(checks.codes);
             await queries.invalidateQueries({ queryKey: ["builds"] });
-            await navigate(`/squads/${squad.id}/builds`, {
+            await navigate(builds, {
               state: { done: `${build.nickname} was added.` },
             });
           }}
@@ -323,57 +175,16 @@ function Review({
               }))}
             />
           </BuildFields>
-          {needed.length > 0 && (
-            <div role="status">
-              <h2 className="text-section">Needed before adding</h2>
-              <ul className="text-danger">
-                {needed.map((f) => (
-                  <li key={f.field + f.code}>
-                    {labels[f.field] ?? f.field}: {f.message}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {warnings.length > 0 && (
-            <div>
-              <h2 className="text-section">Please check</h2>
-              <ul>
-                {warnings.map((f) => (
-                  <li key={f.field + f.code}>
-                    {labels[f.field] ?? f.field}: {f.message}
-                  </li>
-                ))}
-              </ul>
-              <label className="flex min-h-11 items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={!unaccepted}
-                  onChange={(e) =>
-                    setAccepted(e.target.checked ? codes.join() : "")
-                  }
-                />
-                I checked these, and they can stay as they are
-              </label>
-            </div>
-          )}
-          {failure && failure.fields.length === 0 && (
-            <div role="alert">
-              <p className="text-danger">Not saved. {failure.message}</p>
-              {failure.type === "revision_conflict" ? (
-                <Button onClick={() => void reload()}>
-                  Load the newer draft instead of mine
-                </Button>
-              ) : (
-                <Button onClick={() => void save().catch(() => {})}>
-                  Save again
-                </Button>
-              )}
-            </div>
-          )}
+          <Checks
+            checks={checks}
+            failure={draft.failure}
+            label={(field) => labels[field] ?? field}
+            save={draft.save}
+            reload={reload}
+          />
         </Form>
         <div className="mt-3">
-          <Discard path={path} />
+          <Discard path={path} noun="build" to={builds} />
         </div>
       </div>
     </div>
@@ -407,37 +218,5 @@ function readTexts(p: BuildPayload) {
       field,
       { text: texts[field] ?? "", confidence },
     ]),
-  );
-}
-
-function Discard({ path }: { path: string }) {
-  const squad = useOutletContext<Squad>();
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button look="danger" onClick={() => setOpen(true)}>
-        Discard
-      </Button>
-      {open && (
-        <Dialog title="Discard this screenshot?" onClose={() => setOpen(false)}>
-          <p className="mt-2 text-quiet">
-            No build is added, and your changes can't be opened again.
-          </p>
-          <Form
-            submit="Discard"
-            onCancel={() => setOpen(false)}
-            save={async () => {
-              await api(`${path}/discard`, { method: "POST" });
-              await navigate(`/squads/${squad.id}/builds`, {
-                state: { done: "The screenshot was discarded." },
-              });
-            }}
-          >
-            {null}
-          </Form>
-        </Dialog>
-      )}
-    </>
   );
 }

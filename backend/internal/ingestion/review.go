@@ -25,6 +25,7 @@ const (
 	reviewing  = "needs_review"
 	confirmed  = "confirmed"
 	discarded  = "discarded"
+	open       = "open" // only for lists: waiting for the reader or a person
 )
 
 // BuildDraft is the copy of an extracted build that a person corrects. It may be incomplete or wrong.

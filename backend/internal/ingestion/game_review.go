@@ -127,6 +127,11 @@ func reviewGame(ctx context.Context, q *db.Queries, ing db.Ingestion, payload []
 	if out.Findings, out.Duplicates, err = games.Check(ctx, q, ing.SquadID, ing.Edition, in, own); err != nil {
 		return err
 	}
+	for i, p := range in.Participants {
+		if p.Side == games.Ours && !p.IsAI && !p.PlayerID.Valid {
+			out.Findings = append(out.Findings, fault.Warn(fmt.Sprintf("participants[%d].player_id", i), "no_player", "Nobody is chosen, so this row counts for none of your players"))
+		}
+	}
 	current := games.Flatten(in)
 	if payload != nil {
 		if !sidesKnown {
@@ -137,7 +142,15 @@ func reviewGame(ctx context.Context, q *db.Queries, ing db.Ingestion, payload []
 				out.Findings = append(out.Findings, fault.Warn(field, "conflict", "The screenshots disagree: "+strings.Join(c.Values, ", ")))
 			}
 		}
-		out.Changes = games.Diff(games.Flatten(read), current)
+		before := games.Flatten(read)
+		out.Changes, out.Unsure = games.Diff(before, current), []string{}
+		sure := games.Flatten(p)
+		for field, to := range paths {
+			if current[to] != nil && current[to] == before[to] && sure[field+".confidence"] == string(vision.Low) {
+				out.Unsure = append(out.Unsure, to)
+			}
+		}
+		slices.Sort(out.Unsure)
 	}
 	out.Draft = &in
 	return nil

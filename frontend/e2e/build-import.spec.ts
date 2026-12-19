@@ -23,7 +23,10 @@ test("a build is added from a screenshot", async ({ page }) => {
     buffer: Buffer.from("not an image"),
   });
   await page.getByRole("button", { name: "Upload" }).click();
-  await expect(page.getByRole("alert")).toContainText("complete PNG");
+  await expect(page.getByRole("alert")).toContainText(
+    "a.png: The file must be a complete PNG",
+  );
+  await page.getByRole("button", { name: "Remove: a.png" }).click();
   await files.setInputFiles({
     name: "a.png",
     mimeType: "image/png",

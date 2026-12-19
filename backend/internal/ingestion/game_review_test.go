@@ -231,7 +231,8 @@ func TestConflictsOfScreenshotsBecomeWarnings(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := strings.Join(codes(ing.Findings), ",")
-	if !strings.Contains(got, "participants[7].stats.pts:conflict") || !strings.Contains(got, "participants:side_unread") {
+	if !strings.Contains(got, "participants[7].stats.pts:conflict") || !strings.Contains(got, "participants[4].player_id:no_player") ||
+		strings.Contains(got, "participants[5].player_id:no_player") || len(ing.Unsure) != 10 || ing.Unsure[0] != "participants[0].gamertag" || !strings.Contains(got, "participants:side_unread") {
 		t.Errorf("findings %s, error %v", got, ing.Extraction.Error)
 	}
 }
@@ -239,7 +240,7 @@ func TestConflictsOfScreenshotsBecomeWarnings(t *testing.T) {
 // team is one unread box-score table.
 func team(rows []vision.Row) map[string]any {
 	unread := map[string]any{"value": nil, "confidence": "low"}
-	row := map[string]any{"gamertag": unread, "grade": unread}
+	row := map[string]any{"gamertag": map[string]any{"value": "Who", "confidence": "low"}, "grade": unread}
 	for name := range rows[0].Counts() {
 		row[name] = unread
 	}

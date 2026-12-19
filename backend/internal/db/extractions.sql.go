@@ -42,7 +42,8 @@ func (q *Queries) ClaimExtraction(ctx context.Context, leaseSeconds float64) (Ex
 }
 
 const countSquadIngestions = `-- name: CountSquadIngestions :one
-SELECT count(*) FROM ingestions WHERE squad_id = $1 AND ($2::text = '' OR status = $2)
+SELECT count(*) FROM ingestions WHERE squad_id = $1 AND ($2::text = '' OR status = $2
+        OR $2 = 'open' AND status NOT IN ('confirmed', 'discarded'))
     AND ($3::text = '' OR kind = $3)
 `
 
@@ -343,7 +344,8 @@ const listSquadIngestions = `-- name: ListSquadIngestions :many
 SELECT i.id, i.kind, i.status, i.created_at, b.id AS build_id, g.id AS game_id,
     ARRAY(SELECT u.upload_id FROM ingestion_uploads u WHERE u.ingestion_id = i.id ORDER BY u.ordinal)::uuid[] AS upload_ids
 FROM ingestions i LEFT JOIN builds b ON b.ingestion_id = i.id LEFT JOIN games g ON g.ingestion_id = i.id
-WHERE i.squad_id = $1 AND ($2::text = '' OR i.status = $2)
+WHERE i.squad_id = $1 AND ($2::text = '' OR i.status = $2
+        OR $2 = 'open' AND i.status NOT IN ('confirmed', 'discarded'))
     AND ($3::text = '' OR i.kind = $3)
 ORDER BY i.created_at DESC, i.id DESC LIMIT $5 OFFSET $4
 `

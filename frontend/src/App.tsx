@@ -13,6 +13,8 @@ import { BuildsPage } from "./pages/builds/BuildsPage";
 import { EditBuild, NewBuild } from "./pages/builds/BuildForm";
 import { ReviewBuild } from "./pages/builds/ReviewBuild";
 import { UploadBuild } from "./pages/builds/UploadBuild";
+import { ImportPage } from "./pages/import/ImportPage";
+import { ReviewGame } from "./pages/import/ReviewGame";
 import { PlayersPage } from "./pages/players/PlayersPage";
 import { CreateSquad } from "./pages/setup/CreateSquad";
 import { sections } from "./sections";
@@ -21,6 +23,7 @@ import { sections } from "./sections";
 const built: Record<string, ReactNode> = {
   players: <PlayersPage />,
   builds: <BuildsPage />,
+  import: <ImportPage />,
 };
 
 export function App() {
@@ -77,6 +80,7 @@ function Pages() {
             element={built[path] ?? <NotBuilt label={label} />}
           />
         ))}
+        <Route path="import/:ingestionId" element={<ReviewGame />} />
         <Route path="builds/new" element={<NewBuild />} />
         <Route path="builds/import" element={<UploadBuild />} />
         <Route path="builds/import/:ingestionId" element={<ReviewBuild />} />

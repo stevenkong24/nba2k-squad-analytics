@@ -161,7 +161,8 @@ same game again.
 
 **Warnings the reviewer must acknowledge:** points differ from `2×FGM + 3PM + FTM`; a column does not add up to the team
 total; the score differs from the total points or from the sum of the quarters; a side has other than five participants; the
-screenshots disagree and the value is still empty; it is not readable which team is ours; a possible duplicate.
+screenshots disagree and the value is still empty; it is not readable which team is ours; a row on our side that is not
+an AI player and has nobody chosen; a possible duplicate.
 
 A rule is skipped when one of its values is missing. `games.Validate` applies them to drafts, confirmations and corrections.
 

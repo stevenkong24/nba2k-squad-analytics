@@ -37,12 +37,13 @@ type Ingestion struct {
 	Findings    []fault.Finding   `json:"findings"`    // on the draft; nil without one
 	Suggestions []Suggestion      `json:"suggestions"` // one for each participant of a game
 	Changes     []games.Change    `json:"changes"`     // values of a game that differ from what was read
+	Unsure      []string          `json:"unsure"`      // values of a game that were read with low confidence and are unchanged
 	Duplicates  []games.Duplicate `json:"duplicates"`
 	BuildID     pgtype.UUID       `json:"build_id"` // what confirming created
 	GameID      pgtype.UUID       `json:"game_id"`
 	CreatedAt   time.Time         `json:"created_at"`
 	UpdatedAt   time.Time         `json:"updated_at"`
-	Repeated    bool              `json:"-"` // Create found an earlier ingestion with one of the images
+	Repeated    bool              `json:"repeated,omitempty"` // Create found an earlier ingestion with one of the images
 }
 
 // Summary is an ingestion in a list.
@@ -118,9 +119,14 @@ func (s *Service) Create(ctx context.Context, squadID pgtype.UUID, kind, edition
 		}
 
 		var ids []pgtype.UUID
-		for _, f := range files {
+		for i, f := range files {
 			u, err := s.store.Save(ctx, q, squadID, f.Name, f.Data)
-			if err != nil {
+			var refused *fault.Error
+			if errors.As(err, &refused) {
+				named := *refused
+				named.Fields = []fault.Field{{Field: fmt.Sprintf("images[%d]", i), Code: string(refused.Kind), Message: f.Name + ": " + refused.Message}}
+				return &named
+			} else if err != nil {
 				return err
 			}
 			if !slices.Contains(ids, u.ID) {
@@ -157,7 +163,8 @@ func (s *Service) Create(ctx context.Context, squadID pgtype.UUID, kind, edition
 	return out, err
 }
 
-// List returns one page of a squad's ingestions, newest first, and how many there are. An empty status or kind means any.
+// List returns one page of a squad's ingestions, newest first, and how many there are. An empty status or kind means
+// any, and the status open means neither confirmed nor discarded.
 func (s *Service) List(ctx context.Context, squadID pgtype.UUID, status, kind string, limit, offset int32) ([]Summary, int64, error) {
 	q := db.New(s.pool)
 	if _, err := q.GetSquad(ctx, squadID); errors.Is(err, pgx.ErrNoRows) {
@@ -165,7 +172,7 @@ func (s *Service) List(ctx context.Context, squadID pgtype.UUID, status, kind st
 	} else if err != nil {
 		return nil, 0, fmt.Errorf("read squad: %w", err)
 	}
-	if status != "" && !slices.Contains([]string{extracting, failed, reviewing, confirmed, discarded}, status) {
+	if status != "" && !slices.Contains([]string{open, extracting, failed, reviewing, confirmed, discarded}, status) {
 		return nil, 0, fault.Invalid(fault.Field{Field: "status", Code: "unknown_status", Message: "No such status"})
 	}
 	total, err := q.CountSquadIngestions(ctx, db.CountSquadIngestionsParams{SquadID: squadID, Status: status, Kind: kind})
