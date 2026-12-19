@@ -1,6 +1,6 @@
 # Design system
 
-**Status:** proposed. The owner approves the sample screen before any page is built (#66). To see it, run `make web` and
+**Status:** approved by the owner on 2026-12-19 (#66). To see the sample screen, run `make web` and
 open `/design-sample.html`. Its numbers are invented, and it is not part of the production build.
 
 The tokens live in `frontend/src/index.css`. Tailwind's own colours, text sizes and corner radii are switched off, so a
