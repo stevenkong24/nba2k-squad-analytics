@@ -6,7 +6,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/builds"
 )
 
-func registerBuilds(mux *http.ServeMux, svc *builds.Service) {
+func registerBuilds(mux *routes, svc *builds.Service) {
 	mux.Handle("GET /api/v1/editions/{code}/attributes", handler(func(w http.ResponseWriter, r *http.Request) error {
 		items, err := svc.Attributes(r.Context(), r.PathValue("code"))
 		if err != nil {

@@ -20,6 +20,15 @@ func (q *Queries) ClearLineupGame(ctx context.Context, gameID pgtype.UUID) error
 	return err
 }
 
+const deleteLineup = `-- name: DeleteLineup :exec
+DELETE FROM lineups WHERE id = $1
+`
+
+func (q *Queries) DeleteLineup(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteLineup, id)
+	return err
+}
+
 const getLineupSource = `-- name: GetLineupSource :many
 SELECT g.squad_id, p.player_id, p.build_id, p.position_played
 FROM games g JOIN game_participants p ON p.game_id = g.id
@@ -120,6 +129,80 @@ func (q *Queries) LinkLineupGame(ctx context.Context, arg LinkLineupGameParams) 
 	return err
 }
 
+const listAllLineupLinks = `-- name: ListAllLineupLinks :many
+SELECT x.game_id, x.lineup_id, (l.squad_id = g.squad_id)::boolean AS same_squad
+FROM lineup_games x JOIN lineups l ON l.id = x.lineup_id JOIN games g ON g.id = x.game_id
+`
+
+type ListAllLineupLinksRow struct {
+	GameID    pgtype.UUID
+	LineupID  pgtype.UUID
+	SameSquad bool
+}
+
+func (q *Queries) ListAllLineupLinks(ctx context.Context) ([]ListAllLineupLinksRow, error) {
+	rows, err := q.db.Query(ctx, listAllLineupLinks)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAllLineupLinksRow
+	for rows.Next() {
+		var i ListAllLineupLinksRow
+		if err := rows.Scan(&i.GameID, &i.LineupID, &i.SameSquad); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAllLineupMembers = `-- name: ListAllLineupMembers :many
+SELECT l.id, l.squad_id, l.size, l.signature, m.player_id, m.build_id, m.position_played
+FROM lineups l LEFT JOIN lineup_members m ON m.lineup_id = l.id ORDER BY l.id, m.player_id
+`
+
+type ListAllLineupMembersRow struct {
+	ID             pgtype.UUID
+	SquadID        pgtype.UUID
+	Size           int16
+	Signature      string
+	PlayerID       pgtype.UUID
+	BuildID        pgtype.UUID
+	PositionPlayed *string
+}
+
+func (q *Queries) ListAllLineupMembers(ctx context.Context) ([]ListAllLineupMembersRow, error) {
+	rows, err := q.db.Query(ctx, listAllLineupMembers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAllLineupMembersRow
+	for rows.Next() {
+		var i ListAllLineupMembersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SquadID,
+			&i.Size,
+			&i.Signature,
+			&i.PlayerID,
+			&i.BuildID,
+			&i.PositionPlayed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listGameIDs = `-- name: ListGameIDs :many
 SELECT id FROM games ORDER BY id
 `
@@ -137,6 +220,44 @@ func (q *Queries) ListGameIDs(ctx context.Context) ([]pgtype.UUID, error) {
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLineupSources = `-- name: ListLineupSources :many
+SELECT g.id AS game_id, p.player_id, p.build_id, p.position_played
+FROM games g JOIN game_participants p ON p.game_id = g.id
+WHERE g.voided_at IS NULL AND p.side = 'ours' AND p.player_id IS NOT NULL ORDER BY g.id, p.player_id
+`
+
+type ListLineupSourcesRow struct {
+	GameID         pgtype.UUID
+	PlayerID       pgtype.UUID
+	BuildID        pgtype.UUID
+	PositionPlayed *string
+}
+
+func (q *Queries) ListLineupSources(ctx context.Context) ([]ListLineupSourcesRow, error) {
+	rows, err := q.db.Query(ctx, listLineupSources)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLineupSourcesRow
+	for rows.Next() {
+		var i ListLineupSourcesRow
+		if err := rows.Scan(
+			&i.GameID,
+			&i.PlayerID,
+			&i.BuildID,
+			&i.PositionPlayed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

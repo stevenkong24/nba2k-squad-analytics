@@ -82,3 +82,27 @@ func (q *Queries) InsertUpload(ctx context.Context, arg InsertUploadParams) erro
 	)
 	return err
 }
+
+const listUploadHashes = `-- name: ListUploadHashes :many
+SELECT DISTINCT sha256 FROM uploads ORDER BY sha256
+`
+
+func (q *Queries) ListUploadHashes(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listUploadHashes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var sha256 string
+		if err := rows.Scan(&sha256); err != nil {
+			return nil, err
+		}
+		items = append(items, sha256)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

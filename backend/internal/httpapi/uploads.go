@@ -6,7 +6,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/uploads"
 )
 
-func registerUploads(mux *http.ServeMux, store *uploads.Store) {
+func registerUploads(mux *routes, store *uploads.Store) {
 	mux.Handle("GET /api/v1/squads/{squad_id}/uploads/{id}/image", handler(func(w http.ResponseWriter, r *http.Request) error {
 		squadID, err := pathID(r, "squad_id")
 		if err != nil {

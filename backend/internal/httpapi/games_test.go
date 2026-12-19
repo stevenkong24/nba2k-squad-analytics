@@ -82,6 +82,11 @@ func (c court) input(ours, opponent int16) games.Input {
 // record stores a confirmed game with one screenshot and returns its ID.
 func (c court) record(in games.Input) string {
 	c.t.Helper()
+	return c.recordIn("nba2k27", in)
+}
+
+func (c court) recordIn(edition string, in games.Input) string {
+	c.t.Helper()
 	ctx := c.t.Context()
 	var squad, ingestion pgtype.UUID
 	if err := squad.Scan(c.squad); err != nil {
@@ -90,14 +95,14 @@ func (c court) record(in games.Input) string {
 	if err := c.pool.QueryRow(ctx, `WITH u AS (
 			INSERT INTO uploads (squad_id, sha256, mime_type, byte_size)
 			VALUES ($1, encode(sha256(gen_random_uuid()::text::bytea), 'hex'), 'image/png', 1) RETURNING id),
-		i AS (INSERT INTO ingestions (squad_id, edition, kind, status) VALUES ($1, 'nba2k27', 'game', 'confirmed') RETURNING id),
+		i AS (INSERT INTO ingestions (squad_id, edition, kind, status) VALUES ($1, $2, 'game', 'confirmed') RETURNING id),
 		x AS (INSERT INTO extractions (ingestion_id, attempt, status, payload, finished_at) SELECT id, 1, 'succeeded', '{}', now() FROM i)
-		SELECT id FROM i`, squad).Scan(&ingestion); err != nil {
+		SELECT id FROM i`, squad, edition).Scan(&ingestion); err != nil {
 		c.t.Fatal(err)
 	}
 	c.exec(`INSERT INTO ingestion_uploads (ingestion_id, upload_id, squad_id, ordinal)
 		SELECT $1, u.id, $2, 1 FROM uploads u WHERE NOT EXISTS (SELECT 1 FROM ingestion_uploads x WHERE x.upload_id = u.id)`, ingestion, squad)
-	g, err := games.Create(ctx, db.New(c.pool), squad, ingestion, "nba2k27", in)
+	g, err := games.Create(ctx, db.New(c.pool), squad, ingestion, edition, in)
 	if err != nil {
 		c.t.Fatal(err)
 	}

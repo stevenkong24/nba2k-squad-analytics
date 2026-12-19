@@ -31,9 +31,23 @@ type Services struct {
 	Reports    *reports.Service
 }
 
+// routes remembers its patterns, so a test can notice an endpoint that nobody checked.
+type routes struct {
+	http.ServeMux
+	patterns []string
+}
+
+// Handle registers a handler.
+func (r *routes) Handle(pattern string, h http.Handler) {
+	r.patterns = append(r.patterns, pattern)
+	r.ServeMux.Handle(pattern, h)
+}
+
 // New returns the API handler.
-func New(s Services) http.Handler {
-	mux := http.NewServeMux()
+func New(s Services) http.Handler { return observe(sameOrigin(newRoutes(s))) }
+
+func newRoutes(s Services) *routes {
+	mux := &routes{}
 	mux.Handle("GET /api/v1/health", handler(func(w http.ResponseWriter, r *http.Request) error {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
@@ -56,5 +70,5 @@ func New(s Services) http.Handler {
 	mux.Handle("/", handler(func(http.ResponseWriter, *http.Request) error {
 		return fault.New(fault.NotFound, "No such endpoint")
 	}))
-	return observe(sameOrigin(mux))
+	return mux
 }

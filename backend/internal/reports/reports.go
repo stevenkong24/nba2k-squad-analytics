@@ -25,10 +25,13 @@ type Report struct {
 }
 
 // Service computes reports.
-type Service struct{ pool *pgxpool.Pool }
+type Service struct {
+	pool  *pgxpool.Pool
+	fresh bool // neither read nor write snapshots
+}
 
 // NewService returns a report service.
-func NewService(pool *pgxpool.Pool) *Service { return &Service{pool} }
+func NewService(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
 
 // request names a result. Key must contain everything that changes it, except an edition: filtered requests are not kept.
 type request struct {
@@ -52,10 +55,10 @@ func (s *Service) run(ctx context.Context, squadID pgtype.UUID, r request) (Repo
 			return fmt.Errorf("read squad: %w", err)
 		}
 		out.DataRevision = squad.DataRevision
-		if out.Names, err = loadNames(ctx, q, squadID); err != nil {
+		if out.Names, err = loadNames(ctx, q, squadID, r.edition); err != nil {
 			return err
 		}
-		keep = r.edition == nil && !r.once
+		keep = r.edition == nil && !r.once && !s.fresh
 		if keep {
 			old, err := q.GetSnapshot(ctx, db.GetSnapshotParams{SquadID: squadID, SubjectType: r.kind, SubjectKey: r.key,
 				DataRevision: squad.DataRevision, FormulaVersion: analytics.FormulaVersion})

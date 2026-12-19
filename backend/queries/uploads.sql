@@ -7,3 +7,6 @@ SELECT * FROM uploads WHERE squad_id = $1 AND sha256 = $2;
 
 -- name: GetUpload :one
 SELECT * FROM uploads WHERE squad_id = $1 AND id = $2;
+
+-- name: ListUploadHashes :many
+SELECT DISTINCT sha256 FROM uploads ORDER BY sha256;

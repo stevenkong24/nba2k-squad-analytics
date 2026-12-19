@@ -35,7 +35,7 @@ type BuildName struct {
 	Archived bool   `json:"archived"`
 }
 
-func loadNames(ctx context.Context, q *db.Queries, squadID pgtype.UUID) (Names, error) {
+func loadNames(ctx context.Context, q *db.Queries, squadID pgtype.UUID, edition *string) (Names, error) {
 	out := Names{map[string]string{}, map[string]BuildName{}}
 	people, err := q.ListSquadPeople(ctx, squadID)
 	if err != nil {
@@ -45,7 +45,7 @@ func loadNames(ctx context.Context, q *db.Queries, squadID pgtype.UUID) (Names, 
 	for i, p := range people {
 		ids[i], out.Players[p.ID.String()] = p.ID, p.DisplayName
 	}
-	builds, err := q.ListBuildsOfPlayers(ctx, ids)
+	builds, err := q.ListBuildsOfPlayers(ctx, db.ListBuildsOfPlayersParams{PlayerIds: ids, Edition: edition})
 	if err != nil {
 		return out, fmt.Errorf("list builds: %w", err)
 	}

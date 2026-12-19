@@ -30,7 +30,8 @@ WHERE p.id IN (SELECT m.player_id FROM squad_memberships m WHERE m.squad_id = $1
 ORDER BY lower(p.display_name), p.id;
 
 -- name: ListBuildsOfPlayers :many
-SELECT id, player_id, nickname, position, archived_at FROM builds WHERE player_id = ANY (sqlc.arg(player_ids)::uuid[]) ORDER BY id;
+SELECT id, player_id, nickname, position, archived_at FROM builds WHERE player_id = ANY (sqlc.arg(player_ids)::uuid[])
+    AND (sqlc.narg(edition)::text IS NULL OR edition = sqlc.narg(edition)) ORDER BY id;
 
 -- name: GetSnapshot :one
 SELECT payload, computed_at FROM analytics_snapshots
@@ -42,3 +43,10 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 ON CONFLICT (squad_id, subject_type, subject_key) DO UPDATE SET formula_version = excluded.formula_version,
     data_revision = excluded.data_revision, games = excluded.games, payload = excluded.payload, computed_at = excluded.computed_at
 WHERE analytics_snapshots.data_revision <= excluded.data_revision;
+
+-- name: ListCurrentSnapshots :many
+SELECT a.* FROM analytics_snapshots a JOIN squads s ON s.id = a.squad_id AND s.data_revision = a.data_revision
+WHERE a.formula_version = $1 ORDER BY a.squad_id, a.subject_type, a.subject_key;
+
+-- name: DeleteSnapshot :exec
+DELETE FROM analytics_snapshots WHERE squad_id = $1 AND subject_type = $2 AND subject_key = $3;

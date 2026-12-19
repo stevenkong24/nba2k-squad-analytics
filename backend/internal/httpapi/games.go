@@ -11,7 +11,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/games"
 )
 
-func registerGames(mux *http.ServeMux, svc *games.Service) {
+func registerGames(mux *routes, svc *games.Service) {
 	mux.Handle("GET /api/v1/squads/{squad_id}/games", handler(func(w http.ResponseWriter, r *http.Request) error {
 		squadID, err := pathID(r, "squad_id")
 		if err != nil {

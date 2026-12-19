@@ -6,7 +6,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 )
 
-func registerPlayers(mux *http.ServeMux, svc *players.Service) {
+func registerPlayers(mux *routes, svc *players.Service) {
 	mux.Handle("GET /api/v1/players", handler(func(w http.ResponseWriter, r *http.Request) error {
 		p, err := parsePage(r.URL.Query())
 		if err != nil {

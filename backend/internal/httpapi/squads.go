@@ -16,7 +16,7 @@ type memberInput struct {
 	PlayerID pgtype.UUID `json:"player_id"`
 }
 
-func registerSquads(mux *http.ServeMux, svc *squads.Service) {
+func registerSquads(mux *routes, svc *squads.Service) {
 	mux.Handle("GET /api/v1/squads", handler(func(w http.ResponseWriter, r *http.Request) error {
 		p, err := parsePage(r.URL.Query())
 		if err != nil {

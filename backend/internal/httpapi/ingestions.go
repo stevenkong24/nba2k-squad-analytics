@@ -12,7 +12,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/uploads"
 )
 
-func registerIngestions(mux *http.ServeMux, svc *ingestion.Service) {
+func registerIngestions(mux *routes, svc *ingestion.Service) {
 	mux.Handle("POST /api/v1/squads/{squad_id}/ingestions", handler(func(w http.ResponseWriter, r *http.Request) error {
 		squadID, err := pathID(r, "squad_id")
 		if err != nil {

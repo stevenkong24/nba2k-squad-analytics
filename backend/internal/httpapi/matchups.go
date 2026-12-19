@@ -8,7 +8,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/matchups"
 )
 
-func registerAssignments(mux *http.ServeMux, svc *matchups.Service) {
+func registerAssignments(mux *routes, svc *matchups.Service) {
 	const path = "/api/v1/squads/{squad_id}/games/{id}/assignments"
 	mux.Handle("GET "+path, squadItem(func(_ http.ResponseWriter, r *http.Request, squadID, id pgtype.UUID) (any, error) {
 		return svc.Get(r.Context(), squadID, id)

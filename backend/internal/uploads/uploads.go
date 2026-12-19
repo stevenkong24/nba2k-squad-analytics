@@ -148,3 +148,38 @@ func cleanName(name string) *string {
 	}
 	return &name
 }
+
+// Check reads every original again and describes each one that is missing or changed. Nothing can repair those.
+func (s *Store) Check(ctx context.Context) (problems []string, checked int, err error) {
+	rows, err := db.New(s.pool).ListUploadHashes(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list uploads: %w", err)
+	}
+	for _, u := range rows {
+		if err := ctx.Err(); err != nil {
+			return nil, 0, err
+		}
+		if err := s.verify(u); err != nil {
+			problems = append(problems, fmt.Sprintf("screenshot %s: %v", u, err))
+		}
+	}
+	return problems, len(rows), nil
+}
+
+func (s *Store) verify(name string) error {
+	f, err := os.Open(filepath.Join(s.dir, name))
+	if errors.Is(err, os.ErrNotExist) {
+		return errors.New("the file is missing")
+	} else if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, f); err != nil {
+		return err
+	}
+	if hex.EncodeToString(hash.Sum(nil)) != name {
+		return errors.New("the file was changed")
+	}
+	return nil
+}

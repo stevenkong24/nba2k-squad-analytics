@@ -14,7 +14,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/reports"
 )
 
-func registerAnalytics(mux *http.ServeMux, svc *reports.Service) {
+func registerAnalytics(mux *routes, svc *reports.Service) {
 	const path = "GET /api/v1/squads/{squad_id}/analytics"
 	// handle passes the squad, the query and the edition filter, which every report has.
 	handle := func(pattern string, call func(r *http.Request, squadID pgtype.UUID, q url.Values, edition *string) (reports.Report, error)) {
@@ -99,7 +99,7 @@ func registerAnalytics(mux *http.ServeMux, svc *reports.Service) {
 	})
 }
 
-func registerOptimiser(mux *http.ServeMux, svc *reports.Service) {
+func registerOptimiser(mux *routes, svc *reports.Service) {
 	mux.Handle("GET /api/v1/optimiser/setup", handler(func(w http.ResponseWriter, r *http.Request) error {
 		return writeJSON(w, r, http.StatusOK, reports.OptimiserSetup())
 	}))
@@ -108,7 +108,7 @@ func registerOptimiser(mux *http.ServeMux, svc *reports.Service) {
 }
 
 // ask handles a question that is too long for an address. It changes nothing.
-func ask[T any](mux *http.ServeMux, name string, answer func(context.Context, pgtype.UUID, T) (reports.Report, error)) {
+func ask[T any](mux *routes, name string, answer func(context.Context, pgtype.UUID, T) (reports.Report, error)) {
 	mux.Handle("POST /api/v1/squads/{squad_id}/optimiser/"+name, handler(func(w http.ResponseWriter, r *http.Request) error {
 		squadID, err := pathID(r, "squad_id")
 		if err != nil {

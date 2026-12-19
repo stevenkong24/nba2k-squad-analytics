@@ -72,9 +72,9 @@ and are retried only when the person asks. In development, Vite proxies `/api` t
 
 | Future need | What already allows it |
 |---|---|
-| Several squads | `squad_id` on owned rows and squad-scoped routes |
+| Several squads | `squad_id` on owned rows and squad-scoped routes. `TestSquadIsolation` asks every squad route for another squad's data, and fails for a route without a case |
 | Accounts | `users`, `players.user_id`, `audit_log.actor_user_id` |
-| New NBA 2K release | `game_editions` and `attribute_definitions` rows |
+| New NBA 2K release | `game_editions` and `attribute_definitions` rows. `TestEditionsDoNotMix` checks the edition filter of every report |
 | Another vision provider | A new `vision.Extractor` adapter |
 
 Decisions and their trade-offs are in [decisions/](decisions/).

@@ -12,6 +12,21 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const deleteSnapshot = `-- name: DeleteSnapshot :exec
+DELETE FROM analytics_snapshots WHERE squad_id = $1 AND subject_type = $2 AND subject_key = $3
+`
+
+type DeleteSnapshotParams struct {
+	SquadID     pgtype.UUID
+	SubjectType string
+	SubjectKey  string
+}
+
+func (q *Queries) DeleteSnapshot(ctx context.Context, arg DeleteSnapshotParams) error {
+	_, err := q.db.Exec(ctx, deleteSnapshot, arg.SquadID, arg.SubjectType, arg.SubjectKey)
+	return err
+}
+
 const getSnapshot = `-- name: GetSnapshot :one
 SELECT payload, computed_at FROM analytics_snapshots
 WHERE squad_id = $1 AND subject_type = $2 AND subject_key = $3 AND data_revision = $4 AND formula_version = $5
@@ -44,8 +59,14 @@ func (q *Queries) GetSnapshot(ctx context.Context, arg GetSnapshotParams) (GetSn
 }
 
 const listBuildsOfPlayers = `-- name: ListBuildsOfPlayers :many
-SELECT id, player_id, nickname, position, archived_at FROM builds WHERE player_id = ANY ($1::uuid[]) ORDER BY id
+SELECT id, player_id, nickname, position, archived_at FROM builds WHERE player_id = ANY ($1::uuid[])
+    AND ($2::text IS NULL OR edition = $2) ORDER BY id
 `
+
+type ListBuildsOfPlayersParams struct {
+	PlayerIds []pgtype.UUID
+	Edition   *string
+}
 
 type ListBuildsOfPlayersRow struct {
 	ID         pgtype.UUID
@@ -55,8 +76,8 @@ type ListBuildsOfPlayersRow struct {
 	ArchivedAt *time.Time
 }
 
-func (q *Queries) ListBuildsOfPlayers(ctx context.Context, playerIds []pgtype.UUID) ([]ListBuildsOfPlayersRow, error) {
-	rows, err := q.db.Query(ctx, listBuildsOfPlayers, playerIds)
+func (q *Queries) ListBuildsOfPlayers(ctx context.Context, arg ListBuildsOfPlayersParams) ([]ListBuildsOfPlayersRow, error) {
+	rows, err := q.db.Query(ctx, listBuildsOfPlayers, arg.PlayerIds, arg.Edition)
 	if err != nil {
 		return nil, err
 	}
@@ -266,6 +287,40 @@ func (q *Queries) ListCountedTotals(ctx context.Context, squadID pgtype.UUID) ([
 			&i.Tov,
 			&i.Pf,
 			&i.Extra,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCurrentSnapshots = `-- name: ListCurrentSnapshots :many
+SELECT a.squad_id, a.subject_type, a.subject_key, a.formula_version, a.data_revision, a.games, a.payload, a.computed_at FROM analytics_snapshots a JOIN squads s ON s.id = a.squad_id AND s.data_revision = a.data_revision
+WHERE a.formula_version = $1 ORDER BY a.squad_id, a.subject_type, a.subject_key
+`
+
+func (q *Queries) ListCurrentSnapshots(ctx context.Context, formulaVersion int32) ([]AnalyticsSnapshot, error) {
+	rows, err := q.db.Query(ctx, listCurrentSnapshots, formulaVersion)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AnalyticsSnapshot
+	for rows.Next() {
+		var i AnalyticsSnapshot
+		if err := rows.Scan(
+			&i.SquadID,
+			&i.SubjectType,
+			&i.SubjectKey,
+			&i.FormulaVersion,
+			&i.DataRevision,
+			&i.Games,
+			&i.Payload,
+			&i.ComputedAt,
 		); err != nil {
 			return nil, err
 		}

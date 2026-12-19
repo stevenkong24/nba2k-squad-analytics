@@ -43,6 +43,12 @@ libraries, run `npx playwright install-deps chromium` in `frontend/` once; it ne
 
 GitHub Actions runs all three, and checks that generated code is current, on every push to `main` and every pull request.
 
+## Look after your data
+
+`make verify-data` computes lineups and stored statistics again from your games, and checks that every screenshot is still the
+file that was uploaded. It lists differences and changes nothing. `make verify-data REPAIR=1` also rebuilds wrong lineups and
+statistics. It never changes a game, and it cannot bring back a lost screenshot.
+
 ## Documentation
 
 Start with [CLAUDE.md](CLAUDE.md) for the working rules and [docs/architecture.md](docs/architecture.md) for the design.

@@ -26,3 +26,19 @@ SELECT g.squad_id, p.player_id, p.build_id, p.position_played
 FROM games g JOIN game_participants p ON p.game_id = g.id
 WHERE g.id = $1 AND g.voided_at IS NULL AND p.side = 'ours' AND p.player_id IS NOT NULL
 ORDER BY p.player_id;
+
+-- name: ListLineupSources :many
+SELECT g.id AS game_id, p.player_id, p.build_id, p.position_played
+FROM games g JOIN game_participants p ON p.game_id = g.id
+WHERE g.voided_at IS NULL AND p.side = 'ours' AND p.player_id IS NOT NULL ORDER BY g.id, p.player_id;
+
+-- name: ListAllLineupMembers :many
+SELECT l.id, l.squad_id, l.size, l.signature, m.player_id, m.build_id, m.position_played
+FROM lineups l LEFT JOIN lineup_members m ON m.lineup_id = l.id ORDER BY l.id, m.player_id;
+
+-- name: ListAllLineupLinks :many
+SELECT x.game_id, x.lineup_id, (l.squad_id = g.squad_id)::boolean AS same_squad
+FROM lineup_games x JOIN lineups l ON l.id = x.lineup_id JOIN games g ON g.id = x.game_id;
+
+-- name: DeleteLineup :exec
+DELETE FROM lineups WHERE id = $1;
