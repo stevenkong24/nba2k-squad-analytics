@@ -63,4 +63,19 @@ func registerPlayers(mux *http.ServeMux, svc *players.Service) {
 		}
 		return writeJSON(w, r, http.StatusOK, out)
 	}))
+	mux.Handle("POST /api/v1/players/{id}/gamertags", handler(func(w http.ResponseWriter, r *http.Request) error {
+		id, err := pathID(r, "id")
+		if err != nil {
+			return err
+		}
+		in, err := decode[players.NewGamertag](w, r)
+		if err != nil {
+			return err
+		}
+		out, err := svc.SetGamertag(r.Context(), id, in)
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, r, http.StatusOK, out)
+	}))
 }

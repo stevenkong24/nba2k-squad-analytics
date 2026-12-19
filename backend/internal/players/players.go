@@ -141,6 +141,32 @@ func (s *Service) Update(ctx context.Context, id pgtype.UUID, in Changes) (Playe
 	})
 }
 
+// SetGamertag makes tag the player's current gamertag on its platform. The previous one is kept, so old screenshots still
+// match, and a player can go back to a former one.
+func (s *Service) SetGamertag(ctx context.Context, id pgtype.UUID, tag NewGamertag) (Player, error) {
+	tag.Gamertag = strings.TrimSpace(tag.Gamertag)
+	if bad := checkGamertag(tag); bad != nil {
+		return Player{}, fault.Invalid(bad...)
+	}
+	return s.change(ctx, "gamertag_set", func(q *db.Queries) (*Player, pgtype.UUID, error) {
+		before, err := lock(ctx, q, id)
+		if err != nil {
+			return nil, id, err
+		}
+		if err := q.RetireCurrentGamertag(ctx, db.RetireCurrentGamertagParams{PlayerID: id, Platform: tag.Platform}); err != nil {
+			return nil, id, fmt.Errorf("retire gamertag: %w", err)
+		}
+		revived, err := q.ReviveGamertag(ctx, db.ReviveGamertagParams{Gamertag: tag.Gamertag, PlayerID: id, Platform: tag.Platform})
+		if err != nil {
+			return nil, id, fmt.Errorf("revive gamertag: %w", err)
+		}
+		if revived == 0 {
+			err = insertGamertag(ctx, q, id, tag)
+		}
+		return &before, id, err
+	})
+}
+
 // change runs fn and its audit entry in one transaction and returns the resulting player.
 func (s *Service) change(ctx context.Context, action string, fn func(*db.Queries) (before *Player, id pgtype.UUID, err error)) (Player, error) {
 	var after Player

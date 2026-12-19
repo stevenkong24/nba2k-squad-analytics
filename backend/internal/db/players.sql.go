@@ -172,6 +172,39 @@ func (q *Queries) LockPlayer(ctx context.Context, id pgtype.UUID) (Player, error
 	return i, err
 }
 
+const retireCurrentGamertag = `-- name: RetireCurrentGamertag :exec
+UPDATE player_gamertags SET is_current = false WHERE player_id = $1 AND platform = $2 AND is_current
+`
+
+type RetireCurrentGamertagParams struct {
+	PlayerID pgtype.UUID
+	Platform string
+}
+
+func (q *Queries) RetireCurrentGamertag(ctx context.Context, arg RetireCurrentGamertagParams) error {
+	_, err := q.db.Exec(ctx, retireCurrentGamertag, arg.PlayerID, arg.Platform)
+	return err
+}
+
+const reviveGamertag = `-- name: ReviveGamertag :execrows
+UPDATE player_gamertags SET is_current = true, gamertag = $1
+WHERE player_id = $2 AND platform = $3 AND gamertag_key = lower($1)
+`
+
+type ReviveGamertagParams struct {
+	Gamertag string
+	PlayerID pgtype.UUID
+	Platform string
+}
+
+func (q *Queries) ReviveGamertag(ctx context.Context, arg ReviveGamertagParams) (int64, error) {
+	result, err := q.db.Exec(ctx, reviveGamertag, arg.Gamertag, arg.PlayerID, arg.Platform)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updatePlayer = `-- name: UpdatePlayer :one
 UPDATE players SET display_name = $2, bio = $3, archived_at = $4, updated_at = now() WHERE id = $1 RETURNING id, user_id, display_name, bio, archived_at, created_at, updated_at
 `

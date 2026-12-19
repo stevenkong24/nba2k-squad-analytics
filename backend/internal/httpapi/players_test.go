@@ -113,3 +113,71 @@ func TestPlayers(t *testing.T) {
 		t.Errorf("want 4 audit entries, got %d", n)
 	}
 }
+
+func TestGamertagHistory(t *testing.T) {
+	t.Parallel()
+	c := newClient(t)
+	register := func(name, tag string) string {
+		return c.do("POST", "/players", `{"display_name":"`+name+`","platform":"xbox","gamertag":"`+tag+`"}`, 201)["id"].(string)
+	}
+	one, two := register("One", "First"), register("Two", "Other")
+	set := func(id, platform, tag string, status int) map[string]any {
+		t.Helper()
+		return c.do("POST", "/players/"+id+"/gamertags", `{"platform":"`+platform+`","gamertag":"`+tag+`"}`, status)
+	}
+	tags := func(p map[string]any) string {
+		var out []string
+		for _, g := range p["gamertags"].([]any) {
+			g := g.(map[string]any)
+			mark := ""
+			if g["is_current"].(bool) {
+				mark = "*"
+			}
+			out = append(out, g["platform"].(string)+":"+g["gamertag"].(string)+mark)
+		}
+		return strings.Join(out, " ")
+	}
+
+	for _, step := range []struct{ platform, tag, want string }{
+		{"xbox", " Second ", "xbox:Second* xbox:First"},
+		{"playstation", "Second", "playstation:Second* xbox:Second* xbox:First"},
+		{"xbox", "FIRST", "playstation:Second* xbox:FIRST* xbox:Second"},
+		{"xbox", "FIRST", "playstation:Second* xbox:FIRST* xbox:Second"},
+	} {
+		if got := tags(set(one, step.platform, step.tag, 200)); got != step.want {
+			t.Errorf("after %s %q: got %s, want %s", step.platform, step.tag, got, step.want)
+		}
+	}
+
+	for _, tag := range []string{"first", "SECOND"} { // held now, held formerly
+		if p := set(two, "xbox", tag, 409); p["type"] != "gamertag_taken" {
+			t.Errorf("%s: got %v", tag, p)
+		}
+	}
+	if got := tags(c.do("GET", "/players/"+two, "", 200)); got != "xbox:Other*" {
+		t.Errorf("a refused rename changed the player: %s", got)
+	}
+	for _, tag := range []string{"first", "second"} {
+		if n := c.count("SELECT count(*) FROM player_gamertags WHERE platform = 'xbox' AND gamertag_key = $1 AND player_id = $2", tag, one); n != 1 {
+			t.Errorf("%s does not resolve to the player", tag)
+		}
+	}
+	set(one, "xbox", "", 422)
+	set("00000000-0000-0000-0000-000000000000", "xbox", "Fine", 404)
+
+	// Two players ask for the same new gamertag at once.
+	codes := make(chan int, 2)
+	for _, id := range []string{one, two} {
+		go func() {
+			rec := httptest.NewRecorder()
+			c.api(rec, "POST", "/players/"+id+"/gamertags", `{"platform":"xbox","gamertag":"Contested"}`)
+			codes <- rec.Code
+		}()
+	}
+	if a, b := <-codes, <-codes; a+b != 200+409 {
+		t.Errorf("simultaneous requests got %d and %d", a, b)
+	}
+	if n := c.count("SELECT count(*) FROM player_gamertags WHERE gamertag_key = 'contested'"); n != 1 {
+		t.Errorf("contested gamertag stored %d times", n)
+	}
+}

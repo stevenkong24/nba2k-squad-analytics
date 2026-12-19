@@ -77,3 +77,5 @@ players that is one four-player lineup, four trios and six pairs.
 
 Renaming adds a new current gamertag and keeps the old one, so old screenshots still match. The text seen on screen is
 stored on the participant, so history does not change when a player renames.
+
+A player can go back to a former gamertag. Nobody else can take a gamertag that a player has or had on that platform.

@@ -52,7 +52,7 @@ Every metric has the same shape:
 | `GET POST /squads`, `GET PATCH S` | Squads |
 | `GET POST S/members`, `DELETE S/members/{player_id}` | Membership; delete ends it and keeps history |
 | ✓ `GET POST /players`, `GET PATCH /players/{id}` | Players; `POST` needs a first gamertag; `PATCH` takes `archived`, and `"bio": ""` clears it; `include_archived=true` lists archived players too |
-| `POST /players/{id}/gamertags` | Add or rename |
+| ✓ `POST /players/{id}/gamertags` | Set the current gamertag on a platform, keeping the previous one. Returns the player |
 | `GET POST /players/{id}/builds`, `GET PATCH /builds/{id}` | Builds with attributes |
 | `GET /editions/{code}/attributes` | Attribute definitions |
 | `POST S/ingestions` | Multipart: `kind`, `edition`, one or more images. Returns 202 |
