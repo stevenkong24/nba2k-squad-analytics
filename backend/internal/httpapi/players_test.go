@@ -10,6 +10,7 @@ import (
 
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/dbtest"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/squads"
 )
 
 // client calls the API on its own database.
@@ -22,7 +23,7 @@ type client struct {
 func newClient(t *testing.T) client {
 	t.Helper()
 	pool := dbtest.New(t)
-	api := New(Services{Ping: pool.Ping, Players: players.NewService(pool)})
+	api := New(Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool)})
 	return client{t, pool, func(rec *httptest.ResponseRecorder, method, path, body string) {
 		api.ServeHTTP(rec, httptest.NewRequest(method, "/api/v1"+path, strings.NewReader(body)))
 	}}

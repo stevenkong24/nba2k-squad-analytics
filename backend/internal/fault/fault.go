@@ -1,7 +1,11 @@
 // Package fault defines the errors that domain packages return on purpose and callers may show to a user.
 package fault
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+	"unicode/utf8"
+)
 
 // Kind is the error type in an API response. docs/api-contracts.md lists them.
 type Kind string
@@ -42,4 +46,17 @@ func New(kind Kind, message string) *Error { return &Error{Kind: kind, Message: 
 // Invalid returns a validation failure for the given fields.
 func Invalid(fields ...Field) *Error {
 	return &Error{Kind: Validation, Message: "The request is not valid", Fields: fields}
+}
+
+// CheckText adds to bad when a required text value is blank, too long or cannot be stored.
+func CheckText(bad []Field, field, value string, longest int) []Field {
+	switch {
+	case value == "":
+		return append(bad, Field{Field: field, Code: "required", Message: "Required"})
+	case utf8.RuneCountInString(value) > longest:
+		return append(bad, Field{Field: field, Code: "too_long", Message: fmt.Sprintf("At most %d characters", longest)})
+	case strings.ContainsRune(value, 0): // PostgreSQL text cannot hold it
+		return append(bad, Field{Field: field, Code: "invalid_character", Message: "Contains an invalid character"})
+	}
+	return bad
 }

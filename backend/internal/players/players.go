@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -257,9 +256,9 @@ func cleanBio(bio *string) *string {
 }
 
 func checkProfile(name string, bio *string) (bad []fault.Field) {
-	bad = checkText(bad, "display_name", name, maxNameLength)
+	bad = fault.CheckText(bad, "display_name", name, maxNameLength)
 	if bio != nil {
-		bad = checkText(bad, "bio", *bio, maxBioLength)
+		bad = fault.CheckText(bad, "bio", *bio, maxBioLength)
 	}
 	return bad
 }
@@ -271,17 +270,5 @@ func checkGamertag(tag NewGamertag) (bad []fault.Field) {
 	if strings.EqualFold(tag.Gamertag, "AI Player") {
 		return append(bad, fault.Field{Field: "gamertag", Code: "reserved", Message: "The game uses this label for computer-controlled players"})
 	}
-	return checkText(bad, "gamertag", tag.Gamertag, maxGamertagLength)
-}
-
-func checkText(bad []fault.Field, field, value string, longest int) []fault.Field {
-	switch {
-	case value == "":
-		return append(bad, fault.Field{Field: field, Code: "required", Message: "Required"})
-	case utf8.RuneCountInString(value) > longest:
-		return append(bad, fault.Field{Field: field, Code: "too_long", Message: fmt.Sprintf("At most %d characters", longest)})
-	case strings.ContainsRune(value, 0): // PostgreSQL text cannot hold it
-		return append(bad, fault.Field{Field: field, Code: "invalid_character", Message: "Contains an invalid character"})
-	}
-	return bad
+	return fault.CheckText(bad, "gamertag", tag.Gamertag, maxGamertagLength)
 }
