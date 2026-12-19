@@ -40,7 +40,7 @@ Comparing `payload` with `draft` shows exactly which values a person changed.
 
 ## What the screens show
 
-Taken from three build and three box-score screenshots supplied by the owner on 2026-12-19, all 1920 × 1080 from an Xbox.
+Taken from four build and three box-score screenshots supplied by the owner on 2026-12-19, all 1920 × 1080 from an Xbox.
 
 **Attribute Upgrades (builds).** 21 attributes in six colour groups, left to right, exactly as seeded in
 `attribute_definitions`. The label runs up the left of each bar.
@@ -54,6 +54,13 @@ Taken from three build and three box-score screenshots supplied by the owner on 
 
 The colour groups have no names on screen. Finishing, shooting, playmaking, defense, rebounding and physicals are our names.
 The limits 25 and 99 are the lowest value and the highest overall seen; no screen states them.
+
+**2K Card (anybody's build).** The first page of a player's card, for builds that are not your own. The same 21 bars in the same
+order, smaller and in slightly different colours, with the same meaning of white, yellow and the number at the top.
+
+- Overall is in the ring. The gamertag is beside it, with position in words, height and weight below.
+- The build name is at the top right, on one or two lines.
+- **Not shown:** wingspan. It stays null, and a note says why.
 
 **Game Stats (box scores).** Two teams labelled `My Team` and `Opponent`, in either order, with five rows and a total each.
 
@@ -106,7 +113,7 @@ the first free one. Conflicts work as for builds, with paths such as `teams[0].p
 
 ## The local reader
 
-`local` reads 1920 × 1080 screenshots of the two screens above, on this computer, one to four of the
+`local` reads 1920 × 1080 screenshots of the three screens above, on this computer, one to four of the
 same build or game. Another size or screen is a permanent error that says why. It recognises a screen by the fixed colours of its frame.
 
 - **Numbers, grades and ratings:** it cuts out each known position, splits it into connected shapes and compares each with
@@ -121,10 +128,11 @@ same build or game. Another size or screen is a permanent error that says why. I
 | Medium | Text that Tesseract scores 80 or more |
 | Low | Anything doubtful or possibly covered: for example a rating below 25, or more shots made than attempted |
 
-Measured on the six screenshots with examples from the other five: 352 of 360 box-score numbers, 34 of 36 grades, 63 of 63
+Measured on the seven screenshots with examples from the others: 352 of 360 box-score numbers, 34 of 36 grades, 84 of 84
 ratings, and all sides, overalls, heights, weights, wingspans, positions and build names. All 24 quarter scores, 6 final scores and 3 pairs of arrows
 were right. Of the 8 numbers not right, 3 were missing and 5 wrong; every one of them was marked low, and so were both grades. All 15 of the squad's gamertags were right, and 9 of 14 others; one wrong one was not marked. Tesseract cannot
 tell a capital I from a small l here. The settings were chosen on these same screenshots, so expect somewhat worse on new ones.
+Only one 2K Card was available. Its digits were read with examples from the other build screen, so it needed none of its own.
 
 To teach it more, add screenshots and their values to `data/expected.json`, run `make measure`, then run in `backend/`:
 

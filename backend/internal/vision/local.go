@@ -18,7 +18,7 @@ import (
 	_ "golang.org/x/image/webp" // registers the decoder
 )
 
-// local reads the two known NBA 2K27 screens on this computer. Nothing leaves it.
+// local reads the known NBA 2K27 screens on this computer. Nothing leaves it.
 type local struct {
 	glyphs alphabet
 	ocr    tesseract
@@ -37,19 +37,49 @@ const (
 	byHand           = "You can enter the values by hand."
 )
 
-// Positions on the Attribute Upgrades screen, in pixels.
-var (
-	// Bars in the order of the edition's attributes.
-	barX      = []int{113, 192, 271, 349, 428, 535, 614, 692, 798, 878, 956, 1063, 1142, 1220, 1299, 1405, 1485, 1591, 1671, 1749, 1828}
-	barTop    = 192
-	barBottom = 943
+// buildScreen says where a screen shows a build, in pixels. Bars are in the order of the edition's attributes.
+type buildScreen struct {
+	barX        []int
+	top, bottom int // of a bar's frame
 	// The frame of each bar has its group's colour, or white under the cursor.
-	barColours = []color.RGBA{{0, 129, 221, 255}, {30, 177, 73, 255}, {217, 103, 25, 255}, {207, 19, 49, 255}, {89, 45, 162, 255}, {213, 168, 135, 255}}
-	barCursor  = color.RGBA{254, 254, 253, 255}
-	overallBox = image.Rect(920, 42, 998, 85)
-	bodyBox    = image.Rect(1262, 48, 1563, 75)
-	nameBox    = image.Rect(1262, 75, 1563, 100)
-	accountBox = image.Rect(1575, 44, 1791, 73)
+	colours     []color.RGBA
+	rating      image.Rectangle // around the value, relative to the middle of the bar
+	ratingScale float64         // brings the digits to the size of the known ones
+	overall     image.Rectangle
+	gamertag    image.Rectangle
+	iconHeight  int // anything taller before the gamertag is the account icon
+	// text reads what is not a rating.
+	text func(r *reading, p *BuildPayload)
+}
+
+var (
+	barCursor = color.RGBA{254, 254, 253, 255}
+	// The player's own build.
+	attributeUpgrades = &buildScreen{
+		barX: []int{113, 192, 271, 349, 428, 535, 614, 692, 798, 878, 956, 1063, 1142, 1220, 1299, 1405, 1485, 1591, 1671, 1749, 1828},
+		top:  192, bottom: 943,
+		colours: []color.RGBA{{0, 129, 221, 255}, {30, 177, 73, 255}, {217, 103, 25, 255}, {207, 19, 49, 255}, {89, 45, 162, 255}, {213, 168, 135, 255}},
+		rating:  image.Rect(-19, 907, 19, 934), ratingScale: enlarge,
+		overall:  image.Rect(920, 42, 998, 85),
+		gamertag: image.Rect(1575, 44, 1791, 73), iconHeight: 22,
+		text: (*reading).upgradesText,
+	}
+	// Anybody's build, on the first page of their 2K Card.
+	playerCard = &buildScreen{
+		barX: []int{363, 413, 463, 512, 562, 678, 728, 778, 880, 931, 980, 1083, 1133, 1183, 1233, 1299, 1350, 1426, 1477, 1526, 1576},
+		top:  383, bottom: 859,
+		colours: []color.RGBA{{38, 75, 150, 255}, {4, 137, 2, 255}, {186, 121, 37, 255}, {158, 11, 15, 255}, {89, 45, 162, 255}, {240, 199, 143, 255}},
+		rating:  image.Rect(-12, 832, 13, 856), ratingScale: 4.6,
+		overall:  image.Rect(498, 193, 566, 237),
+		gamertag: image.Rect(608, 187, 1100, 224), iconHeight: 30,
+		text: (*reading).cardText,
+	}
+	buildScreens = []*buildScreen{attributeUpgrades, playerCard}
+
+	bodyBox     = image.Rect(1262, 48, 1563, 75) // Attribute Upgrades
+	nameBox     = image.Rect(1262, 75, 1563, 100)
+	cardBodyBox = image.Rect(606, 236, 1100, 266) // 2K Card
+	cardNameBox = image.Rect(1416, 158, 1734, 262)
 )
 
 // Positions on the Game Stats screen, in pixels.
@@ -87,7 +117,7 @@ type reading struct {
 }
 
 func (l local) Extract(ctx context.Context, req Request) (Response, error) {
-	res := Response{Provider: "local", Model: "glyphs", PromptVersion: "nba2k27-1080p-2"}
+	res := Response{Provider: "local", Model: "glyphs", PromptVersion: "nba2k27-1080p-3"}
 	if l.ocr.path != "" {
 		res.Model += "+tesseract-" + l.ocr.version(ctx)
 	}
@@ -149,15 +179,15 @@ func (l local) open(ctx context.Context, req Request, screenshot Image) (*readin
 	if shown := recognise(img); shown != req.Kind {
 		switch shown {
 		case Build:
-			return nil, nil, errors.New("this is an Attribute Upgrades screen, not a box score")
+			return nil, nil, errors.New("this is a build, not a box score")
 		case Game:
-			return nil, nil, errors.New("this is a box score, not an Attribute Upgrades screen")
+			return nil, nil, errors.New("this is a box score, not a build")
 		}
-		want := map[Kind]string{Build: "Attribute Upgrades", Game: "Game Stats"}[req.Kind]
+		want := map[Kind]string{Build: "Attribute Upgrades or 2K Card", Game: "Game Stats"}[req.Kind]
 		return nil, nil, fmt.Errorf("the %s screen was not recognised in this screenshot. %s", want, byHand)
 	}
-	if req.Kind == Build && len(req.AttributeKeys) != len(barX) {
-		return nil, nil, fmt.Errorf("this reader knows %d attributes, not %d", len(barX), len(req.AttributeKeys))
+	if req.Kind == Build && len(req.AttributeKeys) != len(attributeUpgrades.barX) {
+		return nil, nil, fmt.Errorf("this reader knows %d attributes, not %d", len(attributeUpgrades.barX), len(req.AttributeKeys))
 	}
 
 	gray := image.NewGray(image.Rect(0, 0, screenW, screenH))
@@ -178,25 +208,39 @@ func recognise(img image.Image) Kind {
 	if game {
 		return Game
 	}
-	bars := 0
-	for i, x := range barX {
-		if similar(img, x, barTop, barColour(i)) || similar(img, x, barTop, barCursor) {
-			bars++
-		}
-	}
-	if bars >= len(barX)-2 { // something small may cover one or two
+	if findBuildScreen(img) != nil {
 		return Build
 	}
 	return ""
 }
 
-func barColour(bar int) color.RGBA {
-	for group, last := range []int{4, 7, 10, 14, 16} {
-		if bar <= last {
-			return barColours[group]
+// findBuildScreen returns the build screen in a screenshot, or nil.
+func findBuildScreen(img image.Image) *buildScreen {
+	for _, s := range buildScreens {
+		bars := 0
+		for i, x := range s.barX {
+			if similar(img, x, s.top, s.colour(i)) || similar(img, x, s.top, barCursor) {
+				bars++
+			}
+		}
+		if bars >= len(s.barX)-2 { // something small may cover one or two
+			return s
 		}
 	}
-	return barColours[len(barColours)-1]
+	return nil
+}
+
+func (s *buildScreen) colour(bar int) color.RGBA {
+	for group, last := range []int{4, 7, 10, 14, 16} {
+		if bar <= last {
+			return s.colours[group]
+		}
+	}
+	return s.colours[len(s.colours)-1]
+}
+
+func (s *buildScreen) ratingCell(gray *image.Gray, bar int) cell {
+	return cut(gray, s.rating.Add(image.Pt(s.barX[bar], 0)), s.ratingScale)
 }
 
 func similar(img image.Image, x, y int, want color.RGBA) bool {
@@ -207,20 +251,72 @@ func similar(img image.Image, x, y int, want color.RGBA) bool {
 
 func (r *reading) build(img image.Image, keys []string) BuildPayload {
 	p := BuildPayload{Attributes: map[string]Field[int]{}}
-	for i, x := range barX {
-		f := r.rating(keys[i], cut(r.gray, image.Rect(x-19, 907, x+19, 934), enlarge))
-		if !similar(img, x, barBottom, barColour(i)) && !similar(img, x, barBottom, barCursor) {
+	s := findBuildScreen(img)
+	for i, x := range s.barX {
+		f := r.rating(keys[i], s.ratingCell(r.gray, i))
+		if !similar(img, x, s.bottom, s.colour(i)) && !similar(img, x, s.bottom, barCursor) {
 			f.Confidence = Low // something lies over the bottom of the bar
 		}
 		p.Attributes[keys[i]] = f
 	}
-	p.Overall = r.rating("overall", cut(r.gray, overallBox, overallScale))
-
-	p.Gamertag = r.text("gamertag", withoutIcon(r.gray, accountBox))
-	p.HeightIn, p.WeightLb, p.WingspanIn = body(r.text("body", cut(r.gray, bodyBox, enlarge)))
-	p.Position, p.Name = positionAndName(r.text("position and name", cut(r.gray, nameBox, enlarge)))
+	p.Overall = r.rating("overall", cut(r.gray, s.overall, overallScale))
+	p.Gamertag = r.text("gamertag", withoutIcon(r.gray, s.gamertag, s.iconHeight))
+	s.text(r, &p)
 	p.Notes = r.notes
 	return p
+}
+
+func (r *reading) upgradesText(p *BuildPayload) {
+	p.HeightIn, p.WeightLb, p.WingspanIn = body(r.text("body", cut(r.gray, bodyBox, enlarge)))
+	p.Position, p.Name = positionAndName(r.text("position and name", cut(r.gray, nameBox, enlarge)))
+}
+
+func (r *reading) cardText(p *BuildPayload) {
+	p.Position, p.HeightIn, p.WeightLb = cardBody(r.text("body", cut(r.gray, cardBodyBox, enlarge)))
+	p.WingspanIn.Confidence = Low
+	r.notes = append(r.notes, "A 2K Card does not show the wingspan.")
+	p.Name = r.lines("name", cardNameBox)
+}
+
+// lines reads text that may be broken into several lines, and joins them. The least certain line decides the confidence.
+func (r *reading) lines(at string, box image.Rectangle) Field[string] {
+	var words []string
+	out := Field[string]{Confidence: Low}
+	for i, line := range textLines(r.gray, box) {
+		f := r.text(fmt.Sprintf("%s line %d", at, i+1), cut(r.gray, line, enlarge))
+		if f.Value == nil {
+			return Field[string]{Confidence: Low}
+		}
+		words = append(words, *f.Value)
+		if i == 0 || f.Confidence == Low {
+			out.Confidence = f.Confidence
+		}
+	}
+	if text := strings.Join(words, " "); text != "" {
+		out.Value = &text
+	}
+	return out
+}
+
+// textLines finds the lines of white text in a box, each with a little space around it.
+func textLines(gray *image.Gray, box image.Rectangle) (out []image.Rectangle) {
+	const white, smallest, space = 150, 10, 4
+	start := -1
+	for y := box.Min.Y; y <= box.Max.Y; y++ {
+		ink := false
+		for x := box.Min.X; y < box.Max.Y && x < box.Max.X; x++ {
+			ink = ink || gray.GrayAt(x, y).Y > white
+		}
+		if ink && start < 0 {
+			start = y
+		} else if !ink && start >= 0 {
+			if y-start >= smallest {
+				out = append(out, image.Rect(box.Min.X, start-space, box.Max.X, y+space))
+			}
+			start = -1
+		}
+	}
+	return out
 }
 
 // overallScale brings the larger digits of the overall rating to the size of the known ones.
@@ -253,7 +349,7 @@ func (r *reading) game(img image.Image) GamePayload {
 				team.Total = row
 				continue
 			}
-			row.Gamertag = r.text(at+" gamertag", withoutIcon(r.gray, image.Rect(tagLeft, y-17, tagRight, y+16)))
+			row.Gamertag = r.text(at+" gamertag", withoutIcon(r.gray, image.Rect(tagLeft, y-17, tagRight, y+16), 22))
 			if v := row.Gamertag.Value; v != nil && aiLabel.MatchString(*v) {
 				*v = AIPlayer
 			}
@@ -380,7 +476,7 @@ func (r *reading) text(at string, c cell) Field[string] {
 
 // withoutIcon cuts out a name and leaves out the round account icon before it, if there is one. The icon is the first
 // unbroken piece from the left, counting faint ink, and is taller than any text.
-func withoutIcon(gray *image.Gray, box image.Rectangle) cell {
+func withoutIcon(gray *image.Gray, box image.Rectangle, iconHeight int) cell {
 	const faint = 40
 	whole := cut(gray, box, enlarge)
 	w, h, back := whole.img.Rect.Dx(), whole.img.Rect.Dy(), int(whole.img.Pix[0])
@@ -395,7 +491,7 @@ func withoutIcon(gray *image.Gray, box image.Rectangle) cell {
 		if !blank || bottom == 0 {
 			continue
 		}
-		if bottom-top < 22*enlarge {
+		if bottom-top < iconHeight*enlarge {
 			break
 		}
 		box.Min.X += (x - margin) / enlarge
@@ -434,6 +530,7 @@ func madeOf(text string, sure bool) (made, attempted Field[int]) {
 
 var (
 	bodyLine = regexp.MustCompile(`HT\W*(\d)\D{1,3}(\d{1,2})\D.*WT\W*(\d{2,3})\s*[l1I|]bs.*WS\W*(\d)\D{1,3}(\d{1,2})(?:\D|$)`)
+	cardLine = regexp.MustCompile(`^(\w+ \w+|\w+)\W+(\d)\D{1,3}(\d{1,2})\D.*?(\d{2,3})\s*[l1I|]bs`)
 	roleLine = regexp.MustCompile(`^(PG|SG|SF|PF|C)\b\W+(\w.*)$`)
 )
 
@@ -447,17 +544,39 @@ func body(line Field[string]) (height, weight, wingspan Field[int]) {
 	if m == nil {
 		return unread, unread, unread
 	}
-	inches := func(feet, rest string) Field[int] {
-		f, _ := strconv.Atoi(feet) // the pattern allows digits only
-		i, _ := strconv.Atoi(rest)
-		if i > 11 {
-			return unread
-		}
-		n := f*12 + i
-		return Field[int]{&n, line.Confidence}
+	lb, _ := strconv.Atoi(m[3]) // the pattern allows digits only
+	return inches(m[1], m[2], line.Confidence), Field[int]{&lb, line.Confidence}, inches(m[4], m[5], line.Confidence)
+}
+
+func inches(feet, rest string, c Confidence) Field[int] {
+	f, _ := strconv.Atoi(feet) // both are digits
+	i, _ := strconv.Atoi(rest)
+	if i > 11 {
+		return Field[int]{Confidence: Low}
 	}
-	lb, _ := strconv.Atoi(m[3])
-	return inches(m[1], m[2]), Field[int]{&lb, line.Confidence}, inches(m[4], m[5])
+	n := f*12 + i
+	return Field[int]{&n, c}
+}
+
+var positionNames = map[string]string{
+	"Point Guard": "PG", "Shooting Guard": "SG", "Small Forward": "SF", "Power Forward": "PF", "Center": "C",
+}
+
+// cardBody reads a line such as: Point Guard / 6'2" / 165 lbs
+func cardBody(line Field[string]) (position Field[string], height, weight Field[int]) {
+	position, height, weight = Field[string]{Confidence: Low}, Field[int]{Confidence: Low}, Field[int]{Confidence: Low}
+	if line.Value == nil {
+		return position, height, weight
+	}
+	m := cardLine.FindStringSubmatch(*line.Value)
+	if m == nil {
+		return position, height, weight
+	}
+	if short, ok := positionNames[m[1]]; ok {
+		position = Field[string]{&short, line.Confidence}
+	}
+	lb, _ := strconv.Atoi(m[4]) // digits
+	return position, inches(m[2], m[3], line.Confidence), Field[int]{&lb, line.Confidence}
 }
 
 // positionAndName reads a line such as: SF | The Specialist

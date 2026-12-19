@@ -12,7 +12,8 @@ address that `make web` prints.
 
 ## 2. Add your builds
 
-On **Builds**, press **Add from screenshot** and choose a screenshot of the build's *Attribute Upgrades* screen. Check each value,
+On **Builds**, press **Add from screenshot** and choose a screenshot of your *Attribute Upgrades* screen. For a teammate's
+build, use the first page of their *2K Card*; it doesn't show the wingspan, so ask them or leave it empty. Check each value,
 choose the player, name the build and press **Add build**. You can also enter a build by hand.
 
 Everyone needs at least one build before you add a game, because every game row names the build that was used.

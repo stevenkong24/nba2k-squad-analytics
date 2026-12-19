@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// BuildPayload is what an Attribute Upgrades screen shows. Attributes are keyed as in the request.
+// BuildPayload is what a build screen shows. Attributes are keyed as in the request.
 type BuildPayload struct {
 	Gamertag   Field[string]         `json:"gamertag"`
 	Name       Field[string]         `json:"name"`

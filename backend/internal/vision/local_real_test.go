@@ -28,7 +28,7 @@ type expected struct {
 	Gamertag string     `json:"gamertag"`
 	Height   int        `json:"height"`
 	Weight   int        `json:"weight"`
-	Wingspan int        `json:"wingspan"`
+	Wingspan int        `json:"wingspan"` // 0 when the screen does not show it
 	Position string     `json:"position"`
 	Name     string     `json:"name"`
 }
@@ -166,7 +166,7 @@ func TestRealScreenshots(t *testing.T) {
 				glyphs = learnFrom(name)
 			}
 			l := local{glyphs, findTesseract()}
-			keys := make([]string, len(barX))
+			keys := make([]string, len(attributeUpgrades.barX))
 			for i := range keys {
 				keys[i] = strconv.Itoa(i)
 			}
@@ -193,13 +193,13 @@ func learnScreenshot(t *testing.T, a alphabet, data []byte, w expected) {
 	}
 	gray := image.NewGray(img.Bounds())
 	draw.Copy(gray, image.Point{}, img, img.Bounds(), draw.Src, nil)
-	for i, v := range w.Ratings {
-		if v != "?" {
-			a.learn(ratings, cut(gray, image.Rect(barX[i]-19, 907, barX[i]+19, 934), enlarge), v)
+	if s := findBuildScreen(img); s != nil {
+		for i, v := range w.Ratings {
+			if v != "?" {
+				a.learn(ratings, s.ratingCell(gray, i), v)
+			}
 		}
-	}
-	if w.Overall != "" {
-		a.learn(ratings, cut(gray, overallBox, overallScale), w.Overall)
+		a.learn(ratings, cut(gray, s.overall, overallScale), w.Overall)
 	}
 	for team, scores := range w.Quarters {
 		for q, v := range scores {
@@ -266,7 +266,7 @@ func compare(t *testing.T, results map[string]tally, name string, res Response, 
 		count("overall", "", w.Overall, number(p.Overall), p.Overall.Confidence)
 		count("body", "height", strconv.Itoa(w.Height), number(p.HeightIn), p.HeightIn.Confidence)
 		count("body", "weight", strconv.Itoa(w.Weight), number(p.WeightLb), p.WeightLb.Confidence)
-		count("body", "wingspan", strconv.Itoa(w.Wingspan), number(p.WingspanIn), p.WingspanIn.Confidence)
+		count("body", "wingspan", strings.TrimPrefix(strconv.Itoa(w.Wingspan), "0"), number(p.WingspanIn), p.WingspanIn.Confidence)
 		count("position", "", w.Position, text(p.Position), p.Position.Confidence)
 		count("build name", "", w.Name, text(p.Name), p.Name.Confidence)
 		count("gamertag", "", w.Gamertag, text(p.Gamertag), p.Gamertag.Confidence)

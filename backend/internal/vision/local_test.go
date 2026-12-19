@@ -44,6 +44,7 @@ func (s screen) write(at image.Point, set, text string, scale float64, ink color
 	var line []example
 	width := 0
 	size := func(px int) int { return int(float64(px)/scale + 0.5) }
+	gap := min(3, size(8))
 	for _, label := range strings.Split(text, "") {
 		// The boldest example survives being drawn and read again best.
 		var boldest example
@@ -60,9 +61,9 @@ func (s screen) write(at image.Point, set, text string, scale float64, ink color
 		if most == 0 {
 			s.t.Fatalf("no example of %q in %s", label, set)
 		}
-		line, width = append(line, boldest), width+size(boldest.Width)+3
+		line, width = append(line, boldest), width+size(boldest.Width)+gap
 	}
-	x := at.X - width/2
+	x := at.X - (width-gap)/2
 	for _, e := range line {
 		w, h := size(e.Width), size(e.Height)
 		mask := image.NewAlpha(image.Rect(0, 0, w, h))
@@ -70,7 +71,7 @@ func (s screen) write(at image.Point, set, text string, scale float64, ink color
 			image.Rect(0, 0, glyphW, glyphH), draw.Src, nil)
 		y := at.Y - h/2
 		draw.DrawMask(s, image.Rect(x, y, x+w, y+h), image.NewUniform(ink), image.Point{}, mask, image.Point{}, draw.Over)
-		x += w + 3
+		x += w + gap
 	}
 }
 
@@ -121,19 +122,21 @@ func gameScreen(t *testing.T) screen {
 	return s
 }
 
-func buildScreen(t *testing.T) screen {
+func drawBuild(t *testing.T, b *buildScreen) screen {
 	t.Helper()
 	s := newScreen(t)
-	for i, x := range barX {
-		frame, back, ink := barColour(i), color.RGBA{20, 22, 23, 255}, color.Color(color.White)
-		if i == 3 {
+	value := b.rating.Min.Add(b.rating.Max).Div(2)
+	half := b.rating.Dx()/2 + 2
+	for i, x := range b.barX {
+		frame, back, ink := b.colour(i), color.RGBA{20, 22, 23, 255}, color.Color(color.White)
+		if i == 3 && b == attributeUpgrades {
 			frame, back, ink = barCursor, barCursor, color.Black
 		}
-		s.fill(image.Rect(x-24, barTop-2, x+24, barBottom+2), frame)
-		s.fill(image.Rect(x-21, barTop+4, x+21, barBottom-2), back)
-		s.write(image.Pt(x, 920), ratings, fmt.Sprint(70+i), enlarge, ink)
+		s.fill(image.Rect(x-half-3, b.top-2, x+half+3, b.bottom+2), frame)
+		s.fill(image.Rect(x-half, b.top+4, x+half, b.bottom-2), back)
+		s.write(image.Pt(x, value.Y), ratings, fmt.Sprint(70+i), b.ratingScale, ink)
 	}
-	s.write(image.Pt(959, 64), ratings, "98", overallScale, color.RGBA{30, 230, 170, 255})
+	s.write(b.overall.Min.Add(b.overall.Max).Div(2), ratings, "98", overallScale, color.RGBA{30, 230, 170, 255})
 	return s
 }
 
@@ -143,7 +146,7 @@ func readLocal(t *testing.T, kind Kind, screenshots ...[]byte) (Response, error)
 	if err != nil {
 		t.Fatal(err)
 	}
-	keys := make([]string, len(barX))
+	keys := make([]string, len(attributeUpgrades.barX))
 	for i := range keys {
 		keys[i] = fmt.Sprint("a", i)
 	}
@@ -224,25 +227,58 @@ func TestLocalReadsABoxScoreWithoutTesseract(t *testing.T) {
 
 func TestLocalReadsABuildWithoutTesseract(t *testing.T) {
 	t.Parallel()
-	p := decodeLocal[BuildPayload](t, Build, buildScreen(t))
-	for i := range barX {
-		if got := show(p.Attributes[fmt.Sprint("a", i)]); got != fmt.Sprint(70+i, " high") {
-			t.Errorf("attribute %d: got %s", i, got)
+	for notes, shown := range map[int]*buildScreen{1: attributeUpgrades, 2: playerCard} { // the card has no wingspan
+		p := decodeLocal[BuildPayload](t, Build, drawBuild(t, shown))
+		for i := range shown.barX {
+			if got := show(p.Attributes[fmt.Sprint("a", i)]); got != fmt.Sprint(70+i, " high") {
+				t.Errorf("attribute %d: got %s", i, got)
+			}
+		}
+		if len(p.Attributes) != 21 || show(p.Overall) != "98 high" || show(p.HeightIn) != "null low" || show(p.WingspanIn) != "null low" ||
+			show(p.Position) != "null low" || len(p.Notes) != notes {
+			t.Errorf("got %d attributes, overall %s, height %s, notes %v", len(p.Attributes), show(p.Overall), show(p.HeightIn), p.Notes)
 		}
 	}
-	if len(p.Attributes) != 21 || show(p.Overall) != "98 high" || show(p.HeightIn) != "null low" || show(p.Position) != "null low" || len(p.Notes) != 1 {
-		t.Errorf("got %d attributes, overall %s, height %s, notes %v", len(p.Attributes), show(p.Overall), show(p.HeightIn), p.Notes)
+}
+
+func TestLocalDoubtsACoveredCard(t *testing.T) {
+	t.Parallel()
+	s, x := drawBuild(t, playerCard), playerCard.barX
+	s.fill(image.Rect(x[4]+1, 832, x[4]+13, 856), color.RGBA{20, 22, 23, 255}) // one of two digits
+	s.fill(image.Rect(x[9]-20, 845, x[9]+14, 900), color.RGBA{120, 120, 120, 255})
+	p := decodeLocal[BuildPayload](t, Build, s)
+	for _, key := range []string{"a4", "a9"} {
+		if f := p.Attributes[key]; f.Confidence != Low {
+			t.Errorf("covered %s is %s", key, show(f))
+		}
+	}
+}
+
+func TestLinesOfAName(t *testing.T) {
+	t.Parallel()
+	s := newScreen(t)
+	s.fill(image.Rect(1500, 186, 1600, 213), color.White)
+	s.fill(image.Rect(1520, 222, 1580, 244), color.White)
+	s.fill(image.Rect(1520, 250, 1580, 253), color.White) // too small for text
+	gray := image.NewGray(s.Rect)
+	draw.Copy(gray, image.Point{}, s, s.Rect, draw.Src, nil)
+	if got := textLines(gray, cardNameBox); len(got) != 2 || got[0].Min.Y != 182 || got[0].Max.Y != 217 || got[1].Min.Y != 218 {
+		t.Errorf("got %v", got)
+	}
+	r := &reading{ctx: t.Context(), gray: gray, local: local{ocr: program(t, "printf '5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t9\\t9\\t90\\tSlasher\\n'")}}
+	if got := show(r.lines("name", cardNameBox)); got != "Slasher Slasher medium" {
+		t.Errorf("got %s", got)
 	}
 }
 
 func TestLocalCombinesBuildScreenshots(t *testing.T) {
 	t.Parallel()
 	back := color.RGBA{20, 22, 23, 255}
-	one, two := buildScreen(t), buildScreen(t)
-	one.fill(image.Rect(barX[0]-20, 905, barX[0]+20, 936), back)
-	two.fill(image.Rect(barX[20]-20, 905, barX[20]+20, 936), back)
-	two.fill(image.Rect(barX[5]-20, 905, barX[5]+20, 936), back)
-	two.write(image.Pt(barX[5], 920), ratings, "85", enlarge, color.White)
+	one, two := drawBuild(t, attributeUpgrades), drawBuild(t, attributeUpgrades)
+	one.fill(image.Rect(attributeUpgrades.barX[0]-20, 905, attributeUpgrades.barX[0]+20, 936), back)
+	two.fill(image.Rect(attributeUpgrades.barX[20]-20, 905, attributeUpgrades.barX[20]+20, 936), back)
+	two.fill(image.Rect(attributeUpgrades.barX[5]-20, 905, attributeUpgrades.barX[5]+20, 936), back)
+	two.write(image.Pt(attributeUpgrades.barX[5], 920), ratings, "85", enlarge, color.White)
 
 	p := decodeLocal[BuildPayload](t, Build, one, two)
 	if show(p.Attributes["a0"]) != "70 high" || show(p.Attributes["a20"]) != "90 high" || show(p.Attributes["a1"]) != "71 high" {
@@ -299,10 +335,10 @@ func TestLocalDoubtsCoveredValues(t *testing.T) {
 		t.Errorf("neighbour %s, covered side %s", show(r.Reb), show(p.Teams[1].Side))
 	}
 
-	b := buildScreen(t)
-	b.fill(image.Rect(barX[19]-40, 915, barX[19]+30, 1000), grey)                             // a logo
-	b.fill(image.Rect(barX[0]+1, 905, barX[0]+20, 936), color.RGBA{20, 22, 23, 255})          // one of two digits
-	b.fill(image.Rect(barX[7]-10, barBottom-1, barX[7]+10, barBottom+20), color.RGBA{A: 255}) // only the frame
+	b := drawBuild(t, attributeUpgrades)
+	b.fill(image.Rect(attributeUpgrades.barX[19]-40, 915, attributeUpgrades.barX[19]+30, 1000), grey)                                                           // a logo
+	b.fill(image.Rect(attributeUpgrades.barX[0]+1, 905, attributeUpgrades.barX[0]+20, 936), color.RGBA{20, 22, 23, 255})                                        // one of two digits
+	b.fill(image.Rect(attributeUpgrades.barX[7]-10, attributeUpgrades.bottom-1, attributeUpgrades.barX[7]+10, attributeUpgrades.bottom+20), color.RGBA{A: 255}) // only the frame
 	q := decodeLocal[BuildPayload](t, Build, b)
 	for _, key := range []string{"a0", "a7", "a19"} {
 		if f := q.Attributes[key]; f.Confidence != Low {
@@ -319,11 +355,11 @@ func TestLocalRefusesOtherScreens(t *testing.T) {
 		kind Kind
 		data []byte
 	}{
-		"1280 × 720 pixels":                {Game, small.png()},
-		"was not recognised":               {Game, newScreen(t).png()},
-		"not a box score":                  {Game, buildScreen(t).png()},
-		"not an Attribute Upgrades screen": {Build, gameScreen(t).png()},
-		"decode screenshot":                {Build, []byte("no image")},
+		"1280 × 720 pixels":  {Game, small.png()},
+		"was not recognised": {Game, newScreen(t).png()},
+		"not a box score":    {Game, drawBuild(t, attributeUpgrades).png()},
+		"not a build":        {Build, gameScreen(t).png()},
+		"decode screenshot":  {Build, []byte("no image")},
 	} {
 		if _, err := readLocal(t, c.kind, c.data); err == nil || IsTemporary(err) || !strings.Contains(err.Error(), want) {
 			t.Errorf("want a permanent error with %q, got %v", want, err)
@@ -358,6 +394,19 @@ func TestTextLines(t *testing.T) {
 	} {
 		p, n := positionAndName(line(in))
 		if got := show(p) + "," + show(n); got != want {
+			t.Errorf("%s: got %s", in, got)
+		}
+	}
+	for in, want := range map[string]string{
+		`Point Guard / 6'2" / 165 lbs`:    "PG medium,74 medium,165 medium",
+		`Center / 7’0” / 290lbs`:          "C medium,84 medium,290 medium",
+		`Power Forward / 6'10" / 241 Ibs`: "PF medium,82 medium,241 medium",
+		`Paint Guard / 6'2" / 165 lbs`:    "null low,74 medium,165 medium",
+		`Center / 6'13" / 250 lbs`:        "C medium,null low,250 medium",
+		`Center / 69 / lbs`:               "null low,null low,null low",
+	} {
+		p, h, w := cardBody(line(in))
+		if got := show(p) + "," + show(h) + "," + show(w); got != want {
 			t.Errorf("%s: got %s", in, got)
 		}
 	}
