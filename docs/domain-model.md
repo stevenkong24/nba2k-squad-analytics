@@ -16,8 +16,13 @@
 | Draft | The human-edited working copy of an extraction. Not verified data. |
 | Lineup | A set of 2, 3 or 4 registered teammates, each with build and position played. |
 
-Rec is five against five and the squad is four people, so our side normally has a fifth, unregistered teammate.
-That teammate's box score counts towards team totals but never towards a lineup identity.
+Rec is five against five and the squad is four people. The fifth teammate is normally computer-controlled and appears as
+`AI Player` in the gamertag column. `AI Player` is a label, not a gamertag: it is never matched or registered.
+
+| Fifth teammate | Box-score row | Squad totals | Lineup identity |
+|---|---|---|---|
+| AI player | Kept as recorded | Subtracted | Not included |
+| Unregistered person | Kept as recorded | Counted | Not included |
 
 ## Relationships
 

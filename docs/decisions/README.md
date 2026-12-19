@@ -54,3 +54,14 @@ costs money per screenshot. The issue that builds it must confirm current models
 ## 11. No generated API client yet
 
 TypeScript types are written by hand beside the client. Revisit if the two drift apart.
+
+## 12. AI teammates are subtracted from our totals
+
+The owner's squad plays with an `AI Player` in the fifth slot. Its box score is stored as evidence, but our team totals
+exclude it, so squad and lineup statistics describe the people. This narrows decision 7, which still applies when the
+fifth teammate is an unregistered person.
+**Cost:** one missing AI value makes that squad total unknown for the game, and the final score still includes AI points.
+
+## 13. PostgreSQL on port 5433
+
+The owner's machine already runs another PostgreSQL on 5432. Ours moves rather than theirs.

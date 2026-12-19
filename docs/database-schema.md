@@ -1,7 +1,6 @@
 # Database schema
 
-PostgreSQL 18. This is the target design. **Only `game_editions` has a migration so far, and no migration has been run
-against a live database yet.** Each slice below is delivered and tested by its own issue. Once a migration lands it is
+PostgreSQL 18. This is the target design. **Only `game_editions` has a migration so far.** Each slice below is delivered and tested by its own issue. Once a migration lands it is
 authoritative; update this file in the same change.
 
 ## Conventions
@@ -55,7 +54,7 @@ authoritative; update this file in the same change.
 | Table | Columns | Constraints |
 |---|---|---|
 | `games` | `id`, `squad_id`, `edition`, `ingestion_id`, `played_at`, `played_at_precision` (`minute`, `day`), `our_score`, `opponent_score`, `result`, `ended_early`, `opponent_name?`, `metadata jsonb`, `fingerprint?`, `revision`, `voided_at?`, timestamps | `ingestion_id` unique; `result` agrees with the score unless `ended_early`; unique `(squad_id, fingerprint)` while not voided; index `(squad_id, played_at desc, id)` |
-| `game_participants` | `id`, `game_id`, `side`, `slot` 1–5, `gamertag?`, `is_ai`, `player_id?`, `build_id?`, `position_played?` | Unique `(game_id, side, slot)` and `(game_id, player_id)`; FK `(build_id, player_id)` to `builds`; a registered player on our side needs build and position |
+| `game_participants` | `id`, `game_id`, `side`, `slot` 1–5, `gamertag?`, `is_ai`, `player_id?`, `build_id?`, `position_played?` | Unique `(game_id, side, slot)` and `(game_id, player_id)`; FK `(build_id, player_id)` to `builds`; a registered player on our side needs build and position; an AI player is never registered |
 | `player_game_stats` | `participant_id` PK, `minutes`, `pts`, `fgm`, `fga`, `tpm`, `tpa`, `ftm`, `fta`, `oreb`, `dreb`, `reb`, `ast`, `stl`, `blk`, `tov`, `pf`, `plus_minus` (all nullable), `extra jsonb` | Non-negative except `plus_minus`; made ≤ attempted; `tpm` ≤ `fgm`; `oreb` and `dreb` ≤ `reb` |
 | `game_team_stats` | `game_id`, `side`, the team totals | Only when a totals row was visible |
 

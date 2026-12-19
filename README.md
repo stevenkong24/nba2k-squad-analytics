@@ -23,7 +23,8 @@ make web       # in another terminal; prints the address
 Change `POSTGRES_PASSWORD` in `.env`, and in `DATABASE_URL`, before the first `make db-up`. Stop PostgreSQL with
 `make db-down`; the data stays in a Docker volume.
 
-`make db-up` and `make migrate` have not been tested yet, because Docker was not available when they were written.
+PostgreSQL listens on port 5433, so it can run beside another PostgreSQL on the usual 5432. To change it, edit both
+`POSTGRES_PORT` and `DATABASE_URL`.
 
 ## Test it
 

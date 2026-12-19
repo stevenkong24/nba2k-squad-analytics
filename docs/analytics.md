@@ -37,9 +37,17 @@ The 0.44 factor comes from real basketball and has not been checked against NBA 
 | Defensive rating | `100 × points conceded / possessions` |
 | Scoring margin | `mean(points scored − points conceded)` |
 
-Team totals come from the verified totals row, or from adding all five participants when every value is present. The
-unregistered fifth teammate is part of every team total, so lineup results are never the squad's doing alone. The
-interface says so.
+Team totals come from the verified totals row, or from adding all five participants when every value is present.
+
+**Squad totals** are our team totals minus every AI teammate's values. Wherever a formula says "our" or "team", for
+example shares, shooting, rebounds, assists, turnovers and offensive rating, it means squad totals. If an AI teammate's
+value is missing, that squad total is `null` for that game, because it cannot be subtracted.
+
+The final score is never adjusted. Result, win rate, scoring margin and points conceded use it as shown on screen, and
+defensive rating uses the whole team's possessions, because all five players defended.
+
+An unregistered person in the fifth slot is not subtracted, so those results include someone the lineup does not name.
+The interface says so.
 
 ## Sample size and reliability
 

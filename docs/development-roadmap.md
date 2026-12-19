@@ -65,7 +65,6 @@ corrections, snapshots and then every statistic:
 
 | Risk | Handling |
 |---|---|
-| Migrations and Compose have not run | #3 comes first |
 | Real NBA 2K27 screen layouts have not been seen | #9, #23 and #43 need real screenshots from the owner |
 | Extraction accuracy and cost are unknown | Every value is reviewed; #23 and #43 measure both |
 | Five-position lineups with many builds spread games thinly | Pairs and trios (#57, #58); evidence rules (#82) |
