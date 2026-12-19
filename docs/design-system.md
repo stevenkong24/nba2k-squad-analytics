@@ -77,9 +77,9 @@ In `frontend/src/components/`. Use these before writing a new one.
 | `Reliability` | The reliability words on their own |
 | `Table` | Any list. The API sorts and pages; an empty cell reads "Not recorded" |
 | `Filters` | Dropdown filters above a list |
-| `Form`, `TextField` | Forms. API errors appear beside the field they name, or above the button |
+| `Form`, `TextField`, `SelectField` | Forms. API errors appear beside the field they name, or above the button |
 | `Dialog` | A short task on top of a page. Open while rendered |
-| `Button` | `main` once per view, `plain`, or `danger` for destructive actions |
+| `Button`, `LinkButton` | `main` once per view, `plain`, or `danger` for destructive actions. `LinkButton` goes to another page |
 | `Loading`, `Failure`, `Notice`, `Success` | Page states |
 
 Filters, sorting and the page offset live in the address through `useUrlState`, so links and the back button restore them.

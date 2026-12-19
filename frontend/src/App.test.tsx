@@ -25,14 +25,14 @@ const heading = async (name: string) =>
 test("opens the first squad and moves between sections", async () => {
   open("/", squad("a", "Alpha"));
   await heading("Overview");
-  const [builds] = screen.getAllByRole("link", { name: "Builds" });
-  if (!builds) throw new Error("no link to Builds");
-  fireEvent.click(builds);
-  await heading("Builds");
+  const [settings] = screen.getAllByRole("link", { name: "Settings" });
+  if (!settings) throw new Error("no link to Settings");
+  fireEvent.click(settings);
+  await heading("Settings");
   expect(screen.getByText("This page isn't built yet.")).toBeTruthy();
   expect(
     screen
-      .getAllByRole("link", { name: "Builds" })
+      .getAllByRole("link", { name: "Settings" })
       .every((l) => l.getAttribute("aria-current") === "page"),
   ).toBe(true);
 });

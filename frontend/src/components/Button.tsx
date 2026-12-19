@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { Link } from "react-router";
 
 const looks = {
   main: "bg-accent font-semibold text-on-accent",
@@ -16,6 +17,19 @@ export function Button({
       type="button"
       {...props}
       className={`min-h-11 cursor-pointer rounded-control px-4 whitespace-nowrap disabled:cursor-default disabled:border-line disabled:text-quiet ${looks[look]} ${className}`}
+    />
+  );
+}
+
+/** A link that looks like a button, for going to another page. */
+export function LinkButton({
+  look = "plain",
+  ...props
+}: ComponentProps<typeof Link> & { look?: keyof typeof looks }) {
+  return (
+    <Link
+      {...props}
+      className={`inline-flex min-h-11 items-center rounded-control px-4 whitespace-nowrap ${looks[look]}`}
     />
   );
 }

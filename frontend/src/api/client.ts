@@ -22,6 +22,30 @@ export type Squad = {
   updated_at: string;
 };
 
+export type Build = {
+  id: string;
+  player_id: string;
+  edition: string;
+  nickname: string;
+  position: string;
+  height_in: number | null;
+  weight_lb: number | null;
+  wingspan_in: number | null;
+  overall: number | null;
+  attributes: Record<string, number | null>;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Attribute = {
+  key: string;
+  label: string;
+  category: string;
+  min: number;
+  max: number;
+};
+
 /** Every failed request, in the problem shape from docs/api-contracts.md. The type "unreachable" is added here. */
 export class ApiError extends Error {
   override name = "ApiError";

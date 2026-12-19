@@ -17,7 +17,7 @@ const FieldErrors = createContext<Record<string, string>>({});
 
 /**
  * Sends its named fields to save, as text. Errors that name a field appear beside it and the rest above the button.
- * The server does all validation.
+ * The server checks the values. save may also throw an ApiError for text that cannot be converted.
  */
 export function Form({
   save,
@@ -97,13 +97,22 @@ export function Form({
   );
 }
 
-/** A labelled text input inside a Form. Its name is the field name in the API. */
-export function TextField({
+type FieldProps = { name: string; label: string; hint?: string };
+
+/** The label, hint and error around one control of a Form. */
+function Field({
   name,
   label,
   hint,
-  ...props
-}: ComponentProps<"input"> & { name: string; label: string; hint?: string }) {
+  control,
+}: FieldProps & {
+  control: (
+    props: Pick<
+      ComponentProps<"input">,
+      "id" | "name" | "aria-invalid" | "aria-describedby" | "className"
+    >,
+  ) => ReactNode;
+}) {
   const id = useId();
   const error = useContext(FieldErrors)[name];
   const notes = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean);
@@ -117,20 +126,62 @@ export function TextField({
           {hint}
         </p>
       )}
-      <input
-        autoComplete="off"
-        {...props}
-        id={id}
-        name={name}
-        aria-invalid={error !== undefined}
-        aria-describedby={notes.join(" ") || undefined}
-        className="mt-1 min-h-11 w-full rounded-control border border-control bg-ground px-3 aria-invalid:border-danger"
-      />
+      {control({
+        id,
+        name,
+        "aria-invalid": error !== undefined,
+        "aria-describedby": notes.join(" ") || undefined,
+        className:
+          "mt-1 min-h-11 w-full rounded-control border border-control bg-ground px-3 aria-invalid:border-danger",
+      })}
       {error && (
         <p id={`${id}-error`} className="mt-1 text-note text-danger">
           {error}
         </p>
       )}
     </div>
+  );
+}
+
+/** A labelled text input inside a Form. Its name is the field name in the API. */
+export function TextField({
+  name,
+  label,
+  hint,
+  ...props
+}: ComponentProps<"input"> & FieldProps) {
+  return (
+    <Field
+      {...{ name, label }}
+      {...(hint && { hint })}
+      control={(field) => <input autoComplete="off" {...props} {...field} />}
+    />
+  );
+}
+
+/** A labelled choice inside a Form. It starts empty unless there is a default. */
+export function SelectField({
+  name,
+  label,
+  options,
+  defaultValue = "",
+}: FieldProps & {
+  options: { value: string; label: string }[];
+  defaultValue?: string | undefined;
+}) {
+  return (
+    <Field
+      {...{ name, label }}
+      control={(field) => (
+        <select {...field} defaultValue={defaultValue}>
+          <option value="">Choose</option>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      )}
+    />
   );
 }

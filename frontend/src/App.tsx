@@ -3,15 +3,23 @@ import {
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router";
 
 import { api, type List, type Squad } from "./api/client";
 import { Shell } from "./components/Shell";
 import { Failure, Loading, Notice } from "./components/states";
+import { BuildsPage } from "./pages/builds/BuildsPage";
+import { EditBuild, NewBuild } from "./pages/builds/BuildForm";
 import { PlayersPage } from "./pages/players/PlayersPage";
 import { CreateSquad } from "./pages/setup/CreateSquad";
 import { sections } from "./sections";
+
+/** The sections that have a page. */
+const built: Record<string, ReactNode> = {
+  players: <PlayersPage />,
+  builds: <BuildsPage />,
+};
 
 export function App() {
   // Retrying is the person's choice: each failure offers a button.
@@ -64,11 +72,11 @@ function Pages() {
           <Route
             key={path}
             path={path}
-            element={
-              path === "players" ? <PlayersPage /> : <NotBuilt label={label} />
-            }
+            element={built[path] ?? <NotBuilt label={label} />}
           />
         ))}
+        <Route path="builds/new" element={<NewBuild />} />
+        <Route path="builds/:buildId/edit" element={<EditBuild />} />
         <Route path="*" element={<NotFound />} />
       </Route>
       <Route
