@@ -65,8 +65,8 @@ and are retried only when the person asks. In development, Vite proxies `/api` t
   it exists.
 - Uploads are checked by decoding the image, not by extension, and are size-limited.
 - Extracted text is untrusted: it is validated, never executed, and rendered as text.
-- Real screenshots contain other people's gamertags. They stay out of Git, and sending them to an external provider needs
-  an API key the user configures.
+- Real screenshots contain other people's gamertags. They stay out of Git and are read on this computer, never sent to
+  an outside service.
 
 ## Growth without redesign
 

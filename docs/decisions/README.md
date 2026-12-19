@@ -46,10 +46,14 @@ History and original evidence stay available. Voided games are left out of analy
 
 `net/http` covers method and path routing. SQL stays visible and typed. goose and SQLC read the same migration files.
 
-## 10. Claude as the first vision provider
+## 10. Screenshots are read on this computer
 
-Proposed, not final. The adapter sits behind `vision.Extractor`, so the choice is reversible. It needs an API key and
-costs money per screenshot. The issue that builds it must confirm current models, limits and pricing first.
+The owner wants no paid API, and checks every value before saving it. The game draws the same characters in the same places,
+so a reader can compare each digit with known examples. Tesseract reads gamertags. A trial on six real screenshots read 352
+of 360 box-score numbers and 62 of 63 build ratings; the last was covered by a game logo. It marked all nine as unsure.
+Claude's API was considered: about $0.002 to $0.08 per screenshot, billed separately from a Claude subscription.
+**Cost:** it only works for 1920 × 1080 screenshots of this layout, and a game update that moves things breaks it until the
+positions are updated. Typing values by hand always works. The adapter stays behind `vision.Extractor`.
 
 ## 11. No generated API client yet
 
