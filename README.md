@@ -3,12 +3,15 @@
 Local-first analytics for an NBA 2K27 Rec squad: which players, builds, positions and lineups work, based on verified
 game data.
 
-**Status:** early. The API stores squads, players and gamertags; there are no pages yet. Work is tracked in GitHub issues; see the
+**Status:** early. Squads, players and builds can be entered by hand; screenshots cannot be uploaded yet. Work is tracked in GitHub issues; see the
 [roadmap](docs/development-roadmap.md).
 
 ## Requirements
 
 Go 1.26, Node 22.22 or newer, Make, and Docker with Compose.
+
+To read names from screenshots, also install Tesseract: `sudo apt install tesseract-ocr`. Without it the app still reads
+the numbers, and you type gamertags, height, weight, wingspan, position and build name. Screenshots never leave your computer.
 
 ## Run it
 

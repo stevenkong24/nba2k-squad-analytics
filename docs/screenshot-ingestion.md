@@ -83,9 +83,38 @@ unknown fields, missing values and wrong types.
 A failure that wraps `vision.ErrTemporary`, or a deadline, may be retried. Malformed output counts as temporary, because a
 model may do better next time. Any other error is permanent.
 
-`vision.New` picks the implementation from one configuration value. `fake` returns invented fixtures, so development and
+`vision.New` picks the implementation from `VISION_PROVIDER`, which is `local` unless set. `fake` returns invented fixtures, so development and
 tests need no key or network. `fake:partial`, `fake:malformed`, `fake:timeout` and `fake:refused` simulate the other
 outcomes.
+
+## The local reader
+
+`local` reads 1920 × 1080 screenshots of the two screens above, on this computer, one screenshot at a time. Another size or
+screen is a permanent error that says why. It recognises a screen by the fixed colours of its frame.
+
+- **Numbers, grades and ratings:** it cuts out each known position, splits it into connected shapes and compares each with
+  examples in `glyphs.json`. These are single characters cut from real screenshots.
+- **Text:** Tesseract reads gamertags, height, weight, wingspan, position and build name. Without it those are null, and
+  the payload's `notes` say so.
+- **Side:** `My Team` and `Opponent` are told apart by their letters and width.
+
+| Confidence | When |
+|---|---|
+| High | Every shape clearly beats the runner-up and nothing crosses the edge of the cell. Never given to text |
+| Medium | Text that Tesseract scores 80 or more |
+| Low | Anything doubtful or possibly covered: for example a rating below 25, or more shots made than attempted |
+
+Measured on the six screenshots with examples from the other five: 352 of 360 box-score numbers, 34 of 36 grades, 63 of 63
+ratings, and all sides, overalls, heights, weights, wingspans, positions and build names. Every misread number and grade was
+marked low. All 15 of the squad's gamertags were right, and 9 of 14 others; one wrong one was not marked. Tesseract cannot
+tell a capital I from a small l here. The settings were chosen on these same screenshots, so expect somewhat worse on new ones.
+
+To teach it more, add screenshots and their values to `data/expected.json`, then run in `backend/`:
+
+```bash
+SCREENSHOTS=../../../data go test ./internal/vision -run Real -v          # measure
+SCREENSHOTS=../../../data LEARN=1 go test ./internal/vision -run Real -v  # rewrite glyphs.json
+```
 
 ## Worker
 

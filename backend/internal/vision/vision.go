@@ -61,6 +61,9 @@ func New(provider string) (Extractor, error) {
 	if name, scenario, _ := strings.Cut(provider, ":"); name == "fake" {
 		return newFake(scenario)
 	}
+	if provider == "local" {
+		return newLocal()
+	}
 	return nil, fmt.Errorf("unknown vision provider %q", provider)
 }
 
