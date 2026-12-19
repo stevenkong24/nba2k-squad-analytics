@@ -12,7 +12,7 @@ func TestSquads(t *testing.T) {
 		return c.do("POST", "/squads", `{"name":"`+name+`"}`, 201)["id"].(string)
 	}
 	a, b := squad(" A "), squad("B")
-	player := c.do("POST", "/players", `{"display_name":"One","platform":"pc","gamertag":"One"}`, 201)["id"].(string)
+	player := c.do("POST", "/players", `{"display_name":"One","gamertag":"One"}`, 201)["id"].(string)
 	join := `{"player_id":"` + player + `"}`
 
 	if got := c.do("PATCH", "/squads/"+a, `{"name":"Alpha"}`, 200); got["name"] != "Alpha" {

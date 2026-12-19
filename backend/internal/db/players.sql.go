@@ -43,17 +43,16 @@ func (q *Queries) GetPlayer(ctx context.Context, id pgtype.UUID) (Player, error)
 }
 
 const insertGamertag = `-- name: InsertGamertag :exec
-INSERT INTO player_gamertags (player_id, platform, gamertag) VALUES ($1, $2, $3)
+INSERT INTO player_gamertags (player_id, gamertag) VALUES ($1, $2)
 `
 
 type InsertGamertagParams struct {
 	PlayerID pgtype.UUID
-	Platform string
 	Gamertag string
 }
 
 func (q *Queries) InsertGamertag(ctx context.Context, arg InsertGamertagParams) error {
-	_, err := q.db.Exec(ctx, insertGamertag, arg.PlayerID, arg.Platform, arg.Gamertag)
+	_, err := q.db.Exec(ctx, insertGamertag, arg.PlayerID, arg.Gamertag)
 	return err
 }
 
@@ -82,8 +81,8 @@ func (q *Queries) InsertPlayer(ctx context.Context, arg InsertPlayerParams) (Pla
 }
 
 const listGamertags = `-- name: ListGamertags :many
-SELECT id, player_id, platform, gamertag, gamertag_key, is_current, created_at FROM player_gamertags WHERE player_id = ANY ($1::uuid[])
-ORDER BY platform, is_current DESC, created_at DESC, id
+SELECT id, player_id, gamertag, gamertag_key, is_current, created_at FROM player_gamertags WHERE player_id = ANY ($1::uuid[])
+ORDER BY is_current DESC, created_at DESC, id
 `
 
 func (q *Queries) ListGamertags(ctx context.Context, playerIds []pgtype.UUID) ([]PlayerGamertag, error) {
@@ -98,7 +97,6 @@ func (q *Queries) ListGamertags(ctx context.Context, playerIds []pgtype.UUID) ([
 		if err := rows.Scan(
 			&i.ID,
 			&i.PlayerID,
-			&i.Platform,
 			&i.Gamertag,
 			&i.GamertagKey,
 			&i.IsCurrent,
@@ -173,32 +171,26 @@ func (q *Queries) LockPlayer(ctx context.Context, id pgtype.UUID) (Player, error
 }
 
 const retireCurrentGamertag = `-- name: RetireCurrentGamertag :exec
-UPDATE player_gamertags SET is_current = false WHERE player_id = $1 AND platform = $2 AND is_current
+UPDATE player_gamertags SET is_current = false WHERE player_id = $1 AND is_current
 `
 
-type RetireCurrentGamertagParams struct {
-	PlayerID pgtype.UUID
-	Platform string
-}
-
-func (q *Queries) RetireCurrentGamertag(ctx context.Context, arg RetireCurrentGamertagParams) error {
-	_, err := q.db.Exec(ctx, retireCurrentGamertag, arg.PlayerID, arg.Platform)
+func (q *Queries) RetireCurrentGamertag(ctx context.Context, playerID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, retireCurrentGamertag, playerID)
 	return err
 }
 
 const reviveGamertag = `-- name: ReviveGamertag :execrows
 UPDATE player_gamertags SET is_current = true, gamertag = $1
-WHERE player_id = $2 AND platform = $3 AND gamertag_key = lower($1)
+WHERE player_id = $2 AND gamertag_key = lower($1)
 `
 
 type ReviveGamertagParams struct {
 	Gamertag string
 	PlayerID pgtype.UUID
-	Platform string
 }
 
 func (q *Queries) ReviveGamertag(ctx context.Context, arg ReviveGamertagParams) (int64, error) {
-	result, err := q.db.Exec(ctx, reviveGamertag, arg.Gamertag, arg.PlayerID, arg.Platform)
+	result, err := q.db.Exec(ctx, reviveGamertag, arg.Gamertag, arg.PlayerID)
 	if err != nil {
 		return 0, err
 	}

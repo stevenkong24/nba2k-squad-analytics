@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -25,8 +24,6 @@ const (
 	maxGamertagLength = 40
 )
 
-var platforms = []string{"playstation", "xbox", "switch", "pc"}
-
 // Player is a tracked person. Gamertags include former ones.
 type Player struct {
 	ID          pgtype.UUID `json:"id"`
@@ -38,9 +35,8 @@ type Player struct {
 	Gamertags   []Gamertag  `json:"gamertags"`
 }
 
-// Gamertag is a platform account name that a player uses now or used before.
+// Gamertag is an account name that a player uses now or used before.
 type Gamertag struct {
-	Platform  string    `json:"platform"`
 	Gamertag  string    `json:"gamertag"`
 	IsCurrent bool      `json:"is_current"`
 	CreatedAt time.Time `json:"created_at"`
@@ -53,9 +49,8 @@ type NewPlayer struct {
 	NewGamertag
 }
 
-// NewGamertag names an account on a platform.
+// NewGamertag names an account.
 type NewGamertag struct {
-	Platform string `json:"platform"`
 	Gamertag string `json:"gamertag"`
 }
 
@@ -140,7 +135,7 @@ func (s *Service) Update(ctx context.Context, id pgtype.UUID, in Changes) (Playe
 	})
 }
 
-// SetGamertag makes tag the player's current gamertag on its platform. The previous one is kept, so old screenshots still
+// SetGamertag makes tag the player's current gamertag. The previous one is kept, so old screenshots still
 // match, and a player can go back to a former one.
 func (s *Service) SetGamertag(ctx context.Context, id pgtype.UUID, tag NewGamertag) (Player, error) {
 	tag.Gamertag = strings.TrimSpace(tag.Gamertag)
@@ -152,10 +147,10 @@ func (s *Service) SetGamertag(ctx context.Context, id pgtype.UUID, tag NewGamert
 		if err != nil {
 			return nil, id, err
 		}
-		if err := q.RetireCurrentGamertag(ctx, db.RetireCurrentGamertagParams{PlayerID: id, Platform: tag.Platform}); err != nil {
+		if err := q.RetireCurrentGamertag(ctx, id); err != nil {
 			return nil, id, fmt.Errorf("retire gamertag: %w", err)
 		}
-		revived, err := q.ReviveGamertag(ctx, db.ReviveGamertagParams{Gamertag: tag.Gamertag, PlayerID: id, Platform: tag.Platform})
+		revived, err := q.ReviveGamertag(ctx, db.ReviveGamertagParams{Gamertag: tag.Gamertag, PlayerID: id})
 		if err != nil {
 			return nil, id, fmt.Errorf("revive gamertag: %w", err)
 		}
@@ -221,7 +216,7 @@ func withGamertags(ctx context.Context, q *db.Queries, rows ...db.Player) ([]Pla
 	}
 	byPlayer := map[pgtype.UUID][]Gamertag{}
 	for _, t := range tags {
-		byPlayer[t.PlayerID] = append(byPlayer[t.PlayerID], Gamertag{t.Platform, t.Gamertag, t.IsCurrent, t.CreatedAt})
+		byPlayer[t.PlayerID] = append(byPlayer[t.PlayerID], Gamertag{t.Gamertag, t.IsCurrent, t.CreatedAt})
 	}
 	out := make([]Player, len(rows))
 	for i, r := range rows {
@@ -231,7 +226,7 @@ func withGamertags(ctx context.Context, q *db.Queries, rows ...db.Player) ([]Pla
 }
 
 func insertGamertag(ctx context.Context, q *db.Queries, id pgtype.UUID, tag NewGamertag) error {
-	err := q.InsertGamertag(ctx, db.InsertGamertagParams{PlayerID: id, Platform: tag.Platform, Gamertag: tag.Gamertag})
+	err := q.InsertGamertag(ctx, db.InsertGamertagParams{PlayerID: id, Gamertag: tag.Gamertag})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.ConstraintName == "player_gamertags_unique_tag" {
 		return errTaken()
@@ -242,7 +237,7 @@ func insertGamertag(ctx context.Context, q *db.Queries, id pgtype.UUID, tag NewG
 }
 
 func errTaken() error {
-	const message = "Another player has or had this gamertag on this platform"
+	const message = "Another player has or had this gamertag"
 	return &fault.Error{Kind: fault.GamertagTaken, Message: message,
 		Fields: []fault.Field{{Field: "gamertag", Code: "taken", Message: message}}}
 }
@@ -264,9 +259,6 @@ func checkProfile(name string, bio *string) (bad []fault.Field) {
 }
 
 func checkGamertag(tag NewGamertag) (bad []fault.Field) {
-	if !slices.Contains(platforms, tag.Platform) {
-		bad = append(bad, fault.Field{Field: "platform", Code: "unknown_platform", Message: "Must be one of: " + strings.Join(platforms, ", ")})
-	}
 	if strings.EqualFold(tag.Gamertag, "AI Player") {
 		return append(bad, fault.Field{Field: "gamertag", Code: "reserved", Message: "The game uses this label for computer-controlled players"})
 	}

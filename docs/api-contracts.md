@@ -8,7 +8,7 @@ issues implement.
 - Field names are `snake_case`. IDs are UUID strings. Times are RFC 3339 in UTC.
 - Unknown values are `null`, never omitted and never zero.
 - Request bodies reject unknown fields.
-- Lists take `limit` (default 25, maximum 100), `offset`, `sort` (`-played_at` is descending) and documented filters, and
+- Lists take `limit` (default 25, maximum 100), `offset`, `sort` (`-created_at` is descending) and documented filters, and
   return `{"items": [], "total": 0, "limit": 25, "offset": 0}`.
 - Endpoints marked as needing a `revision` must send the one they read. A mismatch returns 409.
 - JSON bodies are limited to 1 MiB.
@@ -52,7 +52,7 @@ Every metric has the same shape:
 | ✓ `GET POST /squads`, `GET PATCH S` | Squads |
 | ✓ `GET POST S/members`, `DELETE S/members/{player_id}` | Active members; delete ends the membership and keeps history; adding an active member returns `invalid_state` |
 | ✓ `GET POST /players`, `GET PATCH /players/{id}` | Players; `POST` needs a first gamertag; `PATCH` takes `archived`, and `"bio": ""` clears it; `include_archived=true` lists archived players too |
-| ✓ `POST /players/{id}/gamertags` | Set the current gamertag on a platform, keeping the previous one. Returns the player |
+| ✓ `POST /players/{id}/gamertags` | Set the current gamertag, keeping the previous one. Returns the player |
 | `GET POST /players/{id}/builds`, `GET PATCH /builds/{id}` | Builds with attributes |
 | `GET /editions/{code}/attributes` | Attribute definitions |
 | `POST S/ingestions` | Multipart: `kind`, `edition`, one or more images. Returns 202 |
@@ -62,7 +62,7 @@ Every metric has the same shape:
 | `POST S/ingestions/{id}/confirm` | Persist; sends `revision` and `acknowledged_warnings` |
 | `POST S/ingestions/{id}/discard` | Abandon |
 | `GET S/uploads/{id}/image` | Original image |
-| `GET S/games`, `GET S/games/{id}` | Filters: date, result, player, build, position, lineup |
+| `GET S/games`, `GET S/games/{id}` | Filters: result, player, build, position, lineup |
 | `PUT S/games/{id}` | Correct; needs `revision` and `reason` |
 | `POST S/games/{id}/void`, `POST S/games/{id}/restore` | Exclude from analytics, or include again; needs `reason` |
 | `GET S/games/{id}/history` | Audit entries |

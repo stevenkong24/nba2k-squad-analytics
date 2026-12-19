@@ -54,11 +54,13 @@ The limits 25 and 99 are the lowest value and the highest overall seen; no scree
 
 - Columns: grade, points, rebounds, assists, steals, blocks, fouls, turnovers, and made/attempted field goals, three-pointers
   and free throws. Scores by quarter are on the left. Grade and quarter scores go to `extra` and `metadata`.
-- **Not shown:** date, position played, minutes, plus/minus, and offensive or defensive rebounds. Those stay `null` unless
-  another screen or a person supplies them.
-- Only the viewer's own platform has its logo; everyone else has a cross-platform icon, so their platform is unknown.
-- A green arrow marks the viewer and a red arrow the viewer's matchup. The yellow row is only the cursor.
-- `AI Player` rows have no platform icon.
+- Rows are in position order: PG, SG, SF, PF, C, on both sides. This fills in position played for a person to check.
+- **Not shown, and not recorded:** date, platform, minutes, plus/minus, and offensive or defensive rebounds. Everyone plays
+  all 20 minutes, because Rec has no substitutes. Games are ordered by when they were added.
+- A green arrow marks the viewer and a red arrow the opponent they guarded. When that opponent plays another position, it is
+  offered as a correction to the assumed matchup. Nothing similar is shown for the other teammates.
+- The yellow row is only the cursor. `AI Player` rows have no account icon.
+- The game's own totals can be wrong. One screenshot shows five opponent fouls in the rows and 3 in the total.
 
 ## Provider interface
 
@@ -85,23 +87,21 @@ outcomes.
 Findings are attached to a field path.
 
 **Blocking:** made greater than attempted; three-pointers made greater than field goals made; negative counts; missing
-score, result or date; the same player twice; a registered player without a build or position; a build that belongs to
+score or result; the same player twice; a registered player without a build or position; a build that belongs to
 someone else; an attribute outside its defined range.
 
-**Warnings the reviewer must acknowledge:** points differ from `2×FGM + 3PM + FTM`; rebounds differ from offensive plus
-defensive; player points do not add up to the team score; a side has other than five participants; a possible duplicate.
+**Warnings the reviewer must acknowledge:** points differ from `2×FGM + 3PM + FTM`; a column does not add up to
+the team total; a side has other than five participants; a possible duplicate.
 
 Numbers are never repaired silently. An unreadable value is `null`.
 
 ## Player matching
 
-1. Compare the extracted gamertag with every current and former gamertag on the game's platform, ignoring case.
+1. Compare the extracted gamertag with every current and former gamertag, ignoring case.
 2. An exact match is proposed as that player.
 3. Otherwise list similar tags as candidates, treating commonly confused characters (`0/O`, `1/l/I`, `5/S`) as close.
    Nothing is preselected.
 4. Position and statistics are never used.
-
-If the platform is unknown and the tag exists on more than one, a person chooses.
 
 ## Build suggestion
 

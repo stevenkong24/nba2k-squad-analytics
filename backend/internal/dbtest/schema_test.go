@@ -46,22 +46,20 @@ func TestIdentityConstraints(t *testing.T) {
 	const (
 		addPlayer = "INSERT INTO players (display_name) VALUES ($1)"
 		addSquad  = "INSERT INTO squads (name) VALUES ($1)"
-		addTag    = "INSERT INTO player_gamertags (player_id, platform, gamertag, is_current) VALUES ($1, $2, $3, $4)"
+		addTag    = "INSERT INTO player_gamertags (player_id, gamertag, is_current) VALUES ($1, $2, $3)"
 		join      = "INSERT INTO squad_memberships (squad_id, player_id) VALUES ($1, $2)"
 	)
 	one, two := insertID(t, pool, addPlayer, "One"), insertID(t, pool, addPlayer, "Two")
 
-	exec(t, pool, addTag, one, "xbox", "Tag_One", true)
-	rejects(t, pool, uniqueViolation, addTag, two, "xbox", "tag_one", true)
-	exec(t, pool, addTag, two, "playstation", "tag_one", true)
+	exec(t, pool, addTag, one, "Tag_One", true)
+	rejects(t, pool, uniqueViolation, addTag, two, "tag_one", true)
 
-	rejects(t, pool, uniqueViolation, addTag, one, "xbox", "Second_Current", true)
-	exec(t, pool, addTag, one, "xbox", "Former", false)
+	rejects(t, pool, uniqueViolation, addTag, one, "Second_Current", true)
+	exec(t, pool, addTag, one, "Former", false)
 
 	for _, tag := range []string{"", " ", " padded", "AI Player"} {
-		rejects(t, pool, checkViolation, addTag, two, "xbox", tag, true)
+		rejects(t, pool, checkViolation, addTag, two, tag, true)
 	}
-	rejects(t, pool, checkViolation, addTag, two, "dreamcast", "Fine", true)
 	for _, blank := range []string{"", "  "} {
 		rejects(t, pool, checkViolation, addPlayer, blank)
 		rejects(t, pool, checkViolation, addSquad, blank)

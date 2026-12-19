@@ -19,7 +19,7 @@ authoritative; update this file in the same change.
 | `users` | `id`, `display_name`, `created_at` | Future-ready; nothing authenticates yet |
 | `squads` | `id`, `name`, `data_revision bigint default 0`, timestamps | |
 | `players` | `id`, `user_id?`, `display_name`, `bio?`, `archived_at?`, timestamps | `user_id` unique |
-| `player_gamertags` | `id`, `player_id`, `platform`, `gamertag`, `gamertag_key`, `is_current`, `created_at` | `gamertag_key` generated as `lower(gamertag)`; unique `(platform, gamertag_key)`; one current per player and platform; `platform` is `playstation`, `xbox`, `switch` or `pc`; the label `AI Player` is refused |
+| `player_gamertags` | `id`, `player_id`, `gamertag`, `gamertag_key`, `is_current`, `created_at` | `gamertag_key` generated as `lower(gamertag)`; unique `gamertag_key`; one current per player; the label `AI Player` is refused |
 | `squad_memberships` | `id`, `squad_id`, `player_id`, `joined_at`, `left_at?` | One active membership per squad and player |
 
 ## Slice 2: audit (migrated)
@@ -53,9 +53,9 @@ authoritative; update this file in the same change.
 
 | Table | Columns | Constraints |
 |---|---|---|
-| `games` | `id`, `squad_id`, `edition`, `ingestion_id`, `played_at`, `played_at_precision` (`minute`, `day`), `our_score`, `opponent_score`, `result`, `ended_early`, `opponent_name?`, `metadata jsonb`, `fingerprint?`, `revision`, `voided_at?`, timestamps | `ingestion_id` unique; `result` agrees with the score unless `ended_early`; unique `(squad_id, fingerprint)` while not voided; index `(squad_id, played_at desc, id)` |
+| `games` | `id`, `squad_id`, `edition`, `ingestion_id`, `our_score`, `opponent_score`, `result`, `ended_early`, `opponent_name?`, `metadata jsonb`, `fingerprint?`, `revision`, `voided_at?`, timestamps | `ingestion_id` unique; `result` agrees with the score unless `ended_early`; unique `(squad_id, fingerprint)` while not voided; index `(squad_id, created_at desc, id)` |
 | `game_participants` | `id`, `game_id`, `side`, `slot` 1–5, `gamertag?`, `is_ai`, `player_id?`, `build_id?`, `position_played?` | Unique `(game_id, side, slot)` and `(game_id, player_id)`; FK `(build_id, player_id)` to `builds`; a registered player on our side needs build and position; an AI player is never registered |
-| `player_game_stats` | `participant_id` PK, `minutes`, `pts`, `fgm`, `fga`, `tpm`, `tpa`, `ftm`, `fta`, `oreb`, `dreb`, `reb`, `ast`, `stl`, `blk`, `tov`, `pf`, `plus_minus` (all nullable), `extra jsonb` | Non-negative except `plus_minus`; made ≤ attempted; `tpm` ≤ `fgm`; `tpa` ≤ `fga`; `oreb` and `dreb` ≤ `reb` |
+| `player_game_stats` | `participant_id` PK, `pts`, `fgm`, `fga`, `tpm`, `tpa`, `ftm`, `fta`, `reb`, `ast`, `stl`, `blk`, `tov`, `pf` (all nullable), `extra jsonb` | Non-negative; made ≤ attempted; `tpm` ≤ `fgm`; `tpa` ≤ `fga` |
 | `game_team_stats` | `game_id`, `side`, the team totals | Only when a totals row was visible |
 
 ## Slice 6: defensive assignments (migrated)

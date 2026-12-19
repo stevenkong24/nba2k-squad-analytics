@@ -18,15 +18,15 @@ ORDER BY lower(display_name), id LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_o
 SELECT count(*) FROM players WHERE archived_at IS NULL OR sqlc.arg(include_archived)::boolean;
 
 -- name: InsertGamertag :exec
-INSERT INTO player_gamertags (player_id, platform, gamertag) VALUES ($1, $2, $3);
+INSERT INTO player_gamertags (player_id, gamertag) VALUES ($1, $2);
 
 -- name: ListGamertags :many
 SELECT * FROM player_gamertags WHERE player_id = ANY (sqlc.arg(player_ids)::uuid[])
-ORDER BY platform, is_current DESC, created_at DESC, id;
+ORDER BY is_current DESC, created_at DESC, id;
 
 -- name: RetireCurrentGamertag :exec
-UPDATE player_gamertags SET is_current = false WHERE player_id = $1 AND platform = $2 AND is_current;
+UPDATE player_gamertags SET is_current = false WHERE player_id = $1 AND is_current;
 
 -- name: ReviveGamertag :execrows
 UPDATE player_gamertags SET is_current = true, gamertag = sqlc.arg(gamertag)
-WHERE player_id = sqlc.arg(player_id) AND platform = sqlc.arg(platform) AND gamertag_key = lower(sqlc.arg(gamertag));
+WHERE player_id = sqlc.arg(player_id) AND gamertag_key = lower(sqlc.arg(gamertag));

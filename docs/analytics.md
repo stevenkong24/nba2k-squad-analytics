@@ -21,7 +21,7 @@ that changes whenever a result could change.
 | TS% | `PTS / (2 × (FGA + 0.44 × FTA))` |
 | AST/TO | `AST / TOV` |
 | Win rate | `wins / games` |
-| Rebound share | `REB / (our REB + opponent REB)`, adjusted by minutes when every teammate's are known |
+| Rebound share | `REB / (our REB + opponent REB)` |
 | Usage proxy | `(FGA + 0.44 × FTA + TOV)` divided by the same sum for our team |
 | Scoring share | `PTS / team PTS` |
 
@@ -32,19 +32,20 @@ The 0.44 factor comes from real basketball and has not been checked against NBA 
 
 | Metric | Formula |
 |---|---|
-| Possessions (estimate) | `FGA + 0.44 × FTA − OREB + TOV` |
-| Offensive rating | `100 × points scored / possessions` |
-| Defensive rating | `100 × points conceded / possessions` |
+| Points scored, points conceded | Per-game values |
 | Scoring margin | `mean(points scored − points conceded)` |
+
+Offence and defence are compared per game. Every game is 20 minutes and nobody is substituted, so games and players are
+already comparable. Ratings per possession need offensive rebounds, which the game does not show, so they do not exist
+here. Games that ended early are shorter; they are marked `ended_early`.
 
 Team totals come from the verified totals row, or from adding all five participants when every value is present.
 
 **Squad totals** are our team totals minus every AI teammate's values. Wherever a formula says "our" or "team", for
-example shares, shooting, rebounds, assists, turnovers and offensive rating, it means squad totals. If an AI teammate's
+example shares, shooting, rebounds, assists and turnovers, it means squad totals. If an AI teammate's
 value is missing, that squad total is `null` for that game, because it cannot be subtracted.
 
-The final score is never adjusted. Result, win rate, scoring margin and points conceded use it as shown on screen, and
-defensive rating uses the whole team's possessions, because all five players defended.
+The final score is never adjusted. Result, win rate, scoring margin and points conceded use it as shown on screen.
 
 An unregistered person in the fifth slot is not subtracted, so those results include someone the lineup does not name.
 The interface says so.
@@ -78,12 +79,17 @@ player's games with a given teammate against their other games and is labelled a
 | Assumed | No record; exactly one opponent played the defender's position. Derived when read |
 | Unavailable | Marked unknown, or positions are missing or ambiguous |
 
-Results are never merged across classifications; confirmed is the default filter. A matchup reports the opponent's points,
-shooting, assists, turnovers and rebounds, our defender's steals and blocks, and the team margin. Box scores are for the
-whole game, so a confirmed matchup means "mainly guarded", not "every possession".
+We usually guard our own position, so assumed matchups count by default. A person corrects the exceptions when entering a
+game, and those become confirmed. Every result says how many of its games were confirmed and how many assumed, and can be
+limited to confirmed ones.
 
-Plus/minus appears with this note wherever it is shown near defence: *Plus/minus reflects everyone on the floor. It does
-not isolate one defender.*
+A matchup reports the opponent's points, shooting, assists, turnovers and rebounds, our defender's steals and blocks, and
+the team margin. Box scores are for the whole game, so a matchup means "mainly guarded", not "every possession".
+
+**Matchup plus/minus** is our player's points minus the points of the opponent they guarded. The game shows no plus/minus,
+so this is the only one. It is `null` when the matchup is unavailable, when either score is missing, or when a defender has
+several opponents. It appears with this note: *Points scored minus points by the player guarded. Help defence and switches
+are not visible, so it does not isolate one defender.*
 
 ## Lineup optimiser
 

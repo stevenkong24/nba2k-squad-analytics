@@ -71,3 +71,14 @@ The owner's machine already runs another PostgreSQL on 5432. Ours moves rather t
 Nine sections need links, a working back button and the squad in the address, and nearly every page loads data with loading,
 error and retry states. Both libraries are widely used and small, and replace code we would otherwise write for each page.
 **Cost:** two dependencies to keep current. React Router 8 raises the minimum Node version to 22.22.
+
+## 15. Record only what the screen shows and the owner uses
+
+Platform, date, minutes, offensive and defensive rebounds and recorded plus/minus are gone. The owner does not need the
+first two, everyone plays the whole game, and the rest are not on screen.
+**Cost:** no statistics per possession, and games entered out of order appear in that order.
+
+## 16. Assumed matchups count by default
+
+The squad usually guards by position, so counting only confirmed matchups would hide most games. Assumed ones are still
+derived, never stored, and always counted separately beside the result.

@@ -9,12 +9,12 @@ import (
 
 func n(v int) *int { return &v }
 
-// Two complete games. Sums: PTS 45, FGM 17, FGA 35, 3PM 5, 3PA 13, FTM 6, FTA 8, OREB 3, AST 11, TOV 4.
+// Two complete games. Sums: PTS 45, FGM 17, FGA 35, 3PM 5, 3PA 13, FTM 6, FTA 8, AST 11, TOV 4.
 var (
-	gameA = Line{Pts: n(25), FGM: n(9), FGA: n(20), TPM: n(3), TPA: n(8), FTM: n(4), FTA: n(5), OReb: n(1), Ast: n(7), Tov: n(3)}
-	gameB = Line{Pts: n(20), FGM: n(8), FGA: n(15), TPM: n(2), TPA: n(5), FTM: n(2), FTA: n(3), OReb: n(2), Ast: n(4), Tov: n(1)}
+	gameA = Line{Pts: n(25), FGM: n(9), FGA: n(20), TPM: n(3), TPA: n(8), FTM: n(4), FTA: n(5), Ast: n(7), Tov: n(3)}
+	gameB = Line{Pts: n(20), FGM: n(8), FGA: n(15), TPM: n(2), TPA: n(5), FTM: n(2), FTA: n(3), Ast: n(4), Tov: n(1)}
 	// Attempts are all zero: a real box score, not missing data.
-	noShots = Line{Pts: n(0), FGM: n(0), FGA: n(0), TPM: n(0), TPA: n(0), FTM: n(0), FTA: n(0), OReb: n(0), Ast: n(2), Tov: n(0)}
+	noShots = Line{Pts: n(0), FGM: n(0), FGA: n(0), TPM: n(0), TPA: n(0), FTM: n(0), FTA: n(0), Ast: n(2), Tov: n(0)}
 )
 
 func without(l Line, drop func(*Line)) Line { drop(&l); return l }
@@ -49,17 +49,12 @@ func TestRatios(t *testing.T) {
 		{"eFG%", EffectiveFieldGoalPct, 19.5 / 35, 10.5 / 20, func(l *Line) { l.TPM = nil }},
 		{"TS%", TrueShootingPct, 45 / 77.04, 25 / 44.4, func(l *Line) { l.Pts = nil }},
 		{"AST/TO", AssistTurnover, 11.0 / 4, 7.0 / 3, func(l *Line) { l.Tov = nil }},
-		// Possessions: A = 20+2.2-1+3 = 24.2, B = 15+1.32-2+1 = 15.32.
-		{"possessions", Possessions, 39.52 / 2, 24.2, func(l *Line) { l.OReb = nil }},
-		{"offensive rating", OffensiveRating, 4500 / 39.52, 2500 / 24.2, func(l *Line) { l.Pts = nil }},
 	} {
 		check(t, tc.name, tc.formula([]Line{gameA, gameB}), tc.want, 2)
 		check(t, tc.name+", one game incomplete", tc.formula([]Line{gameA, without(gameB, tc.drop)}), tc.onlyA, 1)
 		checkNone(t, tc.name+", nothing recorded", tc.formula([]Line{{}, {}}), NotRecorded, 0)
 		checkNone(t, tc.name+", no games", tc.formula(nil), NoGames, 0)
-		if tc.name != "possessions" {
-			checkNone(t, tc.name+", zero denominator", tc.formula([]Line{noShots}), NoAttempts, 1)
-		}
+		checkNone(t, tc.name+", zero denominator", tc.formula([]Line{noShots}), NoAttempts, 1)
 	}
 }
 
@@ -68,7 +63,6 @@ func TestPerGame(t *testing.T) {
 	check(t, "both", PerGame([]Line{gameA, gameB}, assists), 5.5, 2)
 	check(t, "missing is not zero", PerGame([]Line{gameA, {}}, assists), 7, 1)
 	check(t, "zero counts", PerGame([]Line{gameA, {Ast: n(0)}}, assists), 3.5, 2)
-	check(t, "negative", PerGame([]Line{{PlusMinus: n(-6)}, {PlusMinus: n(2)}}, func(l Line) *int { return l.PlusMinus }), -2, 2)
 	checkNone(t, "never recorded", PerGame([]Line{{}}, assists), NotRecorded, 0)
 }
 
@@ -78,27 +72,9 @@ func TestWinRate(t *testing.T) {
 	checkNone(t, "no games", WinRate(0, 0), NoGames, 0)
 }
 
-func TestDefensiveRating(t *testing.T) {
-	check(t, "both", DefensiveRating([]Defence{{gameA, 21}, {gameB, 18}}), 3900/39.52, 2)
-	check(t, "one incomplete", DefensiveRating([]Defence{{gameA, 21}, {Line{}, 18}}), 2100/24.2, 1)
-	checkNone(t, "none", DefensiveRating(nil), NoGames, 0)
-}
-
-func TestOnlyRatingsAndPossessionsAreEstimates(t *testing.T) {
-	games := []Line{gameA}
-	for name, m := range map[string]Metric{"possessions": Possessions(games), "offence": OffensiveRating(games), "defence": DefensiveRating([]Defence{{gameA, 1}})} {
-		if !m.Estimate {
-			t.Errorf("%s is not marked as an estimate", name)
-		}
-	}
-	if TrueShootingPct(games).Estimate || FieldGoalPct(games).Estimate {
-		t.Error("shooting percentages are exact")
-	}
-}
-
 func TestSubtractAI(t *testing.T) {
-	team := Line{Minutes: n(100), Pts: n(60), FGM: n(24), FGA: n(50), Ast: n(12), Reb: nil, Tov: n(8), PlusMinus: n(25)}
-	ai := Line{Minutes: n(20), Pts: n(6), FGM: n(3), FGA: n(8), Ast: n(0), Reb: n(5), Tov: nil, PlusMinus: n(5)}
+	team := Line{Pts: n(60), FGM: n(24), FGA: n(50), Ast: n(12), Reb: nil, Tov: n(8)}
+	ai := Line{Pts: n(6), FGM: n(3), FGA: n(8), Ast: n(0), Reb: n(5), Tov: nil}
 
 	got := SubtractAI(team, ai)
 	if want := (Line{Pts: n(54), FGM: n(21), FGA: n(42), Ast: n(12)}); !reflect.DeepEqual(got, want) {

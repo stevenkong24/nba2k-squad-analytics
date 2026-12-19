@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	insertGame = `INSERT INTO games (squad_id, edition, ingestion_id, played_at, played_at_precision, our_score, opponent_score,
-		result, ended_early, fingerprint) VALUES ($1, 'nba2k27', $2, now(), 'day', $3, $4, $5, $6, $7)`
+	insertGame = `INSERT INTO games (squad_id, edition, ingestion_id, our_score, opponent_score,
+		result, ended_early, fingerprint) VALUES ($1, 'nba2k27', $2, $3, $4, $5, $6, $7)`
 	insertParticipant = `INSERT INTO game_participants (game_id, side, slot, is_ai, player_id, build_id, position_played)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`
 )
@@ -44,13 +44,12 @@ func TestGameConstraints(t *testing.T) {
 	exec(t, pool, insertParticipant, game, "ours", 4, false, nil, nil, nil)
 	exec(t, pool, insertParticipant, game, "opponent", 1, false, nil, nil, nil)
 
-	const stats = `INSERT INTO player_game_stats (participant_id, fgm, fga, tpm, reb, oreb, plus_minus)
-		SELECT id, $2, $3, $4, $5, $6, $7 FROM game_participants WHERE game_id = $1 AND side = 'ours' AND slot = 1`
-	rejects(t, pool, checkViolation, stats, game, 5, 4, nil, nil, nil, nil)
-	rejects(t, pool, checkViolation, stats, game, 2, 4, 3, nil, nil, nil)
-	rejects(t, pool, checkViolation, stats, game, -1, 4, nil, nil, nil, nil)
-	rejects(t, pool, checkViolation, stats, game, nil, nil, nil, 3, 4, nil)
-	exec(t, pool, stats, game, nil, 4, 1, nil, 2, -6)
+	const stats = `INSERT INTO player_game_stats (participant_id, fgm, fga, tpm)
+		SELECT id, $2, $3, $4 FROM game_participants WHERE game_id = $1 AND side = 'ours' AND slot = 1`
+	rejects(t, pool, checkViolation, stats, game, 5, 4, nil)
+	rejects(t, pool, checkViolation, stats, game, 2, 4, 3)
+	rejects(t, pool, checkViolation, stats, game, -1, 4, nil)
+	exec(t, pool, stats, game, nil, 4, 1)
 	if n := count(t, pool, "SELECT count(*) FROM player_game_stats WHERE fgm IS NULL AND ast IS NULL AND fga = 4"); n != 1 {
 		t.Error("a missing statistic was not stored as NULL")
 	}

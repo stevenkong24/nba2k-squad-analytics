@@ -25,13 +25,7 @@ type Metric struct {
 
 // Line is one box-score row, for a player or a team. Nil means not recorded.
 type Line struct {
-	Minutes, Pts, FGM, FGA, TPM, TPA, FTM, FTA, OReb, DReb, Reb, Ast, Stl, Blk, Tov, PF, PlusMinus *int
-}
-
-// Defence is one game seen from the defending side. Team includes AI teammates, because all five players defended.
-type Defence struct {
-	Team     Line
-	Conceded int
+	Pts, FGM, FGA, TPM, TPA, FTM, FTA, Reb, Ast, Stl, Blk, Tov, PF *int
 }
 
 // PerGame averages one statistic over the games that recorded it.
@@ -90,40 +84,6 @@ func TrueShootingPct(lines []Line) Metric {
 // WinRate is wins over games.
 func WinRate(wins, games int) Metric { return metric(float64(wins), float64(games), games, games) }
 
-// Possessions estimates how many possessions a team used per game.
-func Possessions(team []Line) Metric {
-	m := ratio(team, func(l Line) (float64, float64, bool) {
-		p, ok := possessions(l)
-		return p, 1, ok
-	})
-	m.Estimate = true
-	return m
-}
-
-// OffensiveRating estimates points scored per 100 possessions.
-func OffensiveRating(team []Line) Metric {
-	m := ratio(team, func(l Line) (float64, float64, bool) {
-		p, ok := possessions(l)
-		pts, okPts := values(l.Pts)
-		if !ok || !okPts {
-			return 0, 0, false
-		}
-		return 100 * pts[0], p, true
-	})
-	m.Estimate = true
-	return m
-}
-
-// DefensiveRating estimates points conceded per 100 possessions.
-func DefensiveRating(games []Defence) Metric {
-	m := ratio(games, func(g Defence) (float64, float64, bool) {
-		p, ok := possessions(g.Team)
-		return 100 * float64(g.Conceded), p, ok
-	})
-	m.Estimate = true
-	return m
-}
-
 // SubtractAI removes AI teammates from our team totals. A total becomes unknown when an AI teammate's value is unknown.
 func SubtractAI(team Line, ai ...Line) Line {
 	for _, a := range ai {
@@ -137,22 +97,12 @@ func SubtractAI(team Line, ai ...Line) Line {
 			*total[i] = &v
 		}
 	}
-	// Neither adds up across teammates.
-	team.Minutes, team.PlusMinus = nil, nil
 	return team
 }
 
 func (l *Line) counts() []**int {
-	return []**int{&l.Pts, &l.FGM, &l.FGA, &l.TPM, &l.TPA, &l.FTM, &l.FTA, &l.OReb, &l.DReb, &l.Reb, &l.Ast, &l.Stl, &l.Blk,
+	return []**int{&l.Pts, &l.FGM, &l.FGA, &l.TPM, &l.TPA, &l.FTM, &l.FTA, &l.Reb, &l.Ast, &l.Stl, &l.Blk,
 		&l.Tov, &l.PF}
-}
-
-func possessions(l Line) (float64, bool) {
-	v, ok := values(l.FGA, l.FTA, l.OReb, l.Tov)
-	if !ok {
-		return 0, false
-	}
-	return v[0] + ftaWeight*v[1] - v[2] + v[3], true
 }
 
 func share(lines []Line, parts func(Line) (numerator, denominator *int)) Metric {
@@ -166,7 +116,7 @@ func share(lines []Line, parts func(Line) (numerator, denominator *int)) Metric 
 }
 
 // ratio divides sums by sums, using only the games for which parts returns true.
-func ratio[T any](games []T, parts func(T) (numerator, denominator float64, ok bool)) Metric {
+func ratio(games []Line, parts func(Line) (numerator, denominator float64, ok bool)) Metric {
 	var n, d float64
 	used := 0
 	for _, g := range games {

@@ -96,23 +96,21 @@ type Extraction struct {
 }
 
 type Game struct {
-	ID                pgtype.UUID
-	SquadID           pgtype.UUID
-	Edition           string
-	IngestionID       pgtype.UUID
-	PlayedAt          time.Time
-	PlayedAtPrecision string
-	OurScore          int16
-	OpponentScore     int16
-	Result            string
-	EndedEarly        bool
-	OpponentName      *string
-	Metadata          []byte
-	Fingerprint       *string
-	Revision          int32
-	VoidedAt          *time.Time
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
+	ID            pgtype.UUID
+	SquadID       pgtype.UUID
+	Edition       string
+	IngestionID   pgtype.UUID
+	OurScore      int16
+	OpponentScore int16
+	Result        string
+	EndedEarly    bool
+	OpponentName  *string
+	Metadata      []byte
+	Fingerprint   *string
+	Revision      int32
+	VoidedAt      *time.Time
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 type GameEdition struct {
@@ -142,8 +140,6 @@ type GameTeamStat struct {
 	Tpa    *int16
 	Ftm    *int16
 	Fta    *int16
-	Oreb   *int16
-	Dreb   *int16
 	Reb    *int16
 	Ast    *int16
 	Stl    *int16
@@ -203,7 +199,6 @@ type Player struct {
 
 type PlayerGameStat struct {
 	ParticipantID pgtype.UUID
-	Minutes       *int16
 	Pts           *int16
 	Fgm           *int16
 	Fga           *int16
@@ -211,22 +206,18 @@ type PlayerGameStat struct {
 	Tpa           *int16
 	Ftm           *int16
 	Fta           *int16
-	Oreb          *int16
-	Dreb          *int16
 	Reb           *int16
 	Ast           *int16
 	Stl           *int16
 	Blk           *int16
 	Tov           *int16
 	Pf            *int16
-	PlusMinus     *int16
 	Extra         []byte
 }
 
 type PlayerGamertag struct {
 	ID          pgtype.UUID
 	PlayerID    pgtype.UUID
-	Platform    string
 	Gamertag    string
 	GamertagKey string
 	IsCurrent   bool

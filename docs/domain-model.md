@@ -6,7 +6,7 @@
 |---|---|
 | Edition | A game release, e.g. `nba2k27`. Builds, attributes and games belong to one edition. |
 | Player | A real person we track. Has gamertags and builds; may belong to several squads. |
-| Gamertag | A platform account name. The only evidence that identifies a player. |
+| Gamertag | An account name in the game. The only evidence that identifies a player. |
 | Build | A character owned by one player. Has a *build position*. |
 | Position played | Where a participant played in one game. Independent of build position. |
 | Participant | One of up to ten slots in a game, on side `ours` or `opponent`. |
@@ -50,7 +50,7 @@ erDiagram
 
 | # | Rule | Enforced by |
 |---|---|---|
-| 1 | A gamertag is unique per platform, ignoring case | Unique index |
+| 1 | A gamertag is unique, ignoring case | Unique index |
 | 2 | Only an exact gamertag match identifies a player; near matches are suggestions | Matching service |
 | 3 | A participant's build must belong to that participant's player | Composite foreign key |
 | 4 | Build position never decides position played, and neither proves which build was used | Separate columns; suggestion service |
@@ -78,4 +78,4 @@ players that is one four-player lineup, four trios and six pairs.
 Renaming adds a new current gamertag and keeps the old one, so old screenshots still match. The text seen on screen is
 stored on the participant, so history does not change when a player renames.
 
-A player can go back to a former gamertag. Nobody else can take a gamertag that a player has or had on that platform.
+A player can go back to a former gamertag. Nobody else can take a gamertag that a player has or had.

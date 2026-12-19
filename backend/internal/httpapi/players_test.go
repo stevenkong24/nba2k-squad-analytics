@@ -67,21 +67,21 @@ func TestPlayers(t *testing.T) {
 	t.Parallel()
 	c := newClient(t)
 
-	created := c.do("POST", "/players", `{"display_name":" One ","bio":"Guard","platform":"xbox","gamertag":" Tag_One "}`, 201)
+	created := c.do("POST", "/players", `{"display_name":" One ","bio":"Guard","gamertag":" Tag_One "}`, 201)
 	id := created["id"].(string)
 	tag := created["gamertags"].([]any)[0].(map[string]any)
 	if created["display_name"] != "One" || tag["gamertag"] != "Tag_One" || tag["is_current"] != true {
 		t.Errorf("created %v", created)
 	}
 
-	if got := fields(c.do("POST", "/players", `{"display_name":"No Tag"}`, 422)); got != "platform,gamertag" {
+	if got := fields(c.do("POST", "/players", `{"display_name":"No Tag"}`, 422)); got != "gamertag" {
 		t.Errorf("missing gamertag reported as %q", got)
 	}
-	if got := fields(c.do("POST", "/players", `{"display_name":" ","platform":"xbox","gamertag":"ai player"}`, 422)); got != "display_name,gamertag" {
+	if got := fields(c.do("POST", "/players", `{"display_name":" ","gamertag":"ai player"}`, 422)); got != "display_name,gamertag" {
 		t.Errorf("blank name and AI label reported as %q", got)
 	}
 
-	taken := c.do("POST", "/players", `{"display_name":"Thief","platform":"xbox","gamertag":"TAG_ONE"}`, 409)
+	taken := c.do("POST", "/players", `{"display_name":"Thief","gamertag":"TAG_ONE"}`, 409)
 	if taken["type"] != "gamertag_taken" || fields(taken) != "gamertag" {
 		t.Errorf("got %v", taken)
 	}
@@ -119,12 +119,12 @@ func TestGamertagHistory(t *testing.T) {
 	t.Parallel()
 	c := newClient(t)
 	register := func(name, tag string) string {
-		return c.do("POST", "/players", `{"display_name":"`+name+`","platform":"xbox","gamertag":"`+tag+`"}`, 201)["id"].(string)
+		return c.do("POST", "/players", `{"display_name":"`+name+`","gamertag":"`+tag+`"}`, 201)["id"].(string)
 	}
 	one, two := register("One", "First"), register("Two", "Other")
-	set := func(id, platform, tag string, status int) map[string]any {
+	set := func(id, tag string, status int) map[string]any {
 		t.Helper()
-		return c.do("POST", "/players/"+id+"/gamertags", `{"platform":"`+platform+`","gamertag":"`+tag+`"}`, status)
+		return c.do("POST", "/players/"+id+"/gamertags", `{"gamertag":"`+tag+`"}`, status)
 	}
 	tags := func(p map[string]any) string {
 		var out []string
@@ -134,44 +134,43 @@ func TestGamertagHistory(t *testing.T) {
 			if g["is_current"].(bool) {
 				mark = "*"
 			}
-			out = append(out, g["platform"].(string)+":"+g["gamertag"].(string)+mark)
+			out = append(out, g["gamertag"].(string)+mark)
 		}
 		return strings.Join(out, " ")
 	}
 
-	for _, step := range []struct{ platform, tag, want string }{
-		{"xbox", " Second ", "xbox:Second* xbox:First"},
-		{"playstation", "Second", "playstation:Second* xbox:Second* xbox:First"},
-		{"xbox", "FIRST", "playstation:Second* xbox:FIRST* xbox:Second"},
-		{"xbox", "FIRST", "playstation:Second* xbox:FIRST* xbox:Second"},
+	for _, step := range []struct{ tag, want string }{
+		{" Second ", "Second* First"},
+		{"FIRST", "FIRST* Second"},
+		{"FIRST", "FIRST* Second"},
 	} {
-		if got := tags(set(one, step.platform, step.tag, 200)); got != step.want {
-			t.Errorf("after %s %q: got %s, want %s", step.platform, step.tag, got, step.want)
+		if got := tags(set(one, step.tag, 200)); got != step.want {
+			t.Errorf("after %q: got %s, want %s", step.tag, got, step.want)
 		}
 	}
 
 	for _, tag := range []string{"first", "SECOND"} { // held now, held formerly
-		if p := set(two, "xbox", tag, 409); p["type"] != "gamertag_taken" {
+		if p := set(two, tag, 409); p["type"] != "gamertag_taken" {
 			t.Errorf("%s: got %v", tag, p)
 		}
 	}
-	if got := tags(c.do("GET", "/players/"+two, "", 200)); got != "xbox:Other*" {
+	if got := tags(c.do("GET", "/players/"+two, "", 200)); got != "Other*" {
 		t.Errorf("a refused rename changed the player: %s", got)
 	}
 	for _, tag := range []string{"first", "second"} {
-		if n := c.count("SELECT count(*) FROM player_gamertags WHERE platform = 'xbox' AND gamertag_key = $1 AND player_id = $2", tag, one); n != 1 {
+		if n := c.count("SELECT count(*) FROM player_gamertags WHERE gamertag_key = $1 AND player_id = $2", tag, one); n != 1 {
 			t.Errorf("%s does not resolve to the player", tag)
 		}
 	}
-	set(one, "xbox", "", 422)
-	set("00000000-0000-0000-0000-000000000000", "xbox", "Fine", 404)
+	set(one, "", 422)
+	set("00000000-0000-0000-0000-000000000000", "Fine", 404)
 
 	// Two players ask for the same new gamertag at once.
 	codes := make(chan int, 2)
 	for _, id := range []string{one, two} {
 		go func() {
 			rec := httptest.NewRecorder()
-			c.api(rec, "POST", "/players/"+id+"/gamertags", `{"platform":"xbox","gamertag":"Contested"}`)
+			c.api(rec, "POST", "/players/"+id+"/gamertags", `{"gamertag":"Contested"}`)
 			codes <- rec.Code
 		}()
 	}
