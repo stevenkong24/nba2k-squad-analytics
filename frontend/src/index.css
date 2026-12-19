@@ -1,1 +1,76 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+
+/* docs/design-system.md explains every token. Tailwind's own palette is removed, so only these colours exist. */
+@theme {
+  --color-*: initial;
+  --color-ground: #0f1a1f;
+  --color-panel: #17252b;
+  --color-raised: #20323a;
+  --color-line: #33474f;
+  --color-control: #738a92;
+  --color-ink: #edf2ef;
+  --color-quiet: #a6b8bb;
+  --color-accent: #f2bd5c;
+  --color-on-accent: #0f1a1f;
+  --color-win: #45b8e8;
+  --color-loss: #ff8f73;
+  --color-danger: #ff9c9c;
+  --color-series-1: #f2bd5c;
+  --color-series-2: #45b8e8;
+  --color-series-3: #9a6cf0;
+  --color-series-4: #f4f7f5;
+
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-note: 0.8125rem;
+  --text-note--line-height: 1.4;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5;
+  --text-section: 1.125rem;
+  --text-section--line-height: 1.3;
+  --text-title: 1.625rem;
+  --text-title--line-height: 1.15;
+  --text-score: 3.5rem;
+  --text-score--line-height: 1;
+
+  --radius-*: initial;
+  --radius-mark: 2px;
+  --radius-control: 4px;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-size: 100%;
+  }
+  body {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+  h1,
+  h2 {
+    font-stretch: 115%;
+    font-weight: 650;
+  }
+  /* Narrow, equal-width digits keep dense columns aligned. */
+  table {
+    font-stretch: 88%;
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

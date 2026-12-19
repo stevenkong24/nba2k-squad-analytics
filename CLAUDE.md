@@ -32,6 +32,7 @@ Docker Compose.
 | Endpoints and error format | `docs/api-contracts.md` |
 | Formulas, reliability, recalculation | `docs/analytics.md` |
 | Extraction, matching, confirmation | `docs/screenshot-ingestion.md` |
+| Colours, type, states and charts | `docs/design-system.md` |
 | Issue order and coverage | `docs/development-roadmap.md` |
 | Why it is this way | `docs/decisions/README.md` |
 
@@ -82,7 +83,7 @@ Docker Compose.
 ## Frontend
 
 - Dark, dense sports-analytics style. No decorative charts, gradient filler or walls of cards.
-- Use the shared tokens and components once the design-system issue lands.
+- Use only the tokens in `frontend/src/index.css`. Tailwind's own colours and text sizes are switched off.
 - Every view has loading, empty, error and success states, works by keyboard and shows sample sizes.
 - Use the UI UX Pro Max skill for design decisions, and Frontend Design if it is installed.
 

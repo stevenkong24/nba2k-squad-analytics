@@ -3,7 +3,7 @@
 Local-first analytics for an NBA 2K27 Rec squad: which players, builds, positions and lineups work, based on verified
 game data.
 
-**Status:** architecture and tooling only. No product features exist yet. Work is tracked in GitHub issues; see the
+**Status:** early. The API stores squads, players and gamertags; there are no pages yet. Work is tracked in GitHub issues; see the
 [roadmap](docs/development-roadmap.md).
 
 ## Requirements
