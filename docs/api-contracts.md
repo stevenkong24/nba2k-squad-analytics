@@ -9,7 +9,10 @@ JSON over REST under `/api/v1`. Only `GET /health` exists today; the rest is the
 - Request bodies reject unknown fields.
 - Lists take `limit` (default 25, maximum 100), `offset`, `sort` (`-played_at` is descending) and documented filters, and
   return `{"items": [], "total": 0, "limit": 25, "offset": 0}`.
-- Editable resources have a `revision`. Updates send the one they read, and a mismatch returns 409.
+- Endpoints marked as needing a `revision` must send the one they read. A mismatch returns 409.
+- JSON bodies are limited to 1 MiB.
+- Every response has an `X-Request-ID` header, which matches `request_id` in errors and in the server log.
+- Requests that change data are refused when a browser sends them from another website.
 
 Errors use `application/problem+json`:
 
@@ -18,7 +21,7 @@ Errors use `application/problem+json`:
   "type": "validation_failed",
   "title": "The request is not valid",
   "status": 422,
-  "request_id": "0199…",
+  "request_id": "J5K2…",
   "errors": [{ "field": "participants[2].stats.fgm", "code": "made_exceeds_attempted", "message": "…" }]
 }
 ```
@@ -26,9 +29,10 @@ Errors use `application/problem+json`:
 | Status | Types |
 |---|---|
 | 400 | `malformed_request` |
-| 404 | `not_found` |
+| 403 | `cross_origin` |
+| 404 | `not_found` (also an unknown path or method) |
 | 409 | `revision_conflict`, `gamertag_taken`, `duplicate_game`, `invalid_state` |
-| 413, 415 | `upload_too_large`, `unsupported_image` |
+| 413, 415 | `too_large`, `unsupported_image` |
 | 422 | `validation_failed`, `unacknowledged_warnings` |
 | 500 | `internal` (details are logged, not returned) |
 

@@ -33,6 +33,7 @@ All under `backend/internal/`. Packages are created when their first issue needs
 | `reports` | Loads source rows, calls `analytics`, manages snapshots | `db`, `analytics`, `lineups`, `matchups` |
 | `audit` | Append-only change records | `db` |
 | `db` | Generated SQLC code | Nothing |
+| `fault` | Expected errors that may be shown to a user | Nothing; any package may import it |
 
 Rules:
 

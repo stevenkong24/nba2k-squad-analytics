@@ -3,26 +3,28 @@ package httpapi
 
 import (
 	"context"
-	"encoding/json"
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
 )
 
 // New returns the API handler. ping reports whether the database is reachable.
 func New(ping func(context.Context) error) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, r *http.Request) {
+	mux.Handle("GET /api/v1/health", handler(func(w http.ResponseWriter, r *http.Request) error {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
 		status, code := "ok", http.StatusOK
 		if err := ping(ctx); err != nil {
-			slog.ErrorContext(ctx, "database ping failed", "error", err)
+			slog.ErrorContext(ctx, "database ping failed", "request_id", requestID(ctx), "error", err)
 			status, code = "database_unavailable", http.StatusServiceUnavailable
 		}
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(code)
-		_ = json.NewEncoder(w).Encode(map[string]string{"status": status})
-	})
-	return mux
+		return writeJSON(w, r, code, map[string]string{"status": status})
+	}))
+	mux.Handle("/", handler(func(http.ResponseWriter, *http.Request) error {
+		return fault.New(fault.NotFound, "No such endpoint")
+	}))
+	return observe(sameOrigin(mux))
 }
