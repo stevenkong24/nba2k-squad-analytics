@@ -1,0 +1,77 @@
+# API contracts
+
+JSON over REST under `/api/v1`. Only `GET /health` exists today; the rest is the contract that issues implement.
+
+## Conventions
+
+- Field names are `snake_case`. IDs are UUID strings. Times are RFC 3339 in UTC.
+- Unknown values are `null`, never omitted and never zero.
+- Request bodies reject unknown fields.
+- Lists take `limit` (default 25, maximum 100), `offset`, `sort` (`-played_at` is descending) and documented filters, and
+  return `{"items": [], "total": 0, "limit": 25, "offset": 0}`.
+- Editable resources have a `revision`. Updates send the one they read, and a mismatch returns 409.
+
+Errors use `application/problem+json`:
+
+```json
+{
+  "type": "validation_failed",
+  "title": "The request is not valid",
+  "status": 422,
+  "request_id": "0199…",
+  "errors": [{ "field": "participants[2].stats.fgm", "code": "made_exceeds_attempted", "message": "…" }]
+}
+```
+
+| Status | Types |
+|---|---|
+| 400 | `malformed_request` |
+| 404 | `not_found` |
+| 409 | `revision_conflict`, `gamertag_taken`, `duplicate_game`, `invalid_state` |
+| 413, 415 | `upload_too_large`, `unsupported_image` |
+| 422 | `validation_failed`, `unacknowledged_warnings` |
+| 500 | `internal` (details are logged, not returned) |
+
+Every metric has the same shape:
+
+```json
+{ "value": 0.541, "sample_size": 12, "reliability": "low", "estimate": false, "unavailable_reason": null }
+```
+
+## Endpoints
+
+`S` stands for `/squads/{squad_id}`.
+
+| Method and path | Purpose |
+|---|---|
+| `GET POST /squads`, `GET PATCH S` | Squads |
+| `GET POST S/members`, `DELETE S/members/{player_id}` | Membership; delete ends it and keeps history |
+| `GET POST /players`, `GET PATCH /players/{id}` | Players; `PATCH` can archive |
+| `POST /players/{id}/gamertags` | Add or rename |
+| `GET POST /players/{id}/builds`, `GET PATCH /builds/{id}` | Builds with attributes |
+| `GET /editions/{code}/attributes` | Attribute definitions |
+| `POST S/ingestions` | Multipart: `kind`, `edition`, one or more images. Returns 202 |
+| `GET S/ingestions`, `GET S/ingestions/{id}` | Status, extraction, draft, findings, suggestions |
+| `PUT S/ingestions/{id}/draft` | Save corrections; needs `revision` |
+| `POST S/ingestions/{id}/extractions` | Retry extraction |
+| `POST S/ingestions/{id}/confirm` | Persist; sends `revision` and `acknowledged_warnings` |
+| `POST S/ingestions/{id}/discard` | Abandon |
+| `GET S/uploads/{id}/image` | Original image |
+| `GET S/games`, `GET S/games/{id}` | Filters: date, result, player, build, position, lineup |
+| `PUT S/games/{id}` | Correct; needs `revision` and `reason` |
+| `POST S/games/{id}/void`, `POST S/games/{id}/restore` | Exclude from analytics, or include again; needs `reason` |
+| `GET S/games/{id}/history` | Audit entries |
+| `GET PUT S/games/{id}/assignments` | Defensive assignments |
+| `GET S/analytics/overview` | Squad totals, form and leaders |
+| `GET S/analytics/trends` | Series by game or week |
+| `GET S/analytics/players`, `…/players/{id}` | Ranking, detail, position splits |
+| `GET S/analytics/builds`, `…/builds/{id}` | Ranking, detail, compatibility |
+| `GET S/analytics/players/{id}/teammates` | With and without |
+| `GET S/analytics/lineups?size=4`, `…/lineups/{id}` | Search and detail for sizes 2–4 |
+| `GET S/analytics/combinations?by=build&size=4` | Groups by build or position |
+| `GET S/analytics/compare?type=&ids=` | Two to four players, builds or lineups |
+| `GET S/analytics/matchups` | Filters: classification, defender, positions |
+| `POST S/optimiser/evaluate` | Score one configuration |
+| `POST S/optimiser/recommend` | Rank candidates from allowed players, builds, positions and weights |
+
+Analytics endpoints accept `from`, `to`, `edition` and `min_games` where relevant.

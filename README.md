@@ -1,0 +1,34 @@
+# NBA 2K Squad Analytics
+
+Local-first analytics for an NBA 2K27 Rec squad: which players, builds, positions and lineups work, based on verified
+game data.
+
+**Status:** architecture and tooling only. No product features exist yet. Work is tracked in GitHub issues; see the
+[roadmap](docs/development-roadmap.md).
+
+## Requirements
+
+Go 1.26, Node 22.13 or newer, Make, and Docker with Compose.
+
+## Run it
+
+```bash
+make setup     # install dependencies and create .env
+make db-up     # start PostgreSQL on localhost
+make migrate   # create the schema
+make api       # http://127.0.0.1:8080/api/v1/health
+make web       # in another terminal; prints the address
+```
+
+Change `POSTGRES_PASSWORD` in `.env`, and in `DATABASE_URL`, before the first `make db-up`. Stop PostgreSQL with
+`make db-down`; the data stays in a Docker volume.
+
+`make db-up` and `make migrate` have not been tested yet, because Docker was not available when they were written.
+
+## Test it
+
+`make check` runs formatting checks, linters, unit tests and the production build. It needs no database.
+
+## Documentation
+
+Start with [CLAUDE.md](CLAUDE.md) for the working rules and [docs/architecture.md](docs/architecture.md) for the design.

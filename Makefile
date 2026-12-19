@@ -1,0 +1,53 @@
+-include .env
+export
+
+# Pinned tools, built from source; checksums are verified against sum.golang.org.
+GOOSE := go run github.com/pressly/goose/v3/cmd/goose@v3.30.2
+SQLC  := CGO_ENABLED=0 go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+LINT  := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+
+.PHONY: help setup db-up db-down migrate migrate-status generate api web fmt lint test check
+
+help: ## List commands
+	@grep -hE '^[a-z-]+:.*##' Makefile | awk -F ':.*## ' '{printf "%-16s %s\n", $$1, $$2}'
+
+setup: ## Install dependencies and create .env if missing
+	test -f .env || cp .env.example .env
+	cd backend && go mod download
+	cd frontend && npm ci --ignore-scripts
+
+db-up: ## Start PostgreSQL and wait until healthy
+	docker compose up -d --wait
+
+db-down: ## Stop PostgreSQL (data is kept)
+	docker compose down
+
+migrate: ## Apply all migrations
+	cd backend && $(GOOSE) -dir migrations postgres "$(DATABASE_URL)" up
+
+migrate-status: ## Show migration status
+	cd backend && $(GOOSE) -dir migrations postgres "$(DATABASE_URL)" status
+
+generate: ## Regenerate SQLC code
+	cd backend && $(SQLC) generate
+
+api: ## Run the API
+	cd backend && go run ./cmd/server
+
+web: ## Run the frontend dev server
+	cd frontend && npm run dev
+
+fmt: ## Format all code
+	cd backend && gofmt -w .
+	cd frontend && npm run fmt
+
+lint: ## Lint and type-check
+	cd backend && test -z "$$(gofmt -l .)" && go vet ./... && $(LINT) run
+	cd frontend && npm run lint
+
+test: ## Run unit tests
+	cd backend && go test ./...
+	cd frontend && npm test
+
+check: lint test ## Everything that must pass before a commit
+	cd frontend && npm run build

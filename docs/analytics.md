@@ -1,0 +1,105 @@
+# Analytics
+
+Every number is computed in the Go `analytics` package from verified, non-voided games. `formula_version` is a constant
+that changes whenever a result could change.
+
+## Missing data
+
+- A value with no usable input is `null` with a reason, never zero.
+- Every metric returns its own sample size, because a statistic may be missing from some games.
+- A ratio uses only games where all of its inputs are present.
+- A zero denominator gives `null` (`no_attempts`).
+- Season ratios are sums divided by sums, not averages of per-game ratios.
+
+## Individual formulas
+
+| Metric | Formula |
+|---|---|
+| Per-game value | `sum(stat) / games where stat is present` |
+| FG%, 3P%, FT% | `made / attempted` |
+| eFG% | `(FGM + 0.5 × 3PM) / FGA` |
+| TS% | `PTS / (2 × (FGA + 0.44 × FTA))` |
+| AST/TO | `AST / TOV` |
+| Win rate | `wins / games` |
+| Rebound share | `REB / (our REB + opponent REB)`, adjusted by minutes when every teammate's are known |
+| Usage proxy | `(FGA + 0.44 × FTA + TOV)` divided by the same sum for our team |
+| Scoring share | `PTS / team PTS` |
+
+Rebound share and the usage proxy are labelled **estimate**. They need complete team rows and are `null` otherwise.
+The 0.44 factor comes from real basketball and has not been checked against NBA 2K.
+
+## Team and lineup formulas
+
+| Metric | Formula |
+|---|---|
+| Possessions (estimate) | `FGA + 0.44 × FTA − OREB + TOV` |
+| Offensive rating | `100 × points scored / possessions` |
+| Defensive rating | `100 × points conceded / possessions` |
+| Scoring margin | `mean(points scored − points conceded)` |
+
+Team totals come from the verified totals row, or from adding all five participants when every value is present. The
+unregistered fifth teammate is part of every team total, so lineup results are never the squad's doing alone. The
+interface says so.
+
+## Sample size and reliability
+
+| Games | Tier | Treatment |
+|---|---|---|
+| 0–4 | Insufficient | Shown with counts; excluded from rankings and recommendations |
+| 5–14 | Low | Ranked, flagged |
+| 15–29 | Moderate | Ranked |
+| 30+ | High | Ranked |
+
+Rankings sort by **adjusted win rate**: `(wins + 10 × squad win rate) / (games + 10)`. This pulls small samples towards
+the squad's average, so a 2–0 lineup cannot outrank a 30–15 one. The raw win rate, the record and a 95% Wilson interval
+are always shown beside it. Tier limits and the weight of 10 are starting choices, kept as named constants in one file.
+
+## Lineups and combinations
+
+Pairs, trios and four-player lineups use the same aggregation over `lineup_games`. Build combinations ignore position,
+position combinations ignore player and build; both group the same rows differently. "With and without" compares a
+player's games with a given teammate against their other games and is labelled as association, not cause.
+
+## Defence
+
+| Classification | Source |
+|---|---|
+| Confirmed | A person recorded it |
+| Assumed | No record; exactly one opponent played the defender's position. Derived when read |
+| Unavailable | Marked unknown, or positions are missing or ambiguous |
+
+Results are never merged across classifications; confirmed is the default filter. A matchup reports the opponent's points,
+shooting, assists, turnovers and rebounds, our defender's steals and blocks, and the team margin. Box scores are for the
+whole game, so a confirmed matchup means "mainly guarded", not "every possession".
+
+Plus/minus appears with this note wherever it is shown near defence: *Plus/minus reflects everyone on the floor. It does
+not isolate one defender.*
+
+## Lineup optimiser
+
+A candidate is four members, each with a build and a position, all positions different.
+
+1. Each component becomes a 0–100 score: `50 + 50 × clamp((value − squad average) / scale, −1, 1)`. Scales are fixed,
+   documented constants. Turnovers and points conceded are inverted.
+2. Each value is first shrunk towards the squad average by the same rule as win rate.
+3. The overall score is the weighted mean of available components. Missing components are listed and their weights shared
+   among the rest; below half of the total weight, there is no overall score.
+
+| Output | When |
+|---|---|
+| `historical` | The exact lineup has at least 5 games |
+| `projection` | It does not, but every pair has at least 5 games. Uses pair results, in a separate field |
+| `insufficient_evidence` | Otherwise. No score, shown as unknown |
+
+Components: win rate, scoring margin, offence, defence, individual efficiency, turnovers, rebounding, assists and build
+compatibility (the adjusted win rate of its build pairs). Opponent composition is a filter on the historical games, with
+the reduced sample size shown. Presets are balanced, offence and defence. Explanations are generated from component scores.
+
+## Recalculation
+
+`squads.data_revision` rises in the same transaction as any change to verified data. A snapshot is valid only if its
+`data_revision` and `formula_version` are both current; otherwise the read recomputes it from source rows and stores it.
+Corrections therefore need no list of affected statistics, and a stale number cannot be served. Filtered requests always
+compute from source. Lineup membership is rewritten inside the transaction that changes the game.
+
+A verification command recomputes everything from source and compares it with stored snapshots.

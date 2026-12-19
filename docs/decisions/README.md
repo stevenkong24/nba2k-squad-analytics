@@ -1,0 +1,56 @@
+# Decisions
+
+One entry per decision. Add a new entry rather than rewriting an old one; mark replaced entries as superseded.
+
+## 1. Modular monolith with an in-process worker
+
+One Go binary serves the API and runs extractions. Four users do not justify a broker or separate services.
+**Cost:** a restart interrupts running extractions. Leases make them retry.
+
+## 2. The extractions table is the queue
+
+`FOR UPDATE SKIP LOCKED` on `extractions` gives retries and history without another table or dependency.
+**Cost:** a second kind of background job would need its own table or a general queue.
+
+## 3. Screenshots on disk, metadata in PostgreSQL
+
+Files are named by SHA-256 under `data/uploads/`, which removes duplicate files and keeps the database small.
+**Cost:** a backup must include both.
+
+## 4. Analytics computed from source, cached by revision
+
+Any change to verified data raises `squads.data_revision`, which makes every snapshot for that squad stale. We rejected
+incremental counters because a missed adjustment leaves wrong numbers that nobody notices.
+**Cost:** the first read after a change recomputes. Expected volume is thousands of games; an issue measures it.
+
+## 5. Attributes as rows
+
+`attribute_definitions` and `build_attributes` instead of columns or free-form JSON. A new edition needs no DDL, and
+foreign keys still reject unknown attributes.
+**Cost:** reading a build takes a join.
+
+## 6. Assumed matchups are never stored
+
+They are derived when read, so a guess cannot later be mistaken for a fact.
+
+## 7. A lineup is the registered players, not all five
+
+The fifth Rec teammate is usually a stranger. Including them would make nearly every lineup unique.
+**Cost:** results include an influence the lineup does not name, so the interface says so.
+
+## 8. Games are voided, not deleted
+
+History and original evidence stay available. Voided games are left out of analytics and duplicate checks.
+
+## 9. Standard library router, pgx, SQLC and goose
+
+`net/http` covers method and path routing. SQL stays visible and typed. goose and SQLC read the same migration files.
+
+## 10. Claude as the first vision provider
+
+Proposed, not final. The adapter sits behind `vision.Extractor`, so the choice is reversible. It needs an API key and
+costs money per screenshot. The issue that builds it must confirm current models, limits and pricing first.
+
+## 11. No generated API client yet
+
+TypeScript types are written by hand beside the client. Revisit if the two drift apart.
