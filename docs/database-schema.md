@@ -1,6 +1,6 @@
 # Database schema
 
-PostgreSQL 18. This is the target design. **Only `game_editions` has a migration so far.** Each slice below is delivered and tested by its own issue. Once a migration lands it is
+PostgreSQL 18. This is the target design. Each slice below is delivered and tested by its own issue, and slices marked *migrated* exist. Once a migration lands it is
 authoritative; update this file in the same change.
 
 ## Conventions
@@ -11,7 +11,7 @@ authoritative; update this file in the same change.
 - Unknown is `NULL`. No statistic column has a default.
 - Squad-owned rows carry `squad_id`, so queries and constraints can stay inside one squad.
 
-## Slice 1: identity
+## Slice 1: identity (migrated)
 
 | Table | Columns | Constraints |
 |---|---|---|
@@ -19,7 +19,7 @@ authoritative; update this file in the same change.
 | `users` | `id`, `display_name`, `created_at` | Future-ready; nothing authenticates yet |
 | `squads` | `id`, `name`, `data_revision bigint default 0`, timestamps | |
 | `players` | `id`, `user_id?`, `display_name`, `bio?`, `archived_at?`, timestamps | `user_id` unique |
-| `player_gamertags` | `id`, `player_id`, `platform`, `gamertag`, `gamertag_key`, `is_current`, `created_at` | `gamertag_key` generated as `lower(gamertag)`; unique `(platform, gamertag_key)`; one current per player and platform |
+| `player_gamertags` | `id`, `player_id`, `platform`, `gamertag`, `gamertag_key`, `is_current`, `created_at` | `gamertag_key` generated as `lower(gamertag)`; unique `(platform, gamertag_key)`; one current per player and platform; `platform` is `playstation`, `xbox`, `switch` or `pc`; the label `AI Player` is refused |
 | `squad_memberships` | `id`, `squad_id`, `player_id`, `joined_at`, `left_at?` | One active membership per squad and player |
 
 ## Slice 2: audit

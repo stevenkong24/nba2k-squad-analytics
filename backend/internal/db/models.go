@@ -4,7 +4,55 @@
 
 package db
 
+import (
+	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
 type GameEdition struct {
 	Code string
 	Name string
+}
+
+type Player struct {
+	ID          pgtype.UUID
+	UserID      pgtype.UUID
+	DisplayName string
+	Bio         *string
+	ArchivedAt  *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type PlayerGamertag struct {
+	ID          pgtype.UUID
+	PlayerID    pgtype.UUID
+	Platform    string
+	Gamertag    string
+	GamertagKey string
+	IsCurrent   bool
+	CreatedAt   time.Time
+}
+
+type Squad struct {
+	ID           pgtype.UUID
+	Name         string
+	DataRevision int64
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type SquadMembership struct {
+	ID       pgtype.UUID
+	SquadID  pgtype.UUID
+	PlayerID pgtype.UUID
+	JoinedAt time.Time
+	LeftAt   *time.Time
+}
+
+type User struct {
+	ID          pgtype.UUID
+	DisplayName string
+	CreatedAt   time.Time
 }
