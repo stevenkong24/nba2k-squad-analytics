@@ -33,6 +33,8 @@ PostgreSQL listens on port 5433, so it can run beside another PostgreSQL on the 
 `make test-integration` runs the database tests and needs `make db-up`. Each test creates and drops its own database, so
 your data is never touched.
 
+GitHub Actions runs both, and checks that generated code is current, on every push to `main` and every pull request.
+
 ## Documentation
 
 Start with [CLAUDE.md](CLAUDE.md) for the working rules and [docs/architecture.md](docs/architecture.md) for the design.
