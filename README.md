@@ -20,15 +20,18 @@ make api       # http://127.0.0.1:8080/api/v1/health
 make web       # in another terminal; prints the address
 ```
 
-Change `POSTGRES_PASSWORD` in `.env`, and in `DATABASE_URL`, before the first `make db-up`. Stop PostgreSQL with
+Change `POSTGRES_PASSWORD` in `.env`, and in both database URLs, before the first `make db-up`. Stop PostgreSQL with
 `make db-down`; the data stays in a Docker volume.
 
 PostgreSQL listens on port 5433, so it can run beside another PostgreSQL on the usual 5432. To change it, edit both
-`POSTGRES_PORT` and `DATABASE_URL`.
+`POSTGRES_PORT` and both database URLs.
 
 ## Test it
 
 `make check` runs formatting checks, linters, unit tests and the production build. It needs no database.
+
+`make test-integration` runs the database tests and needs `make db-up`. Each test creates and drops its own database, so
+your data is never touched.
 
 ## Documentation
 

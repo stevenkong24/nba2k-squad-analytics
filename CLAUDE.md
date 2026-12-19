@@ -18,6 +18,7 @@ Playwright is planned and not installed yet.
 | `make db-up`, `make migrate` | Start PostgreSQL, apply migrations |
 | `make api`, `make web` | Run backend, frontend |
 | `make generate` | After changing migrations or queries |
+| `make test-integration` | Database tests; needs `make db-up` |
 | `make fmt`, `make check` | Format; lint, test and build before every commit |
 
 ## Where to look
@@ -88,7 +89,7 @@ Playwright is planned and not installed yet.
 
 - Pure logic gets unit tests. Constraints, transactions and queries get integration tests on real PostgreSQL.
 - Use anonymised fixtures. Never commit real gamertags or screenshots.
-- Run the narrow test first, then `make check`. Never report a check that was not run.
+- Run the narrow test first, then `make check`, and `make test-integration` for database work. Never report a check that was not run.
 
 ## Workflow
 
