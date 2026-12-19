@@ -12,16 +12,13 @@ import {
   ApiError,
   type Attribute,
   type Build,
-  type List,
-  type Member,
   type Squad,
 } from "../../api/client";
 import { LinkButton } from "../../components/Button";
 import { Form, SelectField, TextField } from "../../components/Form";
 import { Failure, Loading, Notice } from "../../components/states";
-import { feet, toBuild } from "./convert";
-
-const edition = "nba2k27"; // the only edition this version supports
+import { toBuild, toTexts } from "./convert";
+import { edition, useAttributes, useMembers } from "./queries";
 
 const positions = ["PG", "SG", "SF", "PF", "C"].map((p) => ({
   value: p,
@@ -31,11 +28,7 @@ const positions = ["PG", "SG", "SF", "PF", "C"].map((p) => ({
 export function NewBuild() {
   const squad = useOutletContext<Squad>();
   const [params] = useSearchParams();
-  const members = useQuery({
-    queryKey: ["members", squad.id],
-    queryFn: ({ signal }) =>
-      api<List<Member>>(`/squads/${squad.id}/members?limit=100`, { signal }),
-  });
+  const members = useMembers(squad.id);
   const title = <title>Add build – NBA 2K Squad Analytics</title>;
   if (!members.data)
     return (
@@ -153,12 +146,7 @@ function Fields({
   const squad = useOutletContext<Squad>();
   const queries = useQueryClient();
   const navigate = useNavigate();
-  const attributes = useQuery({
-    queryKey: ["attributes", edition],
-    queryFn: ({ signal }) =>
-      api<List<Attribute>>(`/editions/${edition}/attributes`, { signal }),
-    staleTime: Infinity,
-  });
+  const attributes = useAttributes(edition);
   if (!attributes.data)
     return attributes.error ? (
       <Failure
@@ -169,12 +157,7 @@ function Fields({
       <Loading what="attributes" />
     );
 
-  const ratings = attributes.data.items;
-  const categories = [...new Set(ratings.map((a) => a.category))];
   const list = `/squads/${squad.id}/builds`;
-  const number = (value: number | null | undefined) => value ?? "";
-  const length = (value: number | null | undefined) =>
-    value == null ? "" : feet(value);
   return (
     <Form
       submit={submit}
@@ -189,45 +172,76 @@ function Fields({
         Leave a number empty if you don't know it. It stays unknown and is never
         counted as zero.
       </p>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <BuildFields
+        ratings={attributes.data.items}
+        texts={build ? toTexts(build) : {}}
+      >
+        {children}
+      </BuildFields>
+    </Form>
+  );
+}
+
+/** Every value of a build, inside a Form. A note says something about one field. */
+export function BuildFields({
+  ratings,
+  texts,
+  note = () => undefined,
+  children,
+}: {
+  ratings: Attribute[];
+  texts: Record<string, string>;
+  note?: (field: string) => ReactNode;
+  children?: ReactNode;
+}) {
+  const categories = [...new Set(ratings.map((a) => a.category))];
+  return (
+    <div className="@container grid gap-4">
+      <div className="grid gap-4 @lg:grid-cols-2 @4xl:grid-cols-4">
         {children}
         <TextField
           name="nickname"
+          hint={note("nickname")}
           label="Build name"
-          defaultValue={build?.nickname}
+          defaultValue={texts.nickname}
         />
         <SelectField
           name="position"
+          hint={note("position")}
           label="Build position"
           options={positions}
-          defaultValue={build?.position}
+          defaultValue={texts.position}
         />
         <TextField
           name="overall"
+          hint={note("overall")}
           label="Overall"
           inputMode="numeric"
-          defaultValue={number(build?.overall)}
+          defaultValue={texts.overall}
         />
         <TextField
           name="height_in"
+          hint={note("height_in")}
           label="Height (feet and inches)"
           placeholder="6'7"
-          defaultValue={length(build?.height_in)}
+          defaultValue={texts.height_in}
         />
         <TextField
           name="weight_lb"
+          hint={note("weight_lb")}
           label="Weight (pounds)"
           inputMode="numeric"
-          defaultValue={number(build?.weight_lb)}
+          defaultValue={texts.weight_lb}
         />
         <TextField
           name="wingspan_in"
+          hint={note("wingspan_in")}
           label="Wingspan (feet and inches)"
           placeholder="6'11"
-          defaultValue={length(build?.wingspan_in)}
+          defaultValue={texts.wingspan_in}
         />
       </div>
-      <div className="grid gap-x-6 gap-y-8 border-t border-line pt-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid gap-x-6 gap-y-8 border-t border-line pt-4 @lg:grid-cols-2 @2xl:grid-cols-3 @6xl:grid-cols-6">
         {categories.map((category) => (
           <fieldset key={category} className="grid content-start gap-3">
             <legend className="mb-2 text-section font-bold [font-stretch:78%] first-letter:uppercase">
@@ -239,14 +253,15 @@ function Fields({
                 <TextField
                   key={a.key}
                   name={`attributes.${a.key}`}
+                  hint={note(`attributes.${a.key}`)}
                   label={a.label}
                   inputMode="numeric"
-                  defaultValue={number(build?.attributes[a.key])}
+                  defaultValue={texts[`attributes.${a.key}`]}
                 />
               ))}
           </fieldset>
         ))}
       </div>
-    </Form>
+    </div>
   );
 }

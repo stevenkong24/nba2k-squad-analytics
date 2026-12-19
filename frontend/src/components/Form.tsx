@@ -23,11 +23,17 @@ export function Form({
   save,
   submit,
   onCancel,
+  errors = {},
+  blocked = false,
   children,
 }: {
   save: (values: Record<string, string>) => Promise<unknown>;
   submit: string;
   onCancel?: () => void;
+  /** Problems that are known before submitting, by field. */
+  errors?: Record<string, string>;
+  /** Makes submitting impossible. Say why nearby. */
+  blocked?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLFormElement>(null);
@@ -72,14 +78,14 @@ export function Form({
       className="mt-4 grid gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (mutation.isPending) return;
+        if (mutation.isPending || blocked) return;
         const values: Record<string, string> = {};
         for (const [name, value] of new FormData(e.currentTarget))
           if (typeof value === "string") values[name] = value;
         mutation.mutate(values);
       }}
     >
-      <FieldErrors value={beside}>{children}</FieldErrors>
+      <FieldErrors value={{ ...errors, ...beside }}>{children}</FieldErrors>
       {above.length > 0 && (
         <ul role="alert" className="text-danger">
           {above.map((message) => (
@@ -88,7 +94,12 @@ export function Form({
         </ul>
       )}
       <div className="flex gap-3">
-        <Button type="submit" look="main" aria-disabled={mutation.isPending}>
+        <Button
+          type="submit"
+          look={blocked ? "plain" : "main"}
+          disabled={blocked}
+          aria-disabled={mutation.isPending}
+        >
           {mutation.isPending ? "Saving…" : submit}
         </Button>
         {onCancel && <Button onClick={onCancel}>Cancel</Button>}
@@ -97,7 +108,7 @@ export function Form({
   );
 }
 
-type FieldProps = { name: string; label: string; hint?: string };
+type FieldProps = { name: string; label: string; hint?: ReactNode };
 
 /** The label, hint and error around one control of a Form. */
 function Field({
@@ -153,7 +164,7 @@ export function TextField({
   return (
     <Field
       {...{ name, label }}
-      {...(hint && { hint })}
+      {...(hint ? { hint } : {})}
       control={(field) => <input autoComplete="off" {...props} {...field} />}
     />
   );
@@ -163,6 +174,7 @@ export function TextField({
 export function SelectField({
   name,
   label,
+  hint,
   options,
   defaultValue = "",
 }: FieldProps & {
@@ -172,6 +184,7 @@ export function SelectField({
   return (
     <Field
       {...{ name, label }}
+      {...(hint ? { hint } : {})}
       control={(field) => (
         <select {...field} defaultValue={defaultValue}>
           <option value="">Choose</option>

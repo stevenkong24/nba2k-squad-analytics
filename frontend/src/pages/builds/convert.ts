@@ -1,4 +1,4 @@
-import { ApiError, type FieldError } from "../../api/client";
+import { ApiError, type BuildDraft, type FieldError } from "../../api/client";
 
 /** Inches as the game shows them, such as 6'7. */
 export const feet = (inches: number) =>
@@ -51,4 +51,34 @@ export function toBuild(values: Record<string, string>) {
   if (bad.length > 0)
     throw new ApiError("validation_failed", "Some values are not valid", bad);
   return build;
+}
+
+/** The reverse of toBuild: what the form shows for a build. Unknown is empty. */
+export function toTexts(
+  build: Omit<BuildDraft, "player_id">,
+): Record<string, string> {
+  const number = (value: number | null) => value?.toString() ?? "";
+  const length = (value: number | null) => (value === null ? "" : feet(value));
+  const texts: Record<string, string> = {
+    nickname: build.nickname ?? "",
+    position: build.position ?? "",
+    height_in: length(build.height_in),
+    weight_lb: number(build.weight_lb),
+    wingspan_in: length(build.wingspan_in),
+    overall: number(build.overall),
+  };
+  for (const [key, value] of Object.entries(build.attributes ?? {}))
+    texts[`attributes.${key}`] = number(value);
+  return texts;
+}
+
+/** Turns the text of the review form into a draft, which may be incomplete. */
+export function toDraft(values: Record<string, string>): BuildDraft {
+  const build = toBuild(values);
+  return {
+    ...build,
+    player_id: values.player_id || null,
+    nickname: build.nickname || null,
+    position: build.position || null,
+  };
 }

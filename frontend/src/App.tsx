@@ -11,6 +11,8 @@ import { Shell } from "./components/Shell";
 import { Failure, Loading, Notice } from "./components/states";
 import { BuildsPage } from "./pages/builds/BuildsPage";
 import { EditBuild, NewBuild } from "./pages/builds/BuildForm";
+import { ReviewBuild } from "./pages/builds/ReviewBuild";
+import { UploadBuild } from "./pages/builds/UploadBuild";
 import { PlayersPage } from "./pages/players/PlayersPage";
 import { CreateSquad } from "./pages/setup/CreateSquad";
 import { sections } from "./sections";
@@ -76,6 +78,8 @@ function Pages() {
           />
         ))}
         <Route path="builds/new" element={<NewBuild />} />
+        <Route path="builds/import" element={<UploadBuild />} />
+        <Route path="builds/import/:ingestionId" element={<ReviewBuild />} />
         <Route path="builds/:buildId/edit" element={<EditBuild />} />
         <Route path="*" element={<NotFound />} />
       </Route>

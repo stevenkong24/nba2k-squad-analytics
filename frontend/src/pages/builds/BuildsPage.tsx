@@ -172,6 +172,9 @@ export function BuildsPage() {
               ]}
             />
           )}
+          <LinkButton to={`/squads/${squad.id}/builds/import`}>
+            Add from screenshot
+          </LinkButton>
           <LinkButton look="main" to={`/squads/${squad.id}/builds/new`}>
             Add build
           </LinkButton>

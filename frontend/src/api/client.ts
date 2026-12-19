@@ -71,15 +71,18 @@ export async function api<T>(
   options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   const { method = "GET", body, signal } = options;
+  const form = body instanceof FormData; // the browser sets its content type
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
       signal: signal ?? null,
-      ...(body !== undefined && {
-        body: JSON.stringify(body),
-        headers: { "Content-Type": "application/json" },
-      }),
+      ...(form && { body }),
+      ...(body !== undefined &&
+        !form && {
+          body: JSON.stringify(body),
+          headers: { "Content-Type": "application/json" },
+        }),
     });
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -123,4 +126,50 @@ export type Member = {
   player_id: string;
   display_name: string;
   joined_at: string;
+};
+
+export type Extracted<T> = {
+  value: T | null;
+  confidence: "high" | "medium" | "low";
+};
+
+export type BuildPayload = {
+  gamertag: Extracted<string>;
+  name: Extracted<string>;
+  position: Extracted<string>;
+  height_in: Extracted<number>;
+  weight_lb: Extracted<number>;
+  wingspan_in: Extracted<number>;
+  overall: Extracted<number>;
+  attributes: Record<string, Extracted<number>>;
+  notes?: string[];
+};
+
+export type BuildDraft = {
+  player_id: string | null;
+  nickname: string | null;
+  position: string | null;
+  height_in: number | null;
+  weight_lb: number | null;
+  wingspan_in: number | null;
+  overall: number | null;
+  attributes: Record<string, number | null> | null;
+};
+
+export type Finding = FieldError & { severity: "blocking" | "warning" };
+
+export type Ingestion = {
+  id: string;
+  edition: string;
+  status:
+    | "extracting"
+    | "extraction_failed"
+    | "needs_review"
+    | "confirmed"
+    | "discarded";
+  revision: number;
+  upload_ids: string[];
+  extraction: { payload: BuildPayload | null; error: string | null };
+  draft: BuildDraft | null;
+  findings: Finding[] | null;
 };
