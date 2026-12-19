@@ -43,10 +43,15 @@ type Extractor interface {
 
 `Request` carries the images, the kind and the edition's attribute keys. `Response` carries the raw output and a
 normalised payload. The payload has a fixed JSON schema in which every field has a nullable `value` and a `confidence`
-of `high`, `medium` or `low`. Provider confidence is a hint for the reviewer, not a probability.
+of `high`, `medium` or `low`. Provider confidence is a hint for the reviewer, not a probability. `vision.Decode` refuses
+unknown fields, missing values and wrong types.
 
-A fake extractor returns fixtures, so development and tests need no key or network. The real adapter's provider and model
-come from configuration.
+A failure that wraps `vision.ErrTemporary`, or a deadline, may be retried. Malformed output counts as temporary, because a
+model may do better next time. Any other error is permanent.
+
+`vision.New` picks the implementation from one configuration value. `fake` returns invented fixtures, so development and
+tests need no key or network. `fake:partial`, `fake:malformed`, `fake:timeout` and `fake:refused` simulate the other
+outcomes.
 
 ## Validation
 
