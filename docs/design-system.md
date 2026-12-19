@@ -98,3 +98,14 @@ In `frontend/src/components/`. Use these before writing a new one.
 | `Loading`, `Failure`, `Notice`, `Success` | Page states |
 
 Filters, sorting and the page offset live in the address through `useUrlState`, so links and the back button restore them.
+
+`selectLook` in `select.ts` is the look of a dropdown outside a `Form`. A disabled `main` button looks plain.
+
+## Accessibility checks
+
+`look` in `frontend/e2e/look.ts` runs in the browser tests on every page, with and without games. It fails for a serious or
+critical finding of axe, and for a page that scrolls sideways at 360, 768, 1280 or 1920 pixels. Its screenshots are in
+`frontend/test-results/`. Call it for every new page.
+
+The journeys from upload to confirmation, for a build and for a game, move through the controls with the Tab key only. Axe does
+not judge how a page sounds, so listen to new forms with a screen reader.

@@ -24,6 +24,7 @@ import { gamesLabel, wins } from "../../components/WinRange";
 import { useUrlState } from "../../urlState";
 import { useBuilds, useMembers } from "../builds/queries";
 import { positions } from "../import/gameDraft";
+import { selectLook } from "../../components/select";
 
 const slots = [1, 2, 3, 4];
 
@@ -55,8 +56,6 @@ type Setup = {
   presets: Record<string, Record<string, number>>;
 };
 
-const selectLook =
-  "min-h-11 max-w-full rounded-control border border-control bg-panel px-3";
 const list = (value: string | null) => (value ?? "").split(",").filter(Boolean);
 
 /** The whole question is in the address: p1 to p4 are players, b1 to b4 builds and s1 to s4 positions. */

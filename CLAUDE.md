@@ -20,6 +20,8 @@ Docker Compose.
 | `make generate` | After changing migrations or queries |
 | `make test-integration` | Database tests; needs `make db-up` |
 | `make e2e` | Browser tests; needs `make db-up` |
+| `make verify-data` | Compare snapshots, lineups and screenshots with their sources; `REPAIR=1` rebuilds derived data |
+| `make backup`, `make restore FILE=…`, `make test-backup` | Save, restore into an empty database, test both |
 | `make fmt`, `make check` | Format; lint, test and build before every commit |
 
 ## Where to look

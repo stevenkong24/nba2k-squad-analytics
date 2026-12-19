@@ -9,4 +9,6 @@ export const sections = [
   { path: "optimiser", label: "Optimiser" },
   { path: "import", label: "Import" },
   { path: "settings", label: "Settings" },
-];
+] as const;
+
+export type SectionPath = (typeof sections)[number]["path"];

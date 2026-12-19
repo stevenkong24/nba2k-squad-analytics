@@ -28,10 +28,11 @@ import { ImportPage } from "./pages/import/ImportPage";
 import { ReviewGame } from "./pages/import/ReviewGame";
 import { PlayersPage } from "./pages/players/PlayersPage";
 import { CreateSquad } from "./pages/setup/CreateSquad";
-import { sections } from "./sections";
+import { SettingsPage } from "./pages/settings/SettingsPage";
+import { sections, type SectionPath } from "./sections";
 
-/** The sections that have a page. */
-const built: Record<string, ReactNode> = {
+/** The page of each section. */
+const pages: Record<SectionPath, ReactNode> = {
   "": <OverviewPage />,
   lineups: <LineupsPage />,
   defence: <DefencePage />,
@@ -40,6 +41,7 @@ const built: Record<string, ReactNode> = {
   builds: <BuildsPage />,
   games: <GamesPage />,
   import: <ImportPage />,
+  settings: <SettingsPage />,
 };
 
 export function App() {
@@ -89,12 +91,8 @@ function Pages() {
         path="/squads/:squadId"
         element={<Shell squads={squads.data.items} />}
       >
-        {sections.map(({ path, label }) => (
-          <Route
-            key={path}
-            path={path}
-            element={built[path] ?? <NotBuilt label={label} />}
-          />
+        {sections.map(({ path }) => (
+          <Route key={path} path={path} element={pages[path]} />
         ))}
         <Route path="players/:playerId" element={<PlayerPage />} />
         <Route path="builds/:buildId" element={<BuildPage />} />
@@ -118,15 +116,6 @@ function Pages() {
         }
       />
     </Routes>
-  );
-}
-
-function NotBuilt({ label }: { label: string }) {
-  return (
-    <>
-      <title>{`${label} – NBA 2K Squad Analytics`}</title>
-      <Notice title={label}>This page isn't built yet.</Notice>
-    </>
   );
 }
 

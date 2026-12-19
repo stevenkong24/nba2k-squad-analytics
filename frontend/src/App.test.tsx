@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { App } from "./App";
+import { open as serve, problem } from "./test-server";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -29,12 +30,35 @@ test("opens the first squad and moves between sections", async () => {
   if (!settings) throw new Error("no link to Settings");
   fireEvent.click(settings);
   await heading("Settings");
-  expect(screen.getByText("This page isn't built yet.")).toBeTruthy();
   expect(
     screen
       .getAllByRole("link", { name: "Settings" })
       .every((l) => l.getAttribute("aria-current") === "page"),
   ).toBe(true);
+});
+
+test("a squad is renamed, and another one is added", async () => {
+  const sent = serve("/settings", {
+    "PATCH /squads/s": () => ({}),
+    "POST /squads": () =>
+      problem(422, {
+        errors: [{ field: "name", code: "required", message: "Required" }],
+      }),
+  });
+  const name = await screen.findByLabelText<HTMLInputElement>("Squad name");
+  fireEvent.change(name, { target: { value: "Renamed" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save name" }));
+  expect(await screen.findByText("The name was saved.")).toBeTruthy();
+  expect(sent).toContainEqual({
+    request: "PATCH /squads/s",
+    body: { name: "Renamed" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add a squad" }));
+  fireEvent.click(screen.getByRole("button", { name: "Create squad" }));
+  expect(await screen.findByText("Required")).toBeTruthy();
+  expect(
+    screen.getByLabelText("Name of the new squad").getAttribute("aria-invalid"),
+  ).toBe("true");
 });
 
 test("a link to one squad opens that squad, and another can be chosen", async () => {

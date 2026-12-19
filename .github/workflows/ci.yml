@@ -41,6 +41,9 @@ jobs:
           test -z "$(git status --porcelain)" || { git status; git diff; exit 1; }
       - run: make migrate
       - run: make test-integration
+      - run: make test-backup
+        env:
+          PG_EXEC: docker exec -i ${{ job.services.postgres.id }}
 
   e2e:
     runs-on: ubuntu-24.04

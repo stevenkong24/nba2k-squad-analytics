@@ -2,6 +2,7 @@ import { useId } from "react";
 
 import { useUrlState } from "../urlState";
 import { Button } from "./Button";
+import { selectLook } from "./select";
 
 export type Filter = {
   /** The key in the address and in the API. */
@@ -31,7 +32,7 @@ export function Filters({ filters }: { filters: Filter[] }) {
             id={id + f.name}
             value={params.get(f.name) ?? ""}
             onChange={(e) => set({ [f.name]: e.target.value })}
-            className="min-h-11 rounded-control border border-control bg-panel px-3"
+            className={selectLook}
           >
             <option value="">{f.any}</option>
             {f.options.map((o) => (

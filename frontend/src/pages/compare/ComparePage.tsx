@@ -33,6 +33,7 @@ import {
 import { metric, playerMetrics, teamMetrics } from "../../metrics";
 import { useUrlState } from "../../urlState";
 import { edition, useAttributes, useBuilds } from "../builds/queries";
+import { selectLook } from "../../components/select";
 
 type Item = Entry & { members?: Place[] };
 type Kind = "player" | "build" | "lineup";
@@ -139,7 +140,7 @@ export function ComparePage() {
                   <select
                     value=""
                     onChange={(e) => choose([...ids, e.target.value])}
-                    className="min-h-11 max-w-full rounded-control border border-control bg-panel px-3"
+                    className={selectLook}
                   >
                     <option value="">Choose one</option>
                     {data.items

@@ -96,7 +96,7 @@ export function Form({
       <div className="flex gap-3">
         <Button
           type="submit"
-          look={blocked ? "plain" : "main"}
+          look="main"
           disabled={blocked}
           aria-disabled={mutation.isPending}
         >

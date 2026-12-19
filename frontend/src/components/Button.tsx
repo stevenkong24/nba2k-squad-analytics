@@ -7,6 +7,7 @@ const looks = {
   danger: "border border-danger text-danger hover:bg-raised",
 };
 
+/** A disabled main button looks plain, because quiet text on the accent colour cannot be read. */
 export function Button({
   look = "plain",
   className = "",
@@ -16,7 +17,7 @@ export function Button({
     <button
       type="button"
       {...props}
-      className={`min-h-11 cursor-pointer rounded-control px-4 whitespace-nowrap disabled:cursor-default disabled:border-line disabled:text-quiet ${looks[look]} ${className}`}
+      className={`min-h-11 cursor-pointer rounded-control px-4 whitespace-nowrap disabled:cursor-default disabled:border-line disabled:text-quiet ${looks[props.disabled && look === "main" ? "plain" : look]} ${className}`}
     />
   );
 }

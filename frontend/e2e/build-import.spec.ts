@@ -1,19 +1,31 @@
 import { expect, test } from "@playwright/test";
 
-test("a build is added from a screenshot", async ({ page }) => {
+import { look, tabTo } from "./look";
+
+test("a build is added from a screenshot", async ({ page }, {
+  repeatEachIndex: run,
+}) => {
+  test.setTimeout(60_000);
   const post = async (path: string, data: object) => {
     const response = await page.request.post(`/api/v1${path}`, { data });
     expect(response.ok()).toBe(true);
     return (await response.json()) as { id: string };
   };
   const squad = await post("/squads", { name: "Importers" });
-  const player = await post("/players", {
-    display_name: "Kit",
-    gamertag: "Kit_tag",
-  });
-  await post(`/squads/${squad.id}/members`, { player_id: player.id });
+  await page.goto(`/squads/${squad.id}/players`);
+  await page.getByRole("button", { name: "Add player" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Kit");
+  await page.getByLabel("Gamertag").fill(`Kit_${run}`);
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Add player" })
+    .click();
+  await expect(page.getByText("Kit joined the squad.")).toBeVisible();
 
-  await page.goto(`/squads/${squad.id}/builds`);
+  await page.getByRole("link", { name: "Builds", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Builds" }),
+  ).toBeVisible();
   const image = await page.screenshot(); // any image: the test server uses the fake reader
   await page.getByRole("link", { name: "Add from screenshot" }).click();
   const files = page.getByLabel("Screenshots of one build");
@@ -30,9 +42,15 @@ test("a build is added from a screenshot", async ({ page }) => {
   await files.setInputFiles({
     name: "a.png",
     mimeType: "image/png",
-    buffer: image,
+    buffer: Buffer.concat([image, Buffer.from(`${run} fail once`)]),
   });
   await page.getByRole("button", { name: "Upload" }).click();
+  await expect(
+    page.getByRole("heading", { name: "The screenshot couldn't be read" }),
+  ).toBeVisible();
+  await look(page, "build-failed");
+  await tabTo(page, page.getByRole("button", { name: "Read it again" }));
+  await page.keyboard.press("Enter");
 
   await expect(page.getByLabel("Steal")).toHaveValue("83");
   await expect(page.getByLabel("Height")).toHaveValue("6'3");
@@ -47,18 +65,40 @@ test("a build is added from a screenshot", async ({ page }) => {
   // Leaving and returning keeps the draft.
   await page.reload();
   await expect(page.getByLabel("Steal")).toHaveValue("84");
-  await page.screenshot({
-    path: "test-results/build-review.png",
-    fullPage: true,
-  });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: "test-results/build-review-phone.png" });
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
+  await look(page, "build-review");
 
+  // Nothing exists before it is confirmed.
+  const builds = () =>
+    page.request
+      .get(`/api/v1/squads/${squad.id}/members`)
+      .then(
+        async (r) =>
+          ((await r.json()) as { items: { player_id: string }[] }).items[0]
+            ?.player_id,
+      )
+      .then((id) => page.request.get(`/api/v1/players/${id}/builds`))
+      .then(
+        async (r) =>
+          (
+            (await r.json()) as {
+              items: {
+                nickname: string;
+                attributes: Record<string, number | null>;
+              }[];
+            }
+          ).items,
+      );
+  expect(await builds()).toEqual([]);
+
+  await page.getByLabel("Build name").fill("Night Shift PG");
   await page.getByRole("button", { name: "Add build" }).click();
-  await expect(page.getByText("Floor General was added.")).toBeVisible();
+  await expect(page.getByText("Night Shift PG was added.")).toBeVisible();
+  await page.getByRole("link", { name: "Night Shift PG" }).first().click();
+  await expect(
+    page.locator("dl > div").filter({ hasText: /^Steal84$/ }),
+  ).toBeVisible();
+  expect(await builds()).toHaveLength(1);
+  await page.goBack();
   await page.goBack();
   await expect(page.getByText("This build was already added")).toBeVisible();
 });

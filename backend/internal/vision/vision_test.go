@@ -46,6 +46,20 @@ func TestFakeSuccessAndPartial(t *testing.T) {
 	}
 }
 
+func TestFakeFailsOnce(t *testing.T) {
+	e, err := New("fake")
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := Request{Kind: Build, Images: []Image{{Data: []byte("image fail once")}}}
+	if _, err := e.Extract(t.Context(), req); err == nil || IsTemporary(err) {
+		t.Errorf("first: got %v", err)
+	}
+	if _, err := e.Extract(t.Context(), req); err != nil {
+		t.Errorf("second: got %v", err)
+	}
+}
+
 func TestFakeFailures(t *testing.T) {
 	for _, kind := range []Kind{Build, Game} {
 		res, err := extract(t, "fake:malformed", kind)

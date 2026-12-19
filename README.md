@@ -49,6 +49,21 @@ GitHub Actions runs all three, and checks that generated code is current, on eve
 file that was uploaded. It lists differences and changes nothing. `make verify-data REPAIR=1` also rebuilds wrong lineups and
 statistics. It never changes a game, and it cannot bring back a lost screenshot.
 
+`make backup` saves the database and every screenshot to one dated file in `data/backups/`. That file is on the same disk as
+the app, so copy it to another device or a cloud drive as well. It is not encrypted and holds your gamertags and screenshots.
+
+To restore, for example on a new computer:
+
+```bash
+make setup && make db-up
+make restore FILE=data/backups/nba2k-20261219-120000.tar
+make migrate        # in case the backup is older than the app
+make verify-data
+```
+
+Restoring works only into an empty database and an empty `data/uploads/`, so it never overwrites anything. Do it before
+`make migrate`.
+
 ## Documentation
 
 Start with [CLAUDE.md](CLAUDE.md) for the working rules and [docs/architecture.md](docs/architecture.md) for the design.

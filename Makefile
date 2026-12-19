@@ -8,7 +8,7 @@ GOOSE := go run github.com/pressly/goose/v3/cmd/goose@v3.30.2
 SQLC  := CGO_ENABLED=0 go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 LINT  := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 
-.PHONY: help setup db-up db-down migrate migrate-status generate api web fmt lint test test-integration measure rebuild-lineups verify-data e2e check
+.PHONY: help setup db-up db-down migrate migrate-status generate api web fmt lint test test-integration measure rebuild-lineups verify-data backup restore test-backup e2e check
 
 help: ## List commands
 	@grep -hE '^[a-z-]+:.*##' Makefile | awk -F ':.*## ' '{printf "%-16s %s\n", $$1, $$2}'
@@ -62,6 +62,15 @@ rebuild-lineups: ## Work out the lineups of every game again
 
 verify-data: ## Compare derived data and screenshots with their sources; REPAIR=1 rebuilds derived data
 	cd backend && go run ./cmd/maintain verify $(if $(REPAIR),--repair)
+
+backup: ## Save the database and every screenshot to one file in data/backups/
+	scripts/backup.sh
+
+restore: ## Restore FILE=data/backups/... into an empty database and upload folder
+	scripts/restore.sh "$(FILE)"
+
+test-backup: ## Test backup and restore in throwaway databases
+	scripts/backup_test.sh
 
 e2e: ## Run browser tests on their own ports and database
 	cd frontend && npx playwright install --only-shell chromium && npx playwright test

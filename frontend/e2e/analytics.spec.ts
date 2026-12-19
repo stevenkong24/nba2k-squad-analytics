@@ -1,5 +1,7 @@
 import { expect, test, type APIResponse, type Page } from "@playwright/test";
 
+import { look } from "./look";
+
 type Named = { id: string };
 type Row = { build_id: string | null; stats: Record<string, number | null> };
 type Draft = {
@@ -112,27 +114,10 @@ async function season(page: Page, games: number) {
 test("every analytics page works on real games, on a desktop and a phone", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const { squad, players, builds } = await season(page, 7);
-  const look = async (name: string) => {
-    for (const [device, width, height] of [
-      ["", 1440, 900],
-      ["-phone", 390, 844],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      await page.screenshot({
-        path: `test-results/${name}${device}.png`,
-        fullPage: true,
-      });
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-        `${name} is too wide`,
-      ).toBeLessThanOrEqual(width);
-    }
-    await page.setViewportSize({ width: 1440, height: 900 });
-  };
   const home = `/squads/${squad}`;
 
   await page.goto(home);
@@ -141,14 +126,14 @@ test("every analytics page works on real games, on a desktop and a phone", async
     "AI Player",
   );
   await expect(page.getByRole("slider")).toBeVisible();
-  await look("overview");
+  await look(page, "overview");
 
   await page.getByRole("link", { name: "Open this lineup" }).click();
   await expect(
     page.getByText(/The fifth is usually the AI player/),
   ).toBeVisible();
   await expect(page.getByRole("slider")).toBeVisible();
-  await look("lineup");
+  await look(page, "lineup");
 
   await page.goto(`${home}/players/${players[0]}`);
   const slider = page.getByRole("slider", { name: "Points over time" });
@@ -159,25 +144,25 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await page.getByLabel("One point for each").selectOption("Week");
   await expect(page).toHaveURL(/bucket=week/);
   await expect(page.getByText("Week of").first()).toBeVisible();
-  await look("player");
+  await look(page, "player");
 
   await page.goto(`${home}/builds/${builds[0]}`);
   await expect(page.getByText("Teammates' builds")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Body and attributes" }),
   ).toBeVisible();
-  await look("build");
+  await look(page, "build");
 
   await page.goto(`${home}/players`);
   await expect(
     page.getByRole("region", { name: "Ranked players" }),
   ).toBeVisible();
-  await look("players");
+  await look(page, "players");
   await page.goto(`${home}/builds?position=PG`);
   await expect(
     page.getByRole("region", { name: "Ranked builds" }),
   ).toBeVisible();
-  await look("builds");
+  await look(page, "builds");
 
   await page.goto(`${home}/lineups?size=3`);
   await expect(
@@ -185,15 +170,15 @@ test("every analytics page works on real games, on a desktop and a phone", async
   ).toBeVisible();
   await page.getByRole("checkbox").nth(0).check();
   await page.getByRole("checkbox").nth(1).check();
-  await look("lineups");
+  await look(page, "lineups");
   await page.getByRole("link", { name: "Compare 2 lineups" }).click();
   await expect(page.getByText("Not in every lineup").first()).toBeVisible();
-  await look("compare-lineups");
+  await look(page, "compare-lineups");
   await page.goto(
     `${home}/compare?type=player&ids=${players.slice(0, 3).join()}`,
   );
   await expect(page.getByRole("region", { name: "Comparison" })).toBeVisible();
-  await look("compare");
+  await look(page, "compare");
 
   // Recording a matchup moves it from assumed to confirmed.
   await page.goto(`${home}/defence`);
@@ -214,7 +199,7 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await first.getByRole("checkbox").nth(4).focus();
   await page.keyboard.press("Space");
   await expect(page.getByText("1 unsaved change")).toBeVisible();
-  await look("matchups");
+  await look(page, "matchups");
   await page.getByRole("button", { name: "Save matchups" }).click();
   await expect(
     page.getByRole("button", { name: "Save matchups" }),
@@ -222,7 +207,7 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await page.goto(`${home}/defence?player_id=${players[0]}`);
   await expect(page.getByText(/^Of 28 matchups, 1 confirmed/)).toBeVisible();
   await expect(page.getByRole("slider")).toBeVisible();
-  await look("defence");
+  await look(page, "defence");
 
   await page.goto(`${home}/optimiser`);
   for (const [i, [name]] of people.entries())
@@ -234,6 +219,6 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await expect(
     page.getByText(/Of 120 possible lineups, 119 have/),
   ).toBeVisible();
-  await look("optimiser");
+  await look(page, "optimiser");
   expect(errors).toEqual([]);
 });
