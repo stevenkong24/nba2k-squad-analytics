@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/builds"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/httpapi"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/squads"
@@ -41,7 +42,7 @@ func run() error {
 	}
 	defer pool.Close()
 
-	api := httpapi.New(httpapi.Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool)})
+	api := httpapi.New(httpapi.Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool), Builds: builds.NewService(pool)})
 	srv := &http.Server{Addr: addr, Handler: api, ReadHeaderTimeout: 5 * time.Second}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()

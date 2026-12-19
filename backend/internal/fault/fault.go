@@ -16,6 +16,7 @@ const (
 	NotFound         Kind = "not_found"
 	RevisionConflict Kind = "revision_conflict"
 	GamertagTaken    Kind = "gamertag_taken"
+	NicknameTaken    Kind = "nickname_taken"
 	DuplicateGame    Kind = "duplicate_game"
 	InvalidState     Kind = "invalid_state"
 	TooLarge         Kind = "too_large"

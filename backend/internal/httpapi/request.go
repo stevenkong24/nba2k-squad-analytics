@@ -108,3 +108,15 @@ func pathID(r *http.Request, name string) (pgtype.UUID, error) {
 	}
 	return id, nil
 }
+
+func includeArchived(r *http.Request) (bool, error) {
+	v := r.URL.Query().Get("include_archived")
+	if v == "" {
+		return false, nil
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		return false, fault.Invalid(fault.Field{Field: "include_archived", Code: "not_boolean", Message: "Must be true or false"})
+	}
+	return b, nil
+}

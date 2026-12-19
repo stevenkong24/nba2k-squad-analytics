@@ -32,7 +32,7 @@ Errors use `application/problem+json`:
 | 400 | `malformed_request` |
 | 403 | `cross_origin` |
 | 404 | `not_found` (also an unknown path or method) |
-| 409 | `revision_conflict`, `gamertag_taken`, `duplicate_game`, `invalid_state` |
+| 409 | `revision_conflict`, `gamertag_taken`, `nickname_taken`, `duplicate_game`, `invalid_state` |
 | 413, 415 | `too_large`, `unsupported_image` |
 | 422 | `validation_failed`, `unacknowledged_warnings` |
 | 500 | `internal` (details are logged, not returned) |
@@ -53,8 +53,8 @@ Every metric has the same shape:
 | ✓ `GET POST S/members`, `DELETE S/members/{player_id}` | Active members; delete ends the membership and keeps history; adding an active member returns `invalid_state` |
 | ✓ `GET POST /players`, `GET PATCH /players/{id}` | Players; `POST` needs a first gamertag; `PATCH` takes `archived`, and `"bio": ""` clears it; `include_archived=true` lists archived players too |
 | ✓ `POST /players/{id}/gamertags` | Set the current gamertag, keeping the previous one. Returns the player |
-| `GET POST /players/{id}/builds`, `GET PATCH /builds/{id}` | Builds with attributes |
-| `GET /editions/{code}/attributes` | Attribute definitions |
+| ✓ `GET POST /players/{id}/builds`, `GET PATCH /builds/{id}` | Builds; `POST` needs `edition`, `nickname` and `position`; `PATCH` takes `archived`, changes only the fields sent, and `null` makes a number unknown; `include_archived=true` as for players |
+| ✓ `GET /editions/{code}/attributes` | Attribute definitions in the game's order: `key`, `label`, `category`, `min`, `max` |
 | `POST S/ingestions` | Multipart: `kind`, `edition`, one or more images. Returns 202 |
 | `GET S/ingestions`, `GET S/ingestions/{id}` | Status, extraction, draft, findings, suggestions |
 | `PUT S/ingestions/{id}/draft` | Save corrections; needs `revision` |
@@ -80,3 +80,17 @@ Every metric has the same shape:
 | `POST S/optimiser/recommend` | Rank candidates from allowed players, builds, positions and weights |
 
 Analytics endpoints accept `from`, `to`, `edition` and `min_games` where relevant.
+
+### Build
+
+```json
+{
+  "id": "…", "player_id": "…", "edition": "nba2k27", "nickname": "Sniper", "position": "SG",
+  "height_in": 79, "weight_lb": 180, "wingspan_in": null, "overall": 99,
+  "attributes": { "close_shot": 75, "strength": null },
+  "archived_at": null, "created_at": "…", "updated_at": "…"
+}
+```
+
+A response lists every attribute of the edition, with `null` for unknown. `attributes` in a request replaces all of them: one
+that is missing or `null` becomes unknown. Errors name the field, such as `attributes.steal`.

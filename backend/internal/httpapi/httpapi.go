@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/builds"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/squads"
@@ -17,6 +18,7 @@ type Services struct {
 	Ping    func(context.Context) error
 	Players *players.Service
 	Squads  *squads.Service
+	Builds  *builds.Service
 }
 
 // New returns the API handler.
@@ -34,6 +36,7 @@ func New(s Services) http.Handler {
 	}))
 	registerPlayers(mux, s.Players)
 	registerSquads(mux, s.Squads)
+	registerBuilds(mux, s.Builds)
 	mux.Handle("/", handler(func(http.ResponseWriter, *http.Request) error {
 		return fault.New(fault.NotFound, "No such endpoint")
 	}))

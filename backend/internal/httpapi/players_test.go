@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/builds"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/dbtest"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/squads"
@@ -23,7 +24,7 @@ type client struct {
 func newClient(t *testing.T) client {
 	t.Helper()
 	pool := dbtest.New(t)
-	api := New(Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool)})
+	api := New(Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool), Builds: builds.NewService(pool)})
 	return client{t, pool, func(rec *httptest.ResponseRecorder, method, path, body string) {
 		api.ServeHTTP(rec, httptest.NewRequest(method, "/api/v1"+path, strings.NewReader(body)))
 	}}

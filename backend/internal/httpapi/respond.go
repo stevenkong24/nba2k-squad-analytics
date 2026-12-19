@@ -17,6 +17,7 @@ var statusOf = map[fault.Kind]int{
 	fault.NotFound:         http.StatusNotFound,
 	fault.RevisionConflict: http.StatusConflict,
 	fault.GamertagTaken:    http.StatusConflict,
+	fault.NicknameTaken:    http.StatusConflict,
 	fault.DuplicateGame:    http.StatusConflict,
 	fault.InvalidState:     http.StatusConflict,
 	fault.TooLarge:         http.StatusRequestEntityTooLarge,

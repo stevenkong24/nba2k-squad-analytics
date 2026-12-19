@@ -2,9 +2,7 @@ package httpapi
 
 import (
 	"net/http"
-	"strconv"
 
-	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 )
 
@@ -14,11 +12,9 @@ func registerPlayers(mux *http.ServeMux, svc *players.Service) {
 		if err != nil {
 			return err
 		}
-		archived := false
-		if v := r.URL.Query().Get("include_archived"); v != "" {
-			if archived, err = strconv.ParseBool(v); err != nil {
-				return fault.Invalid(fault.Field{Field: "include_archived", Code: "not_boolean", Message: "Must be true or false"})
-			}
+		archived, err := includeArchived(r)
+		if err != nil {
+			return err
 		}
 		items, total, err := svc.List(r.Context(), archived, p.Limit, p.Offset)
 		if err != nil {
