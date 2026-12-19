@@ -87,10 +87,18 @@ model may do better next time. Any other error is permanent.
 tests need no key or network. `fake:partial`, `fake:malformed`, `fake:timeout` and `fake:refused` simulate the other
 outcomes.
 
+### Build payload
+
+`gamertag`, `name` (the game's own), `position`, `height_in`, `weight_lb`, `wingspan_in`, `overall`, and `attributes` by key.
+Heights are in inches. `notes` explain what could not be read.
+
+Several screenshots of one build are combined: a value that only some show is kept. When they disagree, the value is null and
+`conflicts` lists what each one showed, such as `{"field": "attributes.steal", "values": ["83", "85"]}`.
+
 ## The local reader
 
-`local` reads 1920 × 1080 screenshots of the two screens above, on this computer, one screenshot at a time. Another size or
-screen is a permanent error that says why. It recognises a screen by the fixed colours of its frame.
+`local` reads 1920 × 1080 screenshots of the two screens above, on this computer: one box score, or one to four screenshots of
+the same build. Another size or screen is a permanent error that says why. It recognises a screen by the fixed colours of its frame.
 
 - **Numbers, grades and ratings:** it cuts out each known position, splits it into connected shapes and compares each with
   examples in `glyphs.json`. These are single characters cut from real screenshots.
@@ -143,6 +151,9 @@ someone else; an attribute outside its defined range.
 
 **Warnings the reviewer must acknowledge:** points differ from `2×FGM + 3PM + FTM`; a column does not add up to
 the team total; a side has other than five participants; a possible duplicate.
+
+**Build findings.** Blocking: the rules for saving a build (`out_of_range`, `unknown_attribute`, `unknown_position`). Warnings:
+`unread` for a missing number and `conflict` for screenshots that disagree.
 
 Numbers are never repaired silently. An unreadable value is `null`.
 

@@ -9,6 +9,7 @@ import (
 
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/builds"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/ingestion"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/squads"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/uploads"
@@ -16,11 +17,12 @@ import (
 
 // Services are the domain services that the API exposes. Ping reports whether the database is reachable.
 type Services struct {
-	Ping    func(context.Context) error
-	Players *players.Service
-	Squads  *squads.Service
-	Builds  *builds.Service
-	Uploads *uploads.Store
+	Ping       func(context.Context) error
+	Players    *players.Service
+	Squads     *squads.Service
+	Builds     *builds.Service
+	Uploads    *uploads.Store
+	Ingestions *ingestion.Service
 }
 
 // New returns the API handler.
@@ -40,6 +42,7 @@ func New(s Services) http.Handler {
 	registerSquads(mux, s.Squads)
 	registerBuilds(mux, s.Builds)
 	registerUploads(mux, s.Uploads)
+	registerIngestions(mux, s.Ingestions)
 	mux.Handle("/", handler(func(http.ResponseWriter, *http.Request) error {
 		return fault.New(fault.NotFound, "No such endpoint")
 	}))

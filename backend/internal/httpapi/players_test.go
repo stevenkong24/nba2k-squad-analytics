@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/builds"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/dbtest"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/ingestion"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/squads"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/uploads"
@@ -20,6 +22,7 @@ type client struct {
 	t       *testing.T
 	pool    *pgxpool.Pool
 	uploads *uploads.Store
+	handler http.Handler
 	api     func(*httptest.ResponseRecorder, string, string, string)
 }
 
@@ -27,8 +30,9 @@ func newClient(t *testing.T) client {
 	t.Helper()
 	pool := dbtest.New(t)
 	store := uploads.NewStore(pool, t.TempDir())
-	api := New(Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool), Builds: builds.NewService(pool), Uploads: store})
-	return client{t, pool, store, func(rec *httptest.ResponseRecorder, method, path, body string) {
+	api := New(Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool), Builds: builds.NewService(pool), Uploads: store,
+		Ingestions: ingestion.NewService(pool, store)})
+	return client{t, pool, store, api, func(rec *httptest.ResponseRecorder, method, path, body string) {
 		api.ServeHTTP(rec, httptest.NewRequest(method, "/api/v1"+path, strings.NewReader(body)))
 	}}
 }

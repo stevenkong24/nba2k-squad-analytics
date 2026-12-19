@@ -106,6 +106,57 @@ func (q *Queries) GetIngestion(ctx context.Context, id pgtype.UUID) (Ingestion, 
 	return i, err
 }
 
+const getLatestExtraction = `-- name: GetLatestExtraction :one
+SELECT id, ingestion_id, attempt, status, locked_until, provider, model, prompt_version, raw_response, payload, error, created_at, finished_at FROM extractions WHERE ingestion_id = $1 ORDER BY attempt DESC LIMIT 1
+`
+
+func (q *Queries) GetLatestExtraction(ctx context.Context, ingestionID pgtype.UUID) (Extraction, error) {
+	row := q.db.QueryRow(ctx, getLatestExtraction, ingestionID)
+	var i Extraction
+	err := row.Scan(
+		&i.ID,
+		&i.IngestionID,
+		&i.Attempt,
+		&i.Status,
+		&i.LockedUntil,
+		&i.Provider,
+		&i.Model,
+		&i.PromptVersion,
+		&i.RawResponse,
+		&i.Payload,
+		&i.Error,
+		&i.CreatedAt,
+		&i.FinishedAt,
+	)
+	return i, err
+}
+
+const getSquadIngestion = `-- name: GetSquadIngestion :one
+SELECT id, squad_id, edition, kind, status, draft, revision, created_at, updated_at FROM ingestions WHERE squad_id = $1 AND id = $2
+`
+
+type GetSquadIngestionParams struct {
+	SquadID pgtype.UUID
+	ID      pgtype.UUID
+}
+
+func (q *Queries) GetSquadIngestion(ctx context.Context, arg GetSquadIngestionParams) (Ingestion, error) {
+	row := q.db.QueryRow(ctx, getSquadIngestion, arg.SquadID, arg.ID)
+	var i Ingestion
+	err := row.Scan(
+		&i.ID,
+		&i.SquadID,
+		&i.Edition,
+		&i.Kind,
+		&i.Status,
+		&i.Draft,
+		&i.Revision,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertExtraction = `-- name: InsertExtraction :one
 INSERT INTO extractions (ingestion_id, attempt, locked_until)
 VALUES ($1, $2, now() + make_interval(secs => $3::float8)) RETURNING id, ingestion_id, attempt, status, locked_until, provider, model, prompt_version, raw_response, payload, error, created_at, finished_at
@@ -136,6 +187,54 @@ func (q *Queries) InsertExtraction(ctx context.Context, arg InsertExtractionPara
 		&i.FinishedAt,
 	)
 	return i, err
+}
+
+const insertIngestion = `-- name: InsertIngestion :one
+INSERT INTO ingestions (squad_id, edition, kind) VALUES ($1, $2, $3) RETURNING id, squad_id, edition, kind, status, draft, revision, created_at, updated_at
+`
+
+type InsertIngestionParams struct {
+	SquadID pgtype.UUID
+	Edition string
+	Kind    string
+}
+
+func (q *Queries) InsertIngestion(ctx context.Context, arg InsertIngestionParams) (Ingestion, error) {
+	row := q.db.QueryRow(ctx, insertIngestion, arg.SquadID, arg.Edition, arg.Kind)
+	var i Ingestion
+	err := row.Scan(
+		&i.ID,
+		&i.SquadID,
+		&i.Edition,
+		&i.Kind,
+		&i.Status,
+		&i.Draft,
+		&i.Revision,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const insertIngestionUpload = `-- name: InsertIngestionUpload :exec
+INSERT INTO ingestion_uploads (ingestion_id, upload_id, squad_id, ordinal) VALUES ($1, $2, $3, $4)
+`
+
+type InsertIngestionUploadParams struct {
+	IngestionID pgtype.UUID
+	UploadID    pgtype.UUID
+	SquadID     pgtype.UUID
+	Ordinal     int16
+}
+
+func (q *Queries) InsertIngestionUpload(ctx context.Context, arg InsertIngestionUploadParams) error {
+	_, err := q.db.Exec(ctx, insertIngestionUpload,
+		arg.IngestionID,
+		arg.UploadID,
+		arg.SquadID,
+		arg.Ordinal,
+	)
+	return err
 }
 
 const listIngestionUploads = `-- name: ListIngestionUploads :many

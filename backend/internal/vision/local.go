@@ -87,25 +87,71 @@ func (l local) Extract(ctx context.Context, req Request) (Response, error) {
 	if l.ocr.path != "" {
 		res.Model += "+tesseract-" + l.ocr.version(ctx)
 	}
-	if len(req.Images) != 1 {
-		return res, fmt.Errorf("this reader takes one screenshot at a time, not %d. %s", len(req.Images), byHand)
+	if len(req.Images) != 1 && req.Kind != Build {
+		return res, fmt.Errorf("this reader takes one box score at a time, not %d. %s", len(req.Images), byHand)
 	}
-	img, _, err := image.Decode(bytes.NewReader(req.Images[0].Data))
+	var (
+		looks []look
+		parts []BuildPayload
+		game  GamePayload
+	)
+	for i, screenshot := range req.Images {
+		at := ""
+		if len(req.Images) > 1 {
+			at = fmt.Sprintf("screenshot %d: ", i+1)
+		}
+		r, img, err := l.open(ctx, req, screenshot)
+		if err != nil {
+			return res, fmt.Errorf("%s%w", at, err)
+		}
+		if req.Kind == Build {
+			parts = append(parts, r.build(img, req.AttributeKeys))
+		} else {
+			game = r.game()
+		}
+		for _, seen := range r.looks {
+			seen.At = at + seen.At
+			looks = append(looks, seen)
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return res, err
+	}
+	var payload any = game
+	if req.Kind == Build {
+		payload = combineBuilds(parts)
+	}
+	var err error
+	if res.Raw, err = json.Marshal(looks); err != nil {
+		return res, fmt.Errorf("encode raw output: %w", err)
+	}
+	if res.Payload, err = json.Marshal(payload); err != nil {
+		return res, fmt.Errorf("encode payload: %w", err)
+	}
+	return res, nil
+}
+
+// open decodes one screenshot and checks that it shows the requested screen.
+func (l local) open(ctx context.Context, req Request, screenshot Image) (*reading, image.Image, error) {
+	img, _, err := image.Decode(bytes.NewReader(screenshot.Data))
 	if err != nil {
-		return res, fmt.Errorf("decode screenshot: %w", err)
+		return nil, nil, fmt.Errorf("decode screenshot: %w", err)
 	}
 	if size := img.Bounds().Size(); size != image.Pt(screenW, screenH) {
-		return res, fmt.Errorf("the screenshot is %d × %d pixels, and only %d × %d can be read. %s", size.X, size.Y, screenW, screenH, byHand)
+		return nil, nil, fmt.Errorf("the screenshot is %d × %d pixels, and only %d × %d can be read. %s", size.X, size.Y, screenW, screenH, byHand)
 	}
 	if shown := recognise(img); shown != req.Kind {
 		switch shown {
 		case Build:
-			return res, errors.New("this is an Attribute Upgrades screen, not a box score")
+			return nil, nil, errors.New("this is an Attribute Upgrades screen, not a box score")
 		case Game:
-			return res, errors.New("this is a box score, not an Attribute Upgrades screen")
+			return nil, nil, errors.New("this is a box score, not an Attribute Upgrades screen")
 		}
 		want := map[Kind]string{Build: "Attribute Upgrades", Game: "Game Stats"}[req.Kind]
-		return res, fmt.Errorf("the %s screen was not recognised in this screenshot. %s", want, byHand)
+		return nil, nil, fmt.Errorf("the %s screen was not recognised in this screenshot. %s", want, byHand)
+	}
+	if req.Kind == Build && len(req.AttributeKeys) != len(barX) {
+		return nil, nil, fmt.Errorf("this reader knows %d attributes, not %d", len(barX), len(req.AttributeKeys))
 	}
 
 	gray := image.NewGray(image.Rect(0, 0, screenW, screenH))
@@ -114,25 +160,7 @@ func (l local) Extract(ctx context.Context, req Request) (Response, error) {
 	if l.ocr.path == "" {
 		r.notes = append(r.notes, "Text was not read, because Tesseract is not installed. See the README.")
 	}
-	var payload any
-	if req.Kind == Build {
-		if len(req.AttributeKeys) != len(barX) {
-			return res, fmt.Errorf("this reader knows %d attributes, not %d", len(barX), len(req.AttributeKeys))
-		}
-		payload = r.build(img, req.AttributeKeys)
-	} else {
-		payload = r.game()
-	}
-	if err := ctx.Err(); err != nil {
-		return res, err
-	}
-	if res.Raw, err = json.Marshal(r.looks); err != nil {
-		return res, fmt.Errorf("encode raw output: %w", err)
-	}
-	if res.Payload, err = json.Marshal(payload); err != nil {
-		return res, fmt.Errorf("encode payload: %w", err)
-	}
-	return res, nil
+	return r, img, nil
 }
 
 // recognise compares fixed points of the screen's frame, which the game always draws in the same colours.

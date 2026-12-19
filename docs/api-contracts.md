@@ -55,8 +55,9 @@ Every metric has the same shape:
 | ✓ `POST /players/{id}/gamertags` | Set the current gamertag, keeping the previous one. Returns the player |
 | ✓ `GET POST /players/{id}/builds`, `GET PATCH /builds/{id}` | Builds; `POST` needs `edition`, `nickname` and `position`; `PATCH` takes `archived`, changes only the fields sent, and `null` makes a number unknown; `include_archived=true` as for players |
 | ✓ `GET /editions/{code}/attributes` | Attribute definitions in the game's order: `key`, `label`, `category`, `min`, `max` |
-| `POST S/ingestions` | Multipart: `kind`, `edition`, one or more images. Returns 202 |
-| `GET S/ingestions`, `GET S/ingestions/{id}` | Status, extraction, draft, findings, suggestions |
+| ✓ `POST S/ingestions` | Multipart: `kind` (only `build` so far), `edition`, and one to four files named `images`. Returns 202 and the ingestion |
+| ✓ `GET S/ingestions/{id}` | One ingestion; draft and suggestions follow |
+| `GET S/ingestions` | List by status |
 | `PUT S/ingestions/{id}/draft` | Save corrections; needs `revision` |
 | `POST S/ingestions/{id}/extractions` | Retry extraction |
 | `POST S/ingestions/{id}/confirm` | Persist; sends `revision` and `acknowledged_warnings` |
@@ -94,3 +95,22 @@ Analytics endpoints accept `from`, `to`, `edition` and `min_games` where relevan
 
 A response lists every attribute of the edition, with `null` for unknown. `attributes` in a request replaces all of them: one
 that is missing or `null` becomes unknown. Errors name the field, such as `attributes.steal`.
+
+### Ingestion
+
+```json
+{
+  "id": "…", "squad_id": "…", "edition": "nba2k27", "kind": "build", "status": "needs_review", "revision": 0,
+  "upload_ids": ["…"],
+  "extraction": {
+    "id": "…", "attempt": 1, "status": "succeeded", "provider": "local", "model": "…",
+    "payload": { "overall": { "value": null, "confidence": "low" } },
+    "error": null, "created_at": "…", "finished_at": "…"
+  },
+  "findings": [{ "field": "overall", "code": "unread", "message": "…", "severity": "warning" }],
+  "created_at": "…", "updated_at": "…"
+}
+```
+
+`extraction` is the latest attempt. `findings` is `null` until something was read, and `[]` when nothing is wrong. `severity` is
+`blocking` or `warning`. The payload is in [screenshot-ingestion.md](screenshot-ingestion.md#build-payload).

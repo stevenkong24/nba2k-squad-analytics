@@ -32,3 +32,15 @@ UPDATE ingestions SET status = $2, updated_at = now() WHERE id = $1 AND status =
 
 -- name: ListIngestionUploads :many
 SELECT upload_id FROM ingestion_uploads WHERE ingestion_id = $1 ORDER BY ordinal;
+
+-- name: InsertIngestion :one
+INSERT INTO ingestions (squad_id, edition, kind) VALUES ($1, $2, $3) RETURNING *;
+
+-- name: InsertIngestionUpload :exec
+INSERT INTO ingestion_uploads (ingestion_id, upload_id, squad_id, ordinal) VALUES ($1, $2, $3, $4);
+
+-- name: GetSquadIngestion :one
+SELECT * FROM ingestions WHERE squad_id = $1 AND id = $2;
+
+-- name: GetLatestExtraction :one
+SELECT * FROM extractions WHERE ingestion_id = $1 ORDER BY attempt DESC LIMIT 1;

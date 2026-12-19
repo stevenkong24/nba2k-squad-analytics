@@ -261,6 +261,12 @@ func (b *Build) apply(d Details, defs []db.AttributeDefinition) (bad []fault.Fie
 	return bad
 }
 
+// CheckExtracted reports what would stop a build read from a screenshot from being saved. A screenshot has no nickname.
+func CheckExtracted(d Details, defs []db.AttributeDefinition) []fault.Field {
+	b := Build{Nickname: "chosen later"}
+	return b.apply(d, defs)
+}
+
 // change runs fn and its audit entry in one transaction and returns the resulting build.
 func (s *Service) change(ctx context.Context, action string, fn func(*db.Queries) (before *Build, id pgtype.UUID, err error)) (Build, error) {
 	var after Build

@@ -58,7 +58,7 @@ func run() error {
 	defer stop()        // also ends the worker when the server fails
 
 	api := httpapi.New(httpapi.Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool),
-		Builds: builds.NewService(pool), Uploads: store})
+		Builds: builds.NewService(pool), Uploads: store, Ingestions: ingestion.NewService(pool, store)})
 	srv := &http.Server{Addr: addr, Handler: api, ReadHeaderTimeout: 5 * time.Second}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()

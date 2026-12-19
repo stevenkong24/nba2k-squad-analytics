@@ -131,7 +131,7 @@ func buildScreen(t *testing.T) screen {
 	return s
 }
 
-func readLocal(t *testing.T, kind Kind, data []byte) (Response, error) {
+func readLocal(t *testing.T, kind Kind, screenshots ...[]byte) (Response, error) {
 	t.Helper()
 	known, err := knownGlyphs()
 	if err != nil {
@@ -141,12 +141,20 @@ func readLocal(t *testing.T, kind Kind, data []byte) (Response, error) {
 	for i := range keys {
 		keys[i] = fmt.Sprint("a", i)
 	}
-	return local{known, tesseract{}}.Extract(t.Context(), Request{Kind: kind, Images: []Image{{Data: data}}, AttributeKeys: keys})
+	req := Request{Kind: kind, AttributeKeys: keys}
+	for _, data := range screenshots {
+		req.Images = append(req.Images, Image{Data: data})
+	}
+	return local{known, tesseract{}}.Extract(t.Context(), req)
 }
 
-func decodeLocal[T any](t *testing.T, kind Kind, s screen) T {
+func decodeLocal[T any](t *testing.T, kind Kind, screens ...screen) T {
 	t.Helper()
-	res, err := readLocal(t, kind, s.png())
+	var screenshots [][]byte
+	for _, s := range screens {
+		screenshots = append(screenshots, s.png())
+	}
+	res, err := readLocal(t, kind, screenshots...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,6 +213,34 @@ func TestLocalReadsABuildWithoutTesseract(t *testing.T) {
 	}
 	if len(p.Attributes) != 21 || show(p.Overall) != "98 high" || show(p.HeightIn) != "null low" || show(p.Position) != "null low" || len(p.Notes) != 1 {
 		t.Errorf("got %d attributes, overall %s, height %s, notes %v", len(p.Attributes), show(p.Overall), show(p.HeightIn), p.Notes)
+	}
+}
+
+func TestLocalCombinesBuildScreenshots(t *testing.T) {
+	t.Parallel()
+	back := color.RGBA{20, 22, 23, 255}
+	one, two := buildScreen(t), buildScreen(t)
+	one.fill(image.Rect(barX[0]-20, 905, barX[0]+20, 936), back)
+	two.fill(image.Rect(barX[20]-20, 905, barX[20]+20, 936), back)
+	two.fill(image.Rect(barX[5]-20, 905, barX[5]+20, 936), back)
+	two.write(image.Pt(barX[5], 920), ratings, "85", enlarge, color.White)
+
+	p := decodeLocal[BuildPayload](t, Build, one, two)
+	if show(p.Attributes["a0"]) != "70 high" || show(p.Attributes["a20"]) != "90 high" || show(p.Attributes["a1"]) != "71 high" {
+		t.Errorf("got %v", p.Attributes)
+	}
+	if got := show(p.Attributes["a5"]); got != "null low" {
+		t.Errorf("a conflict became %s", got)
+	}
+	if len(p.Conflicts) != 1 || p.Conflicts[0].Field != "attributes.a5" || strings.Join(p.Conflicts[0].Values, ",") != "75,85" {
+		t.Errorf("conflicts: %+v", p.Conflicts)
+	}
+	if len(p.Notes) != 1 {
+		t.Errorf("a note was repeated: %v", p.Notes)
+	}
+
+	if _, err := readLocal(t, Build, one.png(), newScreen(t).png()); err == nil || IsTemporary(err) || !strings.Contains(err.Error(), "screenshot 2") {
+		t.Errorf("the second screenshot is wrong: %v", err)
 	}
 }
 
