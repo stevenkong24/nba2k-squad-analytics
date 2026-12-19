@@ -34,6 +34,9 @@ The 0.44 factor comes from real basketball and has not been checked against NBA 
 |---|---|
 | Points scored, points conceded | Per-game values |
 | Scoring margin | `mean(points scored − points conceded)` |
+| Opponent FG%, 3P%, eFG% | The individual formulas on the opponent's totals |
+| Turnovers forced, opponent rebounds | Per-game values of the opponent |
+| Rebound margin | `mean(our REB − opponent REB)`, without AI teammates' rebounds |
 
 Offence and defence are compared per game. Every game is 20 minutes and nobody is substituted, so games and players are
 already comparable. Ratings per possession need offensive rebounds, which the game does not show, so they do not exist
@@ -65,6 +68,11 @@ are always shown beside it. A metric's
 tier comes from its own sample size. Tier limits and the weight of 10 are starting choices, kept in
 `analytics/reliability.go`.
 
+## Trends
+
+Games are in the order they were added. A rolling value is the metric over up to ten games, so it is also a sum over a sum.
+Weeks start on Monday in the requested time zone.
+
 ## Lineups and combinations
 
 Pairs, trios and four-player lineups use the same aggregation over `lineup_games`. Build combinations ignore position,
@@ -81,7 +89,8 @@ player's games with a given teammate against their other games and is labelled a
 
 We usually guard our own position, so assumed matchups count by default. A person corrects the exceptions when entering a
 game, and those become confirmed. Every result says how many of its games were confirmed and how many assumed, and can be
-limited to confirmed ones.
+limited to confirmed ones. A confirmed matchup with several opponents is counted but not used, because their totals cannot be
+divided. Results by position can cross positions only where a person confirmed the matchup.
 
 A matchup reports the opponent's points, shooting, assists, turnovers and rebounds, our defender's steals and blocks, and
 the team margin. Box scores are for the whole game, so a matchup means "mainly guarded", not "every possession".
@@ -115,7 +124,8 @@ the reduced sample size shown. Presets are balanced, offence and defence. Explan
 
 `squads.data_revision` rises in the same transaction as any change to verified data. A snapshot is valid only if its
 `data_revision` and `formula_version` are both current; otherwise the read recomputes it from source rows and stores it.
-Corrections therefore need no list of affected statistics, and a stale number cannot be served. Filtered requests always
-compute from source. Lineup membership is rewritten inside the transaction that changes the game.
+Rows and revision are read in one repeatable-read transaction, and an older result never replaces a newer snapshot.
+A changed build position raises the revision too. Corrections therefore need no list of affected statistics, and a stale number cannot be served. Filtered requests, trends and
+comparisons always compute from source. Names are read for each response. Lineup membership is rewritten inside the transaction that changes the game.
 
 A verification command recomputes everything from source and compares it with stored snapshots.

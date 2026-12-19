@@ -117,14 +117,7 @@ func share(lines []Line, parts func(Line) (numerator, denominator *int)) Metric 
 
 // ratio divides sums by sums, using only the games for which parts returns true.
 func ratio(games []Line, parts func(Line) (numerator, denominator float64, ok bool)) Metric {
-	var n, d float64
-	used := 0
-	for _, g := range games {
-		if gn, gd, ok := parts(g); ok {
-			n, d, used = n+gn, d+gd, used+1
-		}
-	}
-	return metric(n, d, used, len(games))
+	return ratioOf(parts)(games)
 }
 
 func metric(numerator, denominator float64, used, games int) Metric {

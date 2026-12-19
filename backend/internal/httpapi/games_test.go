@@ -27,6 +27,7 @@ func newCourt(t *testing.T) court {
 	c.path = "/squads/" + c.squad + "/games"
 	for i, position := range []string{"PG", "SG", "SF", "PF"} {
 		player := c.do("POST", "/players", fmt.Sprintf(`{"display_name":"P%d","gamertag":"Tag_%d"}`, i, i), 201)["id"].(string)
+		c.do("POST", "/squads/"+c.squad+"/members", `{"player_id":"`+player+`"}`, 201)
 		c.players = append(c.players, player)
 		c.builds = append(c.builds, c.build(player, "Main", position))
 	}

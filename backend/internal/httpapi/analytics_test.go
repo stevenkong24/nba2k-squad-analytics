@@ -1,0 +1,319 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/analytics"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/games"
+)
+
+// at walks decoded JSON, such as at(v, "items", 0, "record").
+func at(v any, path ...any) any {
+	for _, step := range path {
+		switch step := step.(type) {
+		case string:
+			v = v.(map[string]any)[step]
+		case int:
+			v = v.([]any)[step]
+		}
+	}
+	return v
+}
+
+func (c court) report(path string) any {
+	c.t.Helper()
+	return c.do("GET", "/squads/"+c.squad+"/analytics"+path, "", 200)["data"]
+}
+
+// won counts games and wins in a report.
+func won(v any, path ...any) string {
+	r := at(v, append(path, "record")...)
+	return fmt.Sprint(at(r, "wins"), "/", at(r, "games"))
+}
+
+func TestAnalyticsFollowEveryChange(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	player, build := "/players/"+c.players[0], "/builds/"+c.builds[0]
+
+	// Nothing yet is a valid answer.
+	if o := c.report("/overview"); won(o) != "0/0" || at(o, "streak") != nil || len(at(o, "form").([]any)) != 0 ||
+		at(o, "metrics", "margin", "unavailable_reason") != "no_games" {
+		t.Errorf("empty overview %v", o)
+	}
+	if p := c.report(player); won(p) != "0/0" || at(p, "metrics", "points", "value") != nil {
+		t.Errorf("a player without games %v", p)
+	}
+
+	in := c.input(60, 50)
+	first := c.record(in)
+	c.record(c.input(40, 50))
+	if got := won(c.report(player)) + " " + won(c.report("/overview")); got != "1/2 1/2" {
+		t.Errorf("after two games %s", got)
+	}
+
+	// The second read is a stored snapshot with the same content.
+	whole := func(path string) map[string]any { return c.do("GET", "/squads/"+c.squad+"/analytics"+path, "", 200) }
+	one, two := whole(player), whole(player)
+	if one["computed_at"] != two["computed_at"] || !reflect.DeepEqual(one["data"], two["data"]) {
+		t.Error("the snapshot was not used or differs")
+	}
+	c.exec("DELETE FROM analytics_snapshots")
+	if three := whole(player); three["computed_at"] == one["computed_at"] || !reflect.DeepEqual(one["data"], three["data"]) {
+		t.Error("a result without its snapshot differs")
+	}
+	c.exec("UPDATE analytics_snapshots SET formula_version = 0, payload = '{}'")
+	if !reflect.DeepEqual(one["data"], whole(player)["data"]) {
+		t.Error("a snapshot of an old formula was used")
+	}
+	c.exec("UPDATE analytics_snapshots SET data_revision = data_revision + 100, payload = '{}'")
+	if !reflect.DeepEqual(one["data"], whole(player)["data"]) {
+		t.Error("a snapshot of other data was used")
+	}
+
+	// Another build for one game moves it.
+	other := c.build(c.players[0], "Second", "C")
+	if err := in.Participants[0].BuildID.Scan(other); err != nil {
+		t.Fatal(err)
+	}
+	c.do("PUT", c.path+"/"+first, c.correction(1, "Wrong build", in), 200)
+	p := c.report(player)
+	if got := won(c.report(build)) + " " + won(c.report("/builds/"+other)) + " " + won(p); got != "0/1 1/1 1/2" || len(at(p, "builds").([]any)) != 2 {
+		t.Errorf("after the correction %s", got)
+	}
+	if n := at(c.report("/builds/"+other), "positions", 0, "out_of_position_games"); n != 1.0 {
+		t.Errorf("%v games out of position", n)
+	}
+	c.do("PUT", "/builds/"+other, "", 404) // builds change through PATCH
+	c.exec("UPDATE builds SET position = 'PG' WHERE id = $1", other)
+	if n := at(c.report("/builds/"+other), "positions", 0, "out_of_position_games"); n != 0.0 {
+		t.Errorf("a corrected build position left %v games out of position", n)
+	}
+	c.exec("UPDATE builds SET archived_at = now() WHERE id = $1", other)
+	if got := won(c.report("/builds/" + other)); got != "1/1" {
+		t.Errorf("an archived build has %s", got)
+	}
+
+	c.do("POST", c.path+"/"+first+"/void", `{"reason":"x"}`, 200)
+	if got := won(c.report("/overview")); got != "0/1" {
+		t.Errorf("after voiding %s", got)
+	}
+	c.do("POST", c.path+"/"+first+"/restore", `{"reason":"x"}`, 200)
+	if got := won(c.report("/overview")); got != "1/2" {
+		t.Errorf("after restoring %s", got)
+	}
+
+	// Renaming shows at once, without new statistics.
+	c.do("PATCH", "/players/"+c.players[0], `{"display_name":"Renamed"}`, 200)
+	if got := at(any(whole(player)), "names", "players", c.players[0]); got != "Renamed" {
+		t.Errorf("the name is %v", got)
+	}
+	squad := c.do("POST", "/squads", `{"name":"Two"}`, 201)["id"].(string)
+	c.do("GET", "/squads/"+squad+"/analytics"+player, "", 404)
+	c.do("GET", "/squads/"+squad+"/analytics"+build, "", 404)
+	if got := at(any(c.do("GET", "/squads/"+squad+"/analytics/overview", "", 200)), "data", "record", "games"); got != 0.0 {
+		t.Errorf("another squad counts %v games", got)
+	}
+	if got := won(c.report(player + "?edition=nba2k26")); got != "0/0" {
+		t.Errorf("another edition has %s", got)
+	}
+}
+
+// A change that commits during a calculation must not be hidden by the older result.
+func TestSnapshotOfAnOlderRevisionIsNotUsed(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	c.record(c.input(60, 50))
+	old := c.do("GET", "/squads/"+c.squad+"/analytics/overview", "", 200)
+	c.record(c.input(61, 50))
+	if got := won(c.report("/overview")); got != "2/2" {
+		t.Fatal(got)
+	}
+	// The slower, older calculation saves last.
+	data, _ := json.Marshal(old["data"])
+	c.exec(`INSERT INTO analytics_snapshots (squad_id, subject_type, subject_key, formula_version, data_revision, games, payload)
+		VALUES ($1, 'overview', '', $2, $3, 1, $4)
+		ON CONFLICT (squad_id, subject_type, subject_key) DO UPDATE SET payload = excluded.payload, data_revision = excluded.data_revision
+		WHERE analytics_snapshots.data_revision <= excluded.data_revision`, c.squad, analytics.FormulaVersion, int64(old["data_revision"].(float64)), data)
+	if got := won(c.report("/overview")); got != "2/2" {
+		t.Errorf("the older result replaced the newer one: %s", got)
+	}
+}
+
+func TestTeamTotalsLeaveOutTheAIPlayer(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	in := c.input(60, 50)
+	total, four := int16(30), int16(4)
+	in.TeamStats.Ours = games.StatLine{Reb: &total, Ast: &total}
+	in.Participants[4].Stats.Reb = &four // the AI player; its assists were not read
+	c.record(in)
+	o := c.report("/overview")
+	if at(o, "metrics", "rebounds", "value") != 26.0 || at(o, "metrics", "assists", "value") != nil || at(o, "metrics", "points_scored", "value") != 60.0 {
+		t.Errorf("metrics %v", at(o, "metrics"))
+	}
+	if n := len(at(o, "conflict_game_ids").([]any)); n != 0 {
+		t.Errorf("%d conflicts", n)
+	}
+	in = c.input(61, 50)
+	in.TeamStats.Ours.Pts = &total // the rows add up to 10
+	id := c.record(in)
+	if got := at(c.report("/overview"), "conflict_game_ids", 0); got != id {
+		t.Errorf("the conflict is %v", got)
+	}
+}
+
+func TestRankingsAndComparisons(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	for i := range 6 {
+		in := c.input(int16(60+i), 50)
+		if i > 3 { // P3 plays only four games
+			in.Participants[3].PlayerID, in.Participants[3].BuildID = pgtype.UUID{}, pgtype.UUID{}
+		}
+		c.record(in)
+	}
+	list := c.report("/players?metric=points")
+	var got []string
+	for _, e := range at(list, "items").([]any) {
+		for i, id := range c.players {
+			if at(e, "id") == id {
+				got = append(got, fmt.Sprint("P", i, ":", at(e, "rank")))
+			}
+		}
+	}
+	if strings.Join(got, " ") != "P2:1 P1:2 P0:3 P3:<nil>" { // each scores as many points as its number
+		t.Errorf("ranking %v", got)
+	}
+	if n := at(c.report("/builds?min_games=5"), "total"); n != 3.0 {
+		t.Errorf("%v builds with five games", n)
+	}
+	if n := len(at(c.report("/players?limit=2&offset=3"), "items").([]any)); n != 1 {
+		t.Errorf("%d on the last page", n)
+	}
+	analyticsPath := "/squads/" + c.squad + "/analytics"
+	for query, field := range map[string]string{
+		"/players?metric=margin": "metric", "/players?min_games=-1": "min_games", "/lineups?size=5": "size", "/lineups?group=build": "group",
+		"/combinations": "by", "/compare?type=squad&ids=1,2": "type", "/compare?type=player&ids=" + c.players[0]: "ids",
+		"/compare?type=player&ids=" + c.players[0] + "," + c.builds[0]:  "ids",
+		"/compare?type=player&ids=" + c.players[0] + "," + c.players[0]: "ids",
+		"/trends?subject=squad&metric=usage_proxy":                      "metric", "/trends?subject=x": "subject",
+		"/trends?subject=squad&metric=margin&bucket=week&tz=Nowhere": "tz", "/trends?subject=squad&bucket=day": "bucket",
+		"/matchups?classification=assumed": "classification", "/matchups?by=x": "by",
+	} {
+		if got := fields(c.do("GET", analyticsPath+query, "", 422)); got != field {
+			t.Errorf("%s: %s", query, got)
+		}
+	}
+	both := c.report("/compare?type=player&ids=" + c.players[3] + "," + c.players[0])
+	if at(both, "items", 0, "id") != c.players[3] || won(both, "items", 1) != "6/6" {
+		t.Errorf("compared %v", both)
+	}
+	points := at(c.report("/trends?subject=player&metric=points&id="+c.players[2]), "points").([]any)
+	if len(points) != 6 || at(points, 5, "rolling", "sample_size") != 6.0 || at(points, 0, "metric", "value") != 2.0 {
+		t.Errorf("trend %v", points)
+	}
+	if got := at(c.report("/trends?subject=squad&metric=margin&bucket=week&tz=Europe/Amsterdam"), "points", 0, "metric", "value"); got != 12.5 {
+		t.Errorf("weekly margin %v", got)
+	}
+	mates := c.report("/players/" + c.players[0] + "/teammates")
+	if at(mates, "relation") != "association" || len(at(mates, "items").([]any)) != 3 {
+		t.Errorf("teammates %v", mates)
+	}
+	if n := len(at(c.report("/builds/"+c.builds[0]), "compatibility").([]any)); n != 3 {
+		t.Errorf("%d compatible builds", n)
+	}
+}
+
+func TestLineupReports(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	for i := range 5 {
+		c.record(c.input(int16(60+i), 50))
+	}
+	in := c.input(40, 50)
+	pg, sg := "PG", "SG" // P0 and P1 change places
+	in.Participants[0].PositionPlayed, in.Participants[1].PositionPlayed = &sg, &pg
+	swapped := c.record(in)
+
+	four := c.report("/lineups")
+	if at(four, "total") != 2.0 || at(four, "items", 0, "rank") != 1.0 || at(four, "items", 1, "rank") != nil || won(four, "items", 1) != "0/1" {
+		t.Errorf("four-player lineups %v", four)
+	}
+	if got := c.report("/lineups?size=2&group=players"); at(got, "total") != 6.0 || won(got, "items", 0) != "5/6" {
+		t.Errorf("pairs by player %v", got)
+	}
+	if got := at(c.report("/lineups?size=2"), "total"); got != 11.0 { // one pair did not change
+		t.Errorf("%v pairs", got)
+	}
+	if got := c.report("/combinations?by=position&size=4"); at(got, "total") != 1.0 || won(got, "items", 0) != "5/6" {
+		t.Errorf("positions %v", got)
+	}
+	if got := c.report("/combinations?by=build&size=3"); at(got, "total") != 4.0 {
+		t.Errorf("builds %v", got)
+	}
+	for query, want := range map[string]float64{
+		"player_id=" + c.players[0] + "&position=SG":                         1,
+		"player_id=" + c.players[0] + "&build_id=" + c.builds[1]:             0, // both must fit one member
+		"player_id=" + c.players[0] + "&build_id=" + c.builds[0] + "&size=3": 6,
+		"min_games=5": 1,
+	} {
+		if got := at(c.report("/lineups?"+query), "total"); got != want {
+			t.Errorf("%s: %v", query, got)
+		}
+	}
+
+	id := at(four, "items", 1, "id").(string)
+	detail := c.report("/lineups/" + id)
+	if at(detail, "games", 0, "game_id") != swapped || len(at(detail, "member_summaries").([]any)) != 4 || at(detail, "members", 0, "player_id") != c.players[1] {
+		t.Errorf("detail %v", detail)
+	}
+	trio := at(c.report("/lineups?size=3&player_id="+c.players[2]+"&min_games=5"), "items", 0, "id").(string)
+	if company := at(c.report("/lineups/"+trio), "company").([]any); len(company) != 1 || len(at(company, 0, "player_ids").([]any)) != 1 {
+		t.Errorf("company %v", company)
+	}
+	first := at(four, "items", 0, "id").(string)
+	if got := c.report("/compare?type=lineup&ids=" + id + "," + first); won(got, "items", 1) != "5/5" {
+		t.Errorf("compared %v", got)
+	}
+	if got := len(at(c.report("/trends?subject=lineup&metric=margin&id="+first), "points").([]any)); got != 5 {
+		t.Errorf("%d points", got)
+	}
+	c.do("POST", c.path+"/"+swapped+"/void", `{"reason":"x"}`, 200)
+	c.do("GET", "/squads/"+c.squad+"/analytics/lineups/"+id, "", 404)
+	other := c.do("POST", "/squads", `{"name":"Two"}`, 201)["id"].(string)
+	c.do("GET", "/squads/"+other+"/analytics/lineups/"+first, "", 404)
+}
+
+func TestMatchupReport(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	game := c.path + "/" + c.record(c.input(60, 50))
+	rows := c.do("GET", game, "", 200)["participants"].([]any)
+	c.do("PUT", game+"/assignments", fmt.Sprintf(`{"game_revision":1,"entries":[{"participant_id":%q,"status":"confirmed","opponent_ids":[%q]}]}`,
+		at(rows, 0, "id"), at(rows, 9, "id")), 200)
+	m := c.report("/matchups")
+	if at(m, "coverage", "confirmed") != 1.0 || at(m, "coverage", "assumed") != 3.0 || len(at(m, "items").([]any)) != 4 || at(m, "note") == "" {
+		t.Errorf("matchups %v", m)
+	}
+	mine := c.report("/matchups?player_id=" + c.players[0])
+	if at(mine, "items", 0, "metrics", "matchup_plus_minus", "value") != -4.0 || at(mine, "items", 0, "metrics", "opponent_points", "value") != 4.0 {
+		t.Errorf("P0 against the centre %v", mine)
+	}
+	cells := at(c.report("/matchups?by=position&classification=confirmed"), "items").([]any)
+	if len(cells) != 1 || at(cells, 0, "position") != "PG" || at(cells, 0, "opponent_position") != "C" {
+		t.Errorf("cells %v", cells)
+	}
+	if got := at(c.report("/players/"+c.players[0]), "matchups", "confirmed"); got != 1.0 {
+		t.Errorf("the player has %v confirmed matchups", got)
+	}
+	if got := len(at(c.report("/trends?subject=defender&metric=opponent_points&id="+c.players[1]), "points").([]any)); got != 1 {
+		t.Errorf("%d points", got)
+	}
+}

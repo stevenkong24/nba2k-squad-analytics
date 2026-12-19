@@ -68,19 +68,19 @@ Every metric has the same shape:
 | ✓ `POST S/games/{id}/void`, `POST S/games/{id}/restore` | Exclude from analytics, or include again; needs `reason` |
 | ✓ `GET S/games/{id}/history` | `action`, `reason`, `changes` and `created_at` of every audit entry, oldest first |
 | ✓ `GET PUT S/games/{id}/assignments` | Matchups of your players. `PUT` replaces every record: `game_revision` and `entries` with `participant_id`, `status` (`confirmed` or `unavailable`) and `opponent_ids`. A defender without an entry goes back to what can be assumed |
-| `GET S/analytics/overview` | Squad totals, form and leaders |
-| `GET S/analytics/trends` | Series by game or week |
-| `GET S/analytics/players`, `…/players/{id}` | Ranking, detail, position splits |
-| `GET S/analytics/builds`, `…/builds/{id}` | Ranking, detail, compatibility |
-| `GET S/analytics/players/{id}/teammates` | With and without |
-| `GET S/analytics/lineups?size=4`, `…/lineups/{id}` | Search and detail for sizes 2–4 |
-| `GET S/analytics/combinations?by=build&size=4` | Groups by build or position |
-| `GET S/analytics/compare?type=&ids=` | Two to four players, builds or lineups |
-| `GET S/analytics/matchups` | Filters: classification, defender, positions |
+| ✓ `GET S/analytics/overview` | Record, team metrics, form, streak, and games whose totals disagree |
+| ✓ `GET S/analytics/trends` | `subject` (`squad`, `player`, `build`, `lineup`, `defender`), `id`, `metric`, `bucket` (`game` or `week`, which needs `tz`) |
+| ✓ `GET S/analytics/players`, `…/players/{id}` | Ranked list; detail with `positions`, `builds` and `matchups` |
+| ✓ `GET S/analytics/builds`, `…/builds/{id}` | Ranked list; detail with `positions`, `matchups` and `compatibility` |
+| ✓ `GET S/analytics/players/{id}/teammates`, `…/builds/{id}/teammates` | With and without each teammate, or each teammate's build with `by=build` |
+| ✓ `GET S/analytics/lineups`, `…/lineups/{id}` | `size` 2–4 (default 4), `group=players`, `player_id`, `build_id`, `position`. The last three must fit one member |
+| ✓ `GET S/analytics/combinations` | `by` (`build` or `position`) and `size` |
+| ✓ `GET S/analytics/compare` | `type` (`player`, `build` or `lineup`) and two to four `ids`, separated by commas |
+| ✓ `GET S/analytics/matchups` | `by` (`defender`, `build`, `position`), `classification=confirmed`, `player_id`, `build_id`, `position`, `opponent_position` |
 | `POST S/optimiser/evaluate` | Score one configuration |
 | `POST S/optimiser/recommend` | Rank candidates from allowed players, builds, positions and weights |
 
-Analytics endpoints accept `from`, `to`, `edition` and `min_games` where relevant.
+Analytics endpoints accept `edition`. Ranked lists also accept `metric`, `min_games`, `limit` and `offset`.
 
 ### Build
 
@@ -178,3 +178,45 @@ The draft of a game has the same shape without `id`s, names, `revision` and time
 
 `reason` is `recorded`, `marked_unknown`, `same_position`, `nobody_at_position`, `several_at_position` or `position_missing`.
 `marked_opponent_id` is whom the arrows on the screenshot point at. It is a hint and never counts by itself.
+
+### Reports
+
+Every analytics endpoint returns the same envelope:
+
+```json
+{
+  "data_revision": 41, "computed_at": "…",
+  "names": {
+    "players": { "…": "Ayo" },
+    "builds": { "…": { "player_id": "…", "nickname": "Sniper", "position": "SG", "archived": false } }
+  },
+  "data": {
+    "record": {
+      "games": 12, "wins": 7, "losses": 5, "win_rate": { "value": 0.58, "sample_size": 12, "reliability": "low" },
+      "adjusted_win_rate": 0.54, "interval": { "low": 0.32, "high": 0.81 }
+    },
+    "metrics": { "points": { "value": 14.2, "sample_size": 11, "reliability": "low", "estimate": false, "unavailable_reason": null } }
+  }
+}
+```
+
+`data` holds IDs only; `names` explains them. It always has a `record` and `metrics` for each subject, and more as listed above.
+
+| Subject | Metrics |
+|---|---|
+| All | `win_rate`, `rebounds`, `assists`, `steals`, `blocks`, `turnovers`, `fouls`, `fg_pct`, `three_pct`, `ft_pct`, `efg_pct`, `ts_pct`, `ast_to` |
+| Player, build | `points`, `scoring_share`, `matchup_plus_minus`, and the estimates `rebound_share` and `usage_proxy` |
+| Squad, lineup | `points_scored`, `points_conceded`, `margin`, `opponent_fg_pct`, `opponent_three_pct`, `opponent_efg_pct`, `turnovers_forced`, `opponent_rebounds`, `rebound_margin` |
+| Defender | `opponent_points`, `opponent_assists`, `opponent_rebounds`, `turnovers_forced`, `opponent_fg_pct`, `opponent_three_pct`, `opponent_efg_pct`, `steals`, `blocks`, `margin`, `matchup_plus_minus` |
+
+- A ranked list has `items`, `total`, `limit`, `offset` and the `metric`. `rank` is `null` with fewer than 5 games, or than
+  `min_games` if that is more, and those items come last. `min_games` also hides items with fewer games. `win_rate` is ranked by
+  its adjusted value.
+- A trend has `points` with `start`, `metric`, and for games also `game_id` and `rolling`, which covers up to ten games. A week
+  without games is a point without a value.
+- `teammates` has `"relation": "association"` and `items` with `with`, `without` and `difference`. A metric is missing from
+  `difference` when either side has fewer than 5 games with it.
+- A lineup has `members`, `guest_games` and `ended_early_games`. Its detail adds `member_summaries`, `company` (who else of the
+  squad played; nobody is an empty list) and `games`. Fields that a group ignores are empty in `members`.
+- Matchups have `coverage`: how many games were `confirmed`, `assumed` and `unavailable`, and how many confirmed ones have
+  `several_opponents`, which no metric uses.

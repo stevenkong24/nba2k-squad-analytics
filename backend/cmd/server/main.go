@@ -21,6 +21,7 @@ import (
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/ingestion"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/matchups"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/players"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/reports"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/squads"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/uploads"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/vision"
@@ -61,7 +62,7 @@ func run() error {
 
 	api := httpapi.New(httpapi.Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool),
 		Builds: builds.NewService(pool), Uploads: store, Ingestions: ingestion.NewService(pool, store),
-		Games: games.NewService(pool), Matchups: matchups.NewService(pool)})
+		Games: games.NewService(pool), Matchups: matchups.NewService(pool), Reports: reports.NewService(pool)})
 	srv := &http.Server{Addr: addr, Handler: api, ReadHeaderTimeout: 5 * time.Second}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()
