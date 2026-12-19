@@ -10,6 +10,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AuditLog struct {
+	ID          pgtype.UUID
+	SquadID     pgtype.UUID
+	ActorUserID pgtype.UUID
+	EntityType  string
+	EntityID    pgtype.UUID
+	Action      string
+	Before      []byte
+	After       []byte
+	Reason      *string
+	CreatedAt   time.Time
+}
+
 type GameEdition struct {
 	Code string
 	Name string

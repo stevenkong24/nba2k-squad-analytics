@@ -12,7 +12,6 @@ import (
 const (
 	uniqueViolation = "23505"
 	checkViolation  = "23514"
-	raised          = "P0001"
 )
 
 func exec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {

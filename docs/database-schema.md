@@ -22,11 +22,11 @@ authoritative; update this file in the same change.
 | `player_gamertags` | `id`, `player_id`, `platform`, `gamertag`, `gamertag_key`, `is_current`, `created_at` | `gamertag_key` generated as `lower(gamertag)`; unique `(platform, gamertag_key)`; one current per player and platform; `platform` is `playstation`, `xbox`, `switch` or `pc`; the label `AI Player` is refused |
 | `squad_memberships` | `id`, `squad_id`, `player_id`, `joined_at`, `left_at?` | One active membership per squad and player |
 
-## Slice 2: audit
+## Slice 2: audit (migrated)
 
 | Table | Columns | Constraints |
 |---|---|---|
-| `audit_log` | `id`, `squad_id?`, `actor_user_id?`, `entity_type`, `entity_id`, `action`, `before jsonb?`, `after jsonb?`, `reason?`, `created_at` | Trigger rejects update and delete; index on `(entity_type, entity_id, created_at)` |
+| `audit_log` | `id`, `squad_id?`, `actor_user_id?`, `entity_type`, `entity_id`, `action`, `before jsonb?`, `after jsonb?`, `reason?`, `created_at` | Trigger rejects update, delete and truncate; index on `(entity_type, entity_id, created_at)` |
 
 ## Slice 3: builds
 
