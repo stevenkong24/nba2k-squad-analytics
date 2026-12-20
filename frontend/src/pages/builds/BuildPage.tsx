@@ -22,6 +22,7 @@ import { Failure, Loading } from "../../components/states";
 import { Table } from "../../components/Table";
 import { Evidence } from "../../components/WinRange";
 import { defenceMetrics, metric, playerMetrics } from "../../metrics";
+import { readOnly } from "../../published/mode";
 import { Screenshots } from "../import/review";
 import { matchupLabel, Positions } from "../players/parts";
 import { feet } from "./convert";
@@ -64,7 +65,7 @@ export function BuildPage() {
             {b.position} build{b.archived_at && ", archived"}
           </p>
         </div>
-        {!b.archived_at && (
+        {!readOnly && !b.archived_at && (
           <LinkButton to={`/squads/${squad.id}/builds/${b.id}/edit`}>
             Edit
           </LinkButton>
@@ -98,7 +99,7 @@ export function BuildPage() {
         </>
       )}
       <Specifications build={b} />
-      {b.ingestion_id && <Original id={b.ingestion_id} />}
+      {!readOnly && b.ingestion_id && <Original id={b.ingestion_id} />}
     </div>
   );
 }

@@ -22,6 +22,7 @@ const FieldErrors = createContext<Record<string, string>>({});
 export function Form({
   save,
   submit,
+  working = "Saving…",
   onCancel,
   errors = {},
   blocked = false,
@@ -29,6 +30,8 @@ export function Form({
 }: {
   save: (values: Record<string, string>) => Promise<unknown>;
   submit: string;
+  /** What the button says while save runs. */
+  working?: string;
   onCancel?: () => void;
   /** Problems that are known before submitting, by field. */
   errors?: Record<string, string>;
@@ -100,7 +103,7 @@ export function Form({
           disabled={blocked}
           aria-disabled={mutation.isPending}
         >
-          {mutation.isPending ? "Saving…" : submit}
+          {mutation.isPending ? working : submit}
         </Button>
         {onCancel && <Button onClick={onCancel}>Cancel</Button>}
       </div>

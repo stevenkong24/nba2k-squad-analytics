@@ -17,6 +17,7 @@ import { Dialog } from "../../components/Dialog";
 import { Form, TextField } from "../../components/Form";
 import { Failure, Loading, Success } from "../../components/states";
 import { Table } from "../../components/Table";
+import { readOnly } from "../../published/mode";
 import { counts, sides } from "../import/gameDraft";
 import { Screenshots } from "../import/review";
 import { Matchups } from "./Matchups";
@@ -56,19 +57,21 @@ function Details({ game, path }: { game: Game; path: string }) {
             Added {new Date(game.created_at).toLocaleString()}. {status(game)}.
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
-          {!voided && (
-            <LinkButton to={`/squads/${squad.id}/games/${game.id}/correct`}>
-              Correct
-            </LinkButton>
-          )}
-          <Button
-            look={voided ? "plain" : "danger"}
-            onClick={() => setAsking(true)}
-          >
-            {voided ? "Restore" : "Void"}
-          </Button>
-        </div>
+        {!readOnly && (
+          <div className="flex flex-wrap gap-3">
+            {!voided && (
+              <LinkButton to={`/squads/${squad.id}/games/${game.id}/correct`}>
+                Correct
+              </LinkButton>
+            )}
+            <Button
+              look={voided ? "plain" : "danger"}
+              onClick={() => setAsking(true)}
+            >
+              {voided ? "Restore" : "Void"}
+            </Button>
+          </div>
+        )}
       </div>
       <Success>{done}</Success>
       {asking && (
@@ -88,10 +91,12 @@ function Details({ game, path }: { game: Game; path: string }) {
       ))}
       <Matchups game={game} path={path} />
       <History game={game} path={path} />
-      <section>
-        <h2 className="mb-2 text-section">Original screenshots</h2>
-        <Screenshots ids={game.upload_ids} />
-      </section>
+      {!readOnly && (
+        <section>
+          <h2 className="mb-2 text-section">Original screenshots</h2>
+          <Screenshots ids={game.upload_ids} />
+        </section>
+      )}
     </div>
   );
 }

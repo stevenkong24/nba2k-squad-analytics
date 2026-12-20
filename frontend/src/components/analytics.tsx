@@ -15,6 +15,7 @@ import {
 } from "../api/analytics";
 import type { Squad } from "../api/client";
 import { metric } from "../metrics";
+import { readOnly } from "../published/mode";
 import { useUrlState } from "../urlState";
 import type { CourtMember } from "./Court";
 import { Filters } from "./Filters";
@@ -35,6 +36,7 @@ export function SquadLink({
   children: ReactNode;
 }) {
   const squad = useOutletContext<Squad>();
+  if (readOnly && to === "import") return null;
   return (
     <Link to={`/squads/${squad.id}/${to}`} className={linkLook}>
       {children}

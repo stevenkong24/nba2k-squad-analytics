@@ -11,6 +11,7 @@ import {
 } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Section } from "../../components/Section";
+import { readOnly } from "../../published/mode";
 
 /** What a person says about one defender: the opponents, that nobody knows, or nothing. */
 type Answer = string[] | "unknown" | undefined;
@@ -42,7 +43,11 @@ export function Matchups({ game, path }: { game: Game; path: string }) {
   return (
     <Section
       title="Who guarded whom"
-      note="Without an answer, the opponent at the same position is assumed. Choose somebody else if that is wrong, or choose the assumed one to confirm it."
+      note={
+        readOnly
+          ? "Without an answer, the opponent at the same position is assumed."
+          : "Without an answer, the opponent at the same position is assumed. Choose somebody else if that is wrong, or choose the assumed one to confirm it."
+      }
       query={query}
     >
       {(data) =>
@@ -122,13 +127,13 @@ function Editor({
           opponents={opponents}
           answer={answers[d.participant_id]}
           changed={changed.includes(d)}
-          disabled={voided || state.saving === true}
+          disabled={readOnly || voided || state.saving === true}
           onAnswer={(answer) =>
             setAnswers((old) => ({ ...old, [d.participant_id]: answer }))
           }
         />
       ))}
-      {voided ? (
+      {readOnly ? null : voided ? (
         <p className="text-quiet">Restore the game to change its matchups.</p>
       ) : (
         <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
@@ -259,14 +264,17 @@ function Row({
           "unknown",
         )}
       </div>
-      {marked && marked.id !== assumed && !chosen.includes(marked.id) && (
-        <p className="mt-2 flex flex-wrap items-center gap-3 text-quiet">
-          The arrow on the screenshot marks {opponentName(marked)}.
-          <Button disabled={disabled} onClick={() => onAnswer([marked.id])}>
-            Use {opponentName(marked)}
-          </Button>
-        </p>
-      )}
+      {!readOnly &&
+        marked &&
+        marked.id !== assumed &&
+        !chosen.includes(marked.id) && (
+          <p className="mt-2 flex flex-wrap items-center gap-3 text-quiet">
+            The arrow on the screenshot marks {opponentName(marked)}.
+            <Button disabled={disabled} onClick={() => onAnswer([marked.id])}>
+              Use {opponentName(marked)}
+            </Button>
+          </p>
+        )}
     </fieldset>
   );
 }

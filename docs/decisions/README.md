@@ -94,3 +94,10 @@ derived, never stored, and always counted separately beside the result.
 The app needs one line chart and one range bar. A chart library would be the largest dependency of the frontend, and gaps,
 hollow marks and keyboard reading would still need custom code.
 **Cost:** a new kind of chart has to be written. Reconsider a library when a third kind is needed.
+
+## 18. A read-only, encrypted copy on GitHub Pages
+
+The owner wants teammates to see the statistics for free. Pages serves only files, so the copy holds recorded answers of the API,
+encrypted in the browser's own formats. It lives on the branch `gh-pages` of this repository, whose single commit each publish
+replaces. A private tunnel to the full app was considered: it needs the owner's computer on and software on every device.
+**Cost:** no import, editing or optimiser there, it is as old as the last publish, and the password can be guessed offline.

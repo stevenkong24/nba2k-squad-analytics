@@ -1,5 +1,6 @@
-/** The navigation, in order. The path is relative to the squad. */
-export const sections = [
+import { readOnly } from "./published/mode";
+
+const all = [
   { path: "", label: "Overview" },
   { path: "players", label: "Players" },
   { path: "builds", label: "Builds" },
@@ -11,4 +12,11 @@ export const sections = [
   { path: "settings", label: "Settings" },
 ] as const;
 
-export type SectionPath = (typeof sections)[number]["path"];
+const needServer: SectionPath[] = ["optimiser", "import", "settings"];
+
+/** The navigation, in order. The path is relative to the squad. */
+export const sections = all.filter(
+  ({ path }) => !readOnly || !needServer.includes(path),
+);
+
+export type SectionPath = (typeof all)[number]["path"];

@@ -7,6 +7,7 @@ import { Button, LinkButton } from "../../components/Button";
 import { Filters } from "../../components/Filters";
 import { Failure, Loading, Success } from "../../components/states";
 import { Table, type Column } from "../../components/Table";
+import { readOnly } from "../../published/mode";
 import { useUrlState } from "../../urlState";
 import { positions } from "../import/gameDraft";
 import { Ranking } from "../players/parts";
@@ -142,14 +143,16 @@ export function BuildsPage() {
       {title}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-title">Builds</h1>
-        <div className="flex flex-wrap items-end gap-3">
-          <LinkButton to={`/squads/${squad.id}/builds/import`}>
-            Add from screenshot
-          </LinkButton>
-          <LinkButton look="main" to={`/squads/${squad.id}/builds/new`}>
-            Add build
-          </LinkButton>
-        </div>
+        {!readOnly && (
+          <div className="flex flex-wrap items-end gap-3">
+            <LinkButton to={`/squads/${squad.id}/builds/import`}>
+              Add from screenshot
+            </LinkButton>
+            <LinkButton look="main" to={`/squads/${squad.id}/builds/new`}>
+              Add build
+            </LinkButton>
+          </div>
+        )}
       </div>
       <Success>{done}</Success>
       {builds.data.length > 0 && (
@@ -192,7 +195,7 @@ export function BuildsPage() {
       {rows.length > 0 ? (
         <Table
           label="Squad builds"
-          columns={columns}
+          columns={columns.filter((c) => !readOnly || c.key !== "actions")}
           rows={rows}
           rowKey={(b) => b.id}
         />

@@ -14,6 +14,7 @@ import { Button } from "../../components/Button";
 import { Filters } from "../../components/Filters";
 import { Failure, Loading, Success } from "../../components/states";
 import { Table, type Column } from "../../components/Table";
+import { readOnly } from "../../published/mode";
 import { useUrlState } from "../../urlState";
 import { Ranking } from "./parts";
 import { AddPlayer, currentTag, EditPlayer, join } from "./PlayerDialogs";
@@ -104,48 +105,53 @@ export function PlayersPage() {
   const archive = (p: Player, archived: boolean) => () =>
     api(`/players/${p.id}`, { method: "PATCH", body: { archived } });
 
-  const columns = (actions: (p: Player) => ReactNode): Column<Player>[] => [
-    {
-      key: "display_name",
-      label: "Name",
-      cell: (p) => (
-        <>
-          <Link
-            to={`/squads/${squad.id}/players/${p.id}`}
-            className="inline-flex min-h-11 items-center text-section font-bold underline decoration-control underline-offset-4 [font-stretch:78%] hover:decoration-accent"
-          >
-            {p.display_name}
-          </Link>
-          {p.archived_at && (
-            <span className="ml-2 text-note font-normal text-quiet">
-              Archived
-            </span>
-          )}
-        </>
-      ),
-    },
-    { key: "gamertag", label: "Gamertag", cell: currentTag },
-    {
-      key: "former",
-      label: "Former gamertags",
-      cell: (p) =>
-        p.gamertags
-          .filter((g) => !g.is_current)
-          .map((g) => g.gamertag)
-          .join(", ") || <span className="text-quiet">None</span>,
-    },
-    {
-      key: "bio",
-      label: "Notes",
-      cell: (p) => p.bio ?? <span className="text-quiet">None</span>,
-    },
-    {
-      key: "actions",
-      label: "Actions",
-      numeric: true,
-      cell: (p) => <div className="flex justify-end gap-2">{actions(p)}</div>,
-    },
-  ];
+  const columns = (actions: (p: Player) => ReactNode): Column<Player>[] =>
+    (
+      [
+        {
+          key: "display_name",
+          label: "Name",
+          cell: (p) => (
+            <>
+              <Link
+                to={`/squads/${squad.id}/players/${p.id}`}
+                className="inline-flex min-h-11 items-center text-section font-bold underline decoration-control underline-offset-4 [font-stretch:78%] hover:decoration-accent"
+              >
+                {p.display_name}
+              </Link>
+              {p.archived_at && (
+                <span className="ml-2 text-note font-normal text-quiet">
+                  Archived
+                </span>
+              )}
+            </>
+          ),
+        },
+        { key: "gamertag", label: "Gamertag", cell: currentTag },
+        {
+          key: "former",
+          label: "Former gamertags",
+          cell: (p) =>
+            p.gamertags
+              .filter((g) => !g.is_current)
+              .map((g) => g.gamertag)
+              .join(", ") || <span className="text-quiet">None</span>,
+        },
+        {
+          key: "bio",
+          label: "Notes",
+          cell: (p) => p.bio ?? <span className="text-quiet">None</span>,
+        },
+        {
+          key: "actions",
+          label: "Actions",
+          numeric: true,
+          cell: (p) => (
+            <div className="flex justify-end gap-2">{actions(p)}</div>
+          ),
+        },
+      ] satisfies Column<Player>[]
+    ).filter((c) => !readOnly || c.key !== "actions");
   const edit = (p: Player) => (
     <Button
       aria-label={`Edit: ${p.display_name}`}
@@ -165,20 +171,22 @@ export function PlayersPage() {
         <div>
           <h1 className="text-title">Players</h1>
           <p className="text-quiet">
-            {missing > 0
+            {!readOnly && missing > 0
               ? `A Rec squad has ${squadSize} players. Add ${missing} more.`
               : "Games are matched to these players by gamertag."}
           </p>
         </div>
-        <Button
-          look="main"
-          onClick={() => {
-            setDone("");
-            setOpen("add");
-          }}
-        >
-          Add player
-        </Button>
+        {!readOnly && (
+          <Button
+            look="main"
+            onClick={() => {
+              setDone("");
+              setOpen("add");
+            }}
+          >
+            Add player
+          </Button>
+        )}
       </div>
 
       <Success>{done}</Success>

@@ -29,6 +29,8 @@ import { ReviewGame } from "./pages/import/ReviewGame";
 import { PlayersPage } from "./pages/players/PlayersPage";
 import { CreateSquad } from "./pages/setup/CreateSquad";
 import { SettingsPage } from "./pages/settings/SettingsPage";
+import { Gate } from "./published/Gate";
+import { readOnly } from "./published/mode";
 import { sections, type SectionPath } from "./sections";
 
 /** The page of each section. */
@@ -51,7 +53,13 @@ export function App() {
   );
   return (
     <QueryClientProvider client={queries}>
-      <Pages />
+      {readOnly ? (
+        <Gate>
+          <Pages />
+        </Gate>
+      ) : (
+        <Pages />
+      )}
     </QueryClientProvider>
   );
 }
@@ -99,12 +107,19 @@ function Pages() {
         <Route path="lineups/:lineupId" element={<LineupPage />} />
         <Route path="compare" element={<ComparePage />} />
         <Route path="games/:gameId" element={<GamePage />} />
-        <Route path="games/:gameId/correct" element={<CorrectGame />} />
-        <Route path="import/:ingestionId" element={<ReviewGame />} />
-        <Route path="builds/new" element={<NewBuild />} />
-        <Route path="builds/import" element={<UploadBuild />} />
-        <Route path="builds/import/:ingestionId" element={<ReviewBuild />} />
-        <Route path="builds/:buildId/edit" element={<EditBuild />} />
+        {!readOnly && (
+          <>
+            <Route path="games/:gameId/correct" element={<CorrectGame />} />
+            <Route path="import/:ingestionId" element={<ReviewGame />} />
+            <Route path="builds/new" element={<NewBuild />} />
+            <Route path="builds/import" element={<UploadBuild />} />
+            <Route
+              path="builds/import/:ingestionId"
+              element={<ReviewBuild />}
+            />
+            <Route path="builds/:buildId/edit" element={<EditBuild />} />
+          </>
+        )}
         <Route path="*" element={<NotFound />} />
       </Route>
       <Route

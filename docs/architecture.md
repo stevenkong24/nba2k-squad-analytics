@@ -61,10 +61,20 @@ Every page address contains the squad, for example `/squads/{id}/players`. Filte
 the back button work. TanStack Query loads and caches data. Failed requests become an `ApiError` with typed field errors,
 and are retried only when the person asks. In development, Vite proxies `/api` to the Go server.
 
+### Published copy
+
+`make publish` builds the frontend in the mode `published` and asks a running API everything its pages can ask
+(`frontend/publish/export.ts`). The answers are encrypted into one file, `data.bin`. In that mode `api()` takes answers from the
+decrypted file (`frontend/src/published/`) instead of the network, and everything that changes data is hidden. No statistic is
+calculated there: filters only leave rows out, and a filter that would change a number is refused. A page that sends a new
+request also needs it in `export.ts`.
+
 ## Security and privacy
 
 - The API and PostgreSQL bind to `127.0.0.1`. There is no authentication, so neither may be exposed to a network before
   it exists.
+- The published copy is public but encrypted with AES-256-GCM, with a key made from `SITE_PASSWORD` by PBKDF2. Its strength is
+  that of the password. Screenshots are never published; gamertags are, encrypted.
 - Uploads are checked by decoding the image, not by extension, and are size-limited.
 - Extracted text is untrusted: it is validated, never executed, and rendered as text.
 - Real screenshots contain other people's gamertags. They stay out of Git and are read on this computer, never sent to

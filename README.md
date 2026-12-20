@@ -66,6 +66,22 @@ make verify-data
 Restoring works only into an empty database and an empty `data/uploads/`, so it never overwrites anything. Do it before
 `make migrate`.
 
+## Share the statistics
+
+`make publish` puts a read-only copy on GitHub Pages. Run it again whenever the copy should include newer games. It needs `make db-up`
+but not `make api`. The copy has no import, editing, optimiser or screenshots.
+
+Set it up once: fill in `SITE_PASSWORD` in `.env`, then
+
+```bash
+make publish        # pushes the built site and the encrypted data to the branch gh-pages
+gh api repos/{owner}/{repo}/pages -f 'source[branch]=gh-pages' -f 'source[path]=/'
+```
+
+Anyone can download the encrypted file and try passwords on it without limit, so only a long password really protects it. To change
+it, edit `.env` and publish again; somebody who saved the old file can still open that one with the old password.
+`SITE_DIR=some/folder make publish` saves the site there instead of publishing it.
+
 ## Documentation
 
 Start with [CLAUDE.md](CLAUDE.md) for the working rules and [docs/architecture.md](docs/architecture.md) for the design.

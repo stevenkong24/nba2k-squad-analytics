@@ -8,6 +8,8 @@ import {
 } from "react-router";
 
 import type { Squad } from "../api/client";
+import { publishedAt } from "../published/answers";
+import { readOnly } from "../published/mode";
 import { sections } from "../sections";
 import { Notice } from "./states";
 
@@ -86,6 +88,12 @@ export function Shell({ squads }: { squads: Squad[] }) {
       <main id="content" tabIndex={-1} className="outline-none">
         <Outlet context={squad} />
       </main>
+      {readOnly && (
+        <footer className="border-t border-line pt-3 text-note text-quiet">
+          Published {new Date(publishedAt() ?? "").toLocaleString()}. Newer
+          games appear after the next update.
+        </footer>
+      )}
     </div>
   );
 }

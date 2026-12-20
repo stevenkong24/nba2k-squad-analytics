@@ -6,6 +6,7 @@ import { LinkButton } from "../../components/Button";
 import { Filters } from "../../components/Filters";
 import { Failure, Loading } from "../../components/states";
 import { Table } from "../../components/Table";
+import { readOnly } from "../../published/mode";
 import { pageSize, useUrlState } from "../../urlState";
 import { useBuilds, useMembers } from "../builds/queries";
 import { positions } from "../import/gameDraft";
@@ -41,9 +42,11 @@ export function GamesPage() {
       <title>Games – NBA 2K Squad Analytics</title>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-title">Games</h1>
-        <LinkButton look="main" to={`${home}/import`}>
-          Add from screenshot
-        </LinkButton>
+        {!readOnly && (
+          <LinkButton look="main" to={`${home}/import`}>
+            Add from screenshot
+          </LinkButton>
+        )}
       </div>
       <Filters
         filters={[

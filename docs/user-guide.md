@@ -77,6 +77,11 @@ On **Optimiser**, choose four people and press **Find the best lineups**. Tick p
 
 50 is your squad's average. Keep builds and positions steady for a while: every change starts a new lineup with no games.
 
-## 7. Keep your data safe
+## 7. Show your teammates
+
+Run `make publish` after adding games. Teammates open the site, enter the password and see everything except screenshots and the
+optimiser. The foot of each page says when it was published.
+
+## 8. Keep your data safe
 
 Run `make backup` now and then, and copy the file from `data/backups/` to another device. The README says how to restore it.

@@ -1,3 +1,6 @@
+import { answer } from "../published/answers";
+import { readOnly } from "../published/mode";
+
 export type FieldError = { field: string; code: string; message: string };
 
 export type List<T> = {
@@ -72,6 +75,7 @@ export async function api<T>(
   options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   const { method = "GET", body, signal } = options;
+  if (readOnly) return answer(path, method) as T;
   const form = body instanceof FormData; // the browser sets its content type
   let response: Response;
   try {
