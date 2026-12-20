@@ -146,7 +146,7 @@ type Component struct {
 	Weight   float64  `json:"weight"`
 }
 
-// Scores is the rating of one configuration.
+// Scores is the rating of one configuration or build.
 type Scores struct {
 	Overall    *float64    `json:"overall"` // null when less than half of the weight is available
 	Components []Component `json:"components"`
@@ -304,24 +304,38 @@ func meanOf(list []measured) measured {
 }
 
 func (o *Optimiser) score(values []measured) *Scores {
-	out := &Scores{Missing: []string{}}
-	sum := 0.0
+	parts := make([]Component, len(components))
 	for i, c := range components {
 		m := values[i]
-		part := Component{Key: c.key, Games: m.games, Average: o.averages[i].Value, Scale: c.scale, Inverted: c.inverted, Weight: o.weights[c.key]}
+		parts[i] = Component{Key: c.key, Games: m.games, Average: o.averages[i].Value, Scale: c.scale, Inverted: c.inverted, Weight: o.weights[c.key]}
 		if m.ok {
-			distance := (m.adjusted - *part.Average) / c.scale
-			if c.inverted {
-				distance = -distance
-			}
-			score := 50 + 50*max(-1, min(1, distance))
-			part.Value, part.Adjusted, part.Score = &m.value, &m.adjusted, &score
-			sum += score * part.Weight
-			out.AvailableWeight += part.Weight
-		} else {
-			out.Missing = append(out.Missing, c.key)
+			parts[i].rate(m.value, m.adjusted)
 		}
-		out.Components = append(out.Components, part)
+	}
+	return scoresOf(parts)
+}
+
+// rate scores a value against the average, which must be known.
+func (c *Component) rate(value, adjusted float64) {
+	distance := (adjusted - *c.Average) / c.Scale
+	if c.Inverted {
+		distance = -distance
+	}
+	score := 50 + 50*max(-1, min(1, distance))
+	c.Value, c.Adjusted, c.Score = &value, &adjusted, &score
+}
+
+// scoresOf combines parts by weight. The weights of missing ones are shared among the rest.
+func scoresOf(parts []Component) *Scores {
+	out := &Scores{Components: parts, Missing: []string{}}
+	sum := 0.0
+	for _, c := range parts {
+		if c.Score == nil {
+			out.Missing = append(out.Missing, c.Key)
+			continue
+		}
+		sum += *c.Score * c.Weight
+		out.AvailableWeight += c.Weight
 	}
 	if out.AvailableWeight >= 0.5-1e-9 {
 		overall := sum / out.AvailableWeight

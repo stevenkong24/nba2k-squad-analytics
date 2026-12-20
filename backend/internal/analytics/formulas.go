@@ -2,7 +2,7 @@
 package analytics
 
 // FormulaVersion rises whenever any result could change, which makes stored snapshots stale.
-const FormulaVersion = 1
+const FormulaVersion = 2
 
 // ftaWeight estimates how many possessions a free throw uses. It comes from real basketball, not NBA 2K.
 const ftaWeight = 0.44

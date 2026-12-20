@@ -24,8 +24,11 @@ that changes whenever a result could change.
 | Rebound share | `REB / (our REB + opponent REB)` |
 | Usage proxy | `(FGA + 0.44 × FTA + TOV)` divided by the same sum for our team |
 | Scoring share | `PTS / team PTS` |
+| Game Score | Per game: `PTS + 0.4 × FGM − 0.7 × FGA − 0.4 × (FTA − FTM) + 0.4 × REB + 0.7 × AST + STL + 0.7 × BLK − TOV − 0.4 × PF` |
 
 Rebound share and the usage proxy are labelled **estimate**. They need complete team rows and are `null` otherwise.
+Game Score is John Hollinger's formula, except that every rebound weighs 0.4, between his weights for offensive and defensive ones,
+because the game shows only their sum. A game counts only when all of these values are recorded.
 The 0.44 factor comes from real basketball and has not been checked against NBA 2K.
 
 ## Team and lineup formulas
@@ -99,6 +102,27 @@ the team margin. Box scores are for the whole game, so a matchup means "mainly g
 so this is the only one. It is `null` when the matchup is unavailable, when either score is missing, or when a defender has
 several opponents. It appears with this note: *Points scored minus points by the player guarded. Help defence and switches
 are not visible, so it does not isolate one defender.*
+
+## Build rating
+
+Each build that belongs to the squad's players gets a score from 0 to 100 from all its games, at whatever positions it played.
+Components are scored as in the [optimiser](#lineup-optimiser): shrunk towards the average, `50` at the average, and weighted.
+
+| Component | Measured as | Average | Scale | Weight |
+|---|---|---|---|---|
+| `game_score` | Game Score | Of all our players | 10 | 60 |
+| `defence` | Points of the opponent it guarded, inverted | What our players allow at the same position played | 10 | 20 |
+| `win_rate` | Win rate | Of the squad | 0.25 | 10 |
+| `margin` | Scoring margin | Of the squad | 10 | 10 |
+
+The weights and scales are judgements, not fitted to results. The result and margin weigh little, because the whole team shares them.
+Missing components share their weight among the rest; without a Game Score there is no rating, because less than half would be left.
+
+A build needs 5 games with a Game Score for a rank. `position_rank` is among ranked builds with the same build position. Builds
+without a rank follow by number of games, not by score.
+
+Read it with care: it rates a build together with whoever played it. The defence part includes assumed matchups, which are counted
+beside it, and cannot show help defence. When one build is the only one at a position, it is its own average there and scores 50.
 
 ## Lineup optimiser
 

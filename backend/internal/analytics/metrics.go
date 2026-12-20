@@ -63,6 +63,9 @@ var playerFormulas = append(box(func(a Appearance) Line { return a.Member.Line }
 	{key: "points", compute: func(list []Appearance) Metric {
 		return PerGame(lines(list, func(a Appearance) Line { return a.Member.Line }), func(l Line) *int { return l.Pts })
 	}},
+	{key: GameScoreKey, compute: func(list []Appearance) Metric {
+		return GameScore(lines(list, func(a Appearance) Line { return a.Member.Line }))
+	}},
 	{key: "rebound_share", estimate: true, compute: ratioOf(func(a Appearance) (float64, float64, bool) {
 		v, ok := values(a.Member.Line.Reb, a.Game.Ours.Reb, a.Game.Opponent.Reb)
 		if !ok {

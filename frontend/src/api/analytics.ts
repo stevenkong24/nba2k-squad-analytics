@@ -138,6 +138,17 @@ export type Scores = {
   }[];
 };
 
+export type BuildRating = {
+  id: string;
+  position: string;
+  rank: number | null;
+  position_rank: number | null;
+  position_total: number;
+  record: WinRecord;
+  matchups: Coverage;
+  rating: Scores;
+};
+
 export type Evaluation = {
   members: Place[];
   evidence: Evidence;

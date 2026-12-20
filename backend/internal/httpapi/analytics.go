@@ -53,6 +53,9 @@ func registerAnalytics(mux *routes, svc *reports.Service) {
 			return svc.Teammates(r.Context(), squadID, kind, r.PathValue("id"), q.Get("by"), edition)
 		})
 	}
+	handle("/ratings", func(r *http.Request, squadID pgtype.UUID, _ url.Values, edition *string) (reports.Report, error) {
+		return svc.Ratings(r.Context(), squadID, edition)
+	})
 	handle("/compare", func(r *http.Request, squadID pgtype.UUID, q url.Values, edition *string) (reports.Report, error) {
 		return svc.Compare(r.Context(), squadID, q.Get("type"), strings.Split(q.Get("ids"), ","), edition)
 	})

@@ -172,6 +172,17 @@ func (s *Service) People(ctx context.Context, squadID pgtype.UUID, kind string, 
 		}})
 }
 
+// Ratings rates and ranks the squad's builds.
+func (s *Service) Ratings(ctx context.Context, squadID pgtype.UUID, edition *string) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "ratings", edition: edition, compute: func(_ context.Context, src *source) (any, error) {
+		positions := map[string]string{}
+		for id, b := range src.names.Builds {
+			positions[id] = b.Position
+		}
+		return map[string]any{"items": analytics.RateBuilds(src.games, positions)}, nil
+	}})
+}
+
 // Compare puts two to four players, builds or lineups next to each other.
 func (s *Service) Compare(ctx context.Context, squadID pgtype.UUID, kind string, ids []string, edition *string) (Report, error) {
 	if kind != playerKind && kind != buildKind && kind != lineupKind {

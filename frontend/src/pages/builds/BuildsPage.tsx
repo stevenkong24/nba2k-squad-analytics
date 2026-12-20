@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useLocation, useOutletContext } from "react-router";
 
+import type { Names } from "../../api/analytics";
 import { api, ApiError, type Squad } from "../../api/client";
 import { Button, LinkButton } from "../../components/Button";
 import { Filters } from "../../components/Filters";
@@ -12,6 +13,7 @@ import { useUrlState } from "../../urlState";
 import { positions } from "../import/gameDraft";
 import { Ranking } from "../players/parts";
 import { feet } from "./convert";
+import { Ratings } from "./Ratings";
 import { useBuilds, type SquadBuild as Row } from "./queries";
 
 export function BuildsPage() {
@@ -60,6 +62,12 @@ export function BuildsPage() {
   const rows = builds.data.filter(
     (b) => (showArchived || !b.archived_at) && kept(b),
   );
+  const keep = (id: string, names: Names) => {
+    const build = names.builds[id];
+    return (
+      build !== undefined && (showArchived || !build.archived) && kept(build)
+    );
+  };
   const columns: Column<Row>[] = [
     {
       key: "nickname",
@@ -208,18 +216,9 @@ export function BuildsPage() {
             : "No builds yet. Add one for each character your squad plays."}
         </p>
       )}
-      <div className="mt-10">
-        <Ranking
-          kind="builds"
-          keep={(id, names) => {
-            const build = names.builds[id];
-            return (
-              build !== undefined &&
-              (showArchived || !build.archived) &&
-              kept(build)
-            );
-          }}
-        />
+      <div className="mt-10 grid grid-cols-1 gap-10">
+        <Ratings keep={keep} />
+        <Ranking kind="builds" keep={keep} />
       </div>
     </div>
   );

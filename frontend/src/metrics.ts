@@ -21,6 +21,7 @@ export const metrics: Record<string, Definition> = {
     format: "number",
     better: lower,
   },
+  game_score: { label: "Game Score", format: "number", better: higher },
   rebounds: { label: "Rebounds", format: "number", better: higher },
   assists: { label: "Assists", format: "number", better: higher },
   steals: { label: "Steals", format: "number", better: higher },
@@ -100,6 +101,7 @@ const shared = [
 
 export const playerMetrics = [
   "points",
+  "game_score",
   ...shared,
   "rebound_share",
   "usage_proxy",

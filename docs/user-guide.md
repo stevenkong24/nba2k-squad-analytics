@@ -56,6 +56,10 @@ Nothing is deleted. The game's history shows each change with its old and new va
 - **The number of games stands beside every value.** Fewer than 5 games is *Too few games*: shown, but never ranked or recommended.
   5 to 14 games is *Low* reliability, 15 to 29 *Moderate*, and 30 or more *High*. With low reliability, expect numbers to move a lot.
 - **Click a column header** under *Performance* to sort by it, and again to turn the order. Ranks stay as they are.
+- **Game Score** sums up a box score in one number, in points: scoring, rebounds, assists, steals and blocks add; misses, turnovers and
+  fouls subtract.
+- **Build rating**, on *Builds*, combines everything: Game Score 60%, the points of the opponent you guarded 20%, win rate 10% and scoring
+  margin 10%. 50 is your squad's average. It needs 5 games for a rank, overall and among builds of the same position.
 - **Adjusted win rate** decides the order of lists. It pulls short records towards your squad's average, so 2–0 doesn't beat 30–15.
 - The **bar** behind a win rate is the range in which the true win rate probably lies. Two long bars that overlap mean that
   nobody knows yet which one is better.

@@ -72,7 +72,7 @@ var matchupPlusMinus = perGameOf(func(m matchup) (float64, bool) {
 })
 
 var matchupFormulas = formulas[matchup]{
-	{key: "opponent_points", compute: rivals(func(l Line) *int { return l.Pts })},
+	{key: "opponent_points", compute: opponentPoints},
 	{key: "opponent_assists", compute: rivals(func(l Line) *int { return l.Ast })},
 	{key: "opponent_rebounds", compute: rivals(func(l Line) *int { return l.Reb })},
 	{key: "turnovers_forced", compute: rivals(func(l Line) *int { return l.Tov })},
@@ -84,6 +84,8 @@ var matchupFormulas = formulas[matchup]{
 	{key: MarginKey, compute: perGameOf(func(m matchup) (float64, bool) { return margin(m.Game) })},
 	{key: plusMinusKey, compute: matchupPlusMinus},
 }
+
+var opponentPoints = rivals(func(l Line) *int { return l.Pts })
 
 func rivalLine(m matchup) Line { return m.rival.Line }
 

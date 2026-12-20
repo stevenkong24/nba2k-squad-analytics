@@ -72,6 +72,8 @@ func (s *Service) again(ctx context.Context, row db.AnalyticsSnapshot) (Report, 
 	switch row.SubjectType {
 	case "overview":
 		return s.Overview(ctx, row.SquadID, nil)
+	case "ratings":
+		return s.Ratings(ctx, row.SquadID, nil)
 	case playerKind, buildKind:
 		return s.Person(ctx, row.SquadID, row.SubjectType, row.SubjectKey, nil)
 	case lineupKind:

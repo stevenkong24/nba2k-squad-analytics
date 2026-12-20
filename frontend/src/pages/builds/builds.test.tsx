@@ -98,6 +98,7 @@ function open(
       "GET /players/1/builds": { items: builds },
       "GET /builds/b": build,
       "GET /squads/s/analytics/builds": noReport,
+      "GET /squads/s/analytics/ratings": noReport,
       "GET /editions/nba2k27/attributes": {
         items: [
           { key: "charm", label: "Charm", category: "style", min: 25, max: 99 },

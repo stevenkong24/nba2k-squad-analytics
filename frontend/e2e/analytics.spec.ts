@@ -162,6 +162,7 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await expect(
     page.getByRole("region", { name: "Ranked builds" }),
   ).toBeVisible();
+  await expect(page.getByText("Build rating")).toBeVisible();
   await look(page, "builds");
 
   await page.goto(`${home}/lineups?size=3`);

@@ -71,6 +71,7 @@ Every metric has the same shape:
 | `GET S/analytics/trends` | `subject` (`squad`, `player`, `build`, `lineup`, `defender`), `id`, `metric`, `bucket` (`game` or `week`, which needs `tz`) |
 | `GET S/analytics/players`, `…/players/{id}` | Ranked list; detail with `positions`, `builds` and `matchups` |
 | `GET S/analytics/builds`, `…/builds/{id}` | Ranked list; detail with `positions`, `matchups` and `compatibility` |
+| `GET S/analytics/ratings` | Every build with `rating` (`overall` and `components`, as in the optimiser), `rank`, `position_rank` of `position_total`, `record` and `matchups` |
 | `GET S/analytics/players/{id}/teammates`, `…/builds/{id}/teammates` | With and without each teammate, or each teammate's build with `by=build` |
 | `GET S/analytics/lineups`, `…/lineups/{id}` | `size` 2–4 (default 4), `group=players`, `player_id`, `build_id`, `position`. The last three must fit one member |
 | `GET S/analytics/combinations` | `by` (`build` or `position`) and `size` |

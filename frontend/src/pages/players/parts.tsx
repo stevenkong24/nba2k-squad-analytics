@@ -115,6 +115,7 @@ export function Ranking({
     ...[
       ...new Set([
         ...(name === "win_rate" ? [] : [name]),
+        "game_score",
         "points",
         "rebounds",
         "assists",

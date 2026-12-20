@@ -121,6 +121,50 @@ const overview = (games: number) => ({
   conflict_game_ids: ["g"],
 });
 
+test("a build's rating shows its parts, and one with few games has no rank", async () => {
+  const rated = (id: string, rank: number | null, games: number) => ({
+    id,
+    position: "SG",
+    rank,
+    position_rank: rank,
+    position_total: 1,
+    record: record(1, games),
+    matchups: coverage,
+    rating: {
+      overall: 56.2,
+      available_weight: 1,
+      missing: ["defence"],
+      components: [
+        ["game_score", 0.6, 23.4],
+        ["defence", 0.2, null],
+        ["win_rate", 0.1, 0.5],
+        ["margin", 0.1, 4],
+      ].map(([key, weight, value]) => ({
+        key,
+        weight,
+        value,
+        games,
+        score: value === null ? null : 61,
+      })),
+    },
+  });
+  open("/builds", {
+    "GET /players/1/builds": () => ({ items: [], total: 0 }),
+    "GET /players/2/builds": () => ({ items: [], total: 0 }),
+    [`${base}ratings`]: report({
+      items: [rated("b1", 1, 6), rated("b2", null, 3)],
+    }),
+  });
+  const ranked = await screen.findByRole("region", { name: "Rated builds" });
+  expect(ranked.textContent).toContain("Game Score (60%)");
+  expect(ranked.textContent).toContain("1 of 1 SG");
+  expect(ranked.textContent).toContain("23.4Scores 61.0 in 6 games");
+  expect(ranked.textContent).toContain("Not recorded");
+  const rest = screen.getByRole("region", { name: "Builds without a rank" });
+  expect(rest.textContent).toContain("Lock");
+  expect(rest.textContent).not.toContain("Rank");
+});
+
 test("a new squad sees its next step instead of charts", async () => {
   open("", { [`${base}overview`]: report(overview(0)) });
   expect(await screen.findByText("Add your first game")).toBeTruthy();

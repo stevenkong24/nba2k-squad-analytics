@@ -231,6 +231,22 @@ func TestRankingsAndComparisons(t *testing.T) {
 	if at(mates, "relation") != "association" || len(at(mates, "items").([]any)) != 3 {
 		t.Errorf("teammates %v", mates)
 	}
+	// The games record only points so far, which is not enough for a rating.
+	if r := at(c.report("/ratings"), "items", 0); at(r, "rank") != nil || at(r, "rating", "overall") != nil {
+		t.Errorf("rated without a box score: %v", r)
+	}
+	c.exec("UPDATE player_game_stats SET fgm = 0, fga = 0, tpm = 0, tpa = 0, ftm = 0, fta = 0, reb = 0, ast = 0, stl = 0, blk = 0, tov = 0, pf = 0")
+	ratings, places := at(c.report("/ratings"), "items").([]any), 0
+	for _, r := range ratings {
+		if at(r, "rank") != nil {
+			places++
+		} else if at(r, "id") != c.builds[3] || at(r, "position_rank") != nil {
+			t.Errorf("not ranked: %v", r)
+		}
+	}
+	if len(ratings) != 4 || places != 3 {
+		t.Errorf("%d of %d builds are ranked", places, len(ratings))
+	}
 	if n := len(at(c.report("/builds/"+c.builds[0]), "compatibility").([]any)); n != 3 {
 		t.Errorf("%d compatible builds", n)
 	}
