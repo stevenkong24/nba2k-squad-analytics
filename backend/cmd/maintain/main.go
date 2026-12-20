@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -24,6 +25,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
+	time.Local = time.UTC // as in the server, or the times in stored reports look different
 	known := slices.Equal(args, []string{"rebuild-lineups"}) || slices.Equal(args, []string{"verify"}) || slices.Equal(args, []string{"verify", "--repair"})
 	if !known {
 		return errors.New("usage: maintain rebuild-lineups | verify [--repair]")
