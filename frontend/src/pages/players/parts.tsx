@@ -1,4 +1,6 @@
 import {
+  buildName,
+  playerName,
   useReport,
   type Coverage,
   type Entry,
@@ -17,7 +19,7 @@ import {
 import { Filters } from "../../components/Filters";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
-import { Table } from "../../components/Table";
+import { Table, type Column } from "../../components/Table";
 import { adjustedNote, gamesLabel } from "../../components/WinRange";
 import { metric, playerMetrics } from "../../metrics";
 
@@ -70,6 +72,14 @@ export function Positions({ positions }: { positions: Person["positions"] }) {
 
 const rankable = ["win_rate", ...playerMetrics];
 
+/** What the columns of a record sort by. The likely range has no single value. */
+const recordValues: Record<string, (e: Entry) => number | null> = {
+  record: (e) => e.record.wins,
+  win_rate: (e) => e.record.win_rate.value,
+  adjusted: (e) => e.record.adjusted_win_rate,
+  reliability: (e) => e.record.games,
+};
+
 /** Players or builds in order of the metric in the address. Those with too few games follow in their own table. */
 export function Ranking({
   kind,
@@ -81,10 +91,13 @@ export function Ranking({
   const name = useMetric(rankable);
   const query = useReport<Ranked>(kind, { metric: name, limit: "100" });
   const what = kind === "players" ? "Player" : "Build";
-  const columns = (names: Names) => [
+  const columns = (names: Names): Column<Entry>[] => [
     {
       key: "name",
       label: what,
+      sort: "ascending",
+      value: (e) =>
+        kind === "players" ? playerName(names, e.id) : buildName(names, e.id),
       cell: (e: Entry) =>
         kind === "players" ? (
           <PlayerLink names={names} id={e.id} />
@@ -92,7 +105,13 @@ export function Ranking({
           <BuildLink names={names} id={e.id} />
         ),
     },
-    ...recordColumns<Entry>((e) => e.record),
+    ...recordColumns<Entry>((e) => e.record).map((c) => ({
+      ...c,
+      ...(recordValues[c.key] && {
+        sort: "descending" as const,
+        value: recordValues[c.key],
+      }),
+    })),
     ...[
       ...new Set([
         ...(name === "win_rate" ? [] : [name]),
@@ -105,6 +124,11 @@ export function Ranking({
       key,
       label: metric(key).label,
       numeric: true,
+      sort:
+        metric(key).better === "lower"
+          ? ("ascending" as const)
+          : ("descending" as const),
+      value: (e: Entry) => e.metrics[key]?.value,
       cell: (e: Entry) =>
         e.metrics[key] && (
           <MetricValue metric={e.metrics[key]} format={metric(key).format} />
@@ -123,7 +147,11 @@ export function Ranking({
         const rest = items.filter((e) => e.rank === null && e.record.games > 0);
         return (
           <>
-            <Filters filters={[metricFilter("Order by", rankable)]} />
+            <Filters
+              filters={[
+                { ...metricFilter("Order by", rankable), clears: "sort" },
+              ]}
+            />
             {ranked.length > 0 && (
               <Table<Entry>
                 label={`Ranked ${kind}`}
@@ -135,6 +163,8 @@ export function Ranking({
                     key: "rank",
                     label: "Rank",
                     numeric: true,
+                    sort: "ascending",
+                    value: (e) => e.rank,
                     cell: (e) => e.rank,
                   },
                   ...columns(names).slice(1),

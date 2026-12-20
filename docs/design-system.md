@@ -86,7 +86,7 @@ In `frontend/src/components/`. Use these before writing a new one.
 |---|---|
 | `MetricValue` | Any number from analytics. Takes the API's whole metric, so games and reliability always show |
 | `Reliability` | The reliability words on their own |
-| `Table` | Any list. The API sorts and pages; an empty cell reads "Not recorded" |
+| `Table` | Any list. The API sorts and pages, or the browser sorts by a column's `value` when every row is loaded; an empty cell reads "Not recorded" |
 | `Filters` | Dropdown filters above a list |
 | `Form`, `TextField`, `SelectField` | Forms. API errors appear beside the field they name, or above the button |
 | `Dialog` | A short task on top of a page. Open while rendered |

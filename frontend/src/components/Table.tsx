@@ -10,12 +10,14 @@ export type Column<T> = {
   title?: string;
   /** Null or undefined is shown as "Not recorded". */
   cell: (row: T) => ReactNode;
-  /** Set when the API can sort by this key: the direction of the first click. */
+  /** Set when the table can be sorted by this key: the direction of the first click. */
   sort?: "ascending" | "descending";
+  /** Sorts in the browser, for a table that holds every row. Without it the API sorts. Missing values come last. */
+  value?: (row: T) => string | number | null | undefined;
   numeric?: boolean;
 };
 
-/** A table whose first column names the row. Sorting and paging live in the URL, and the API does the work. */
+/** A table whose first column names the row. Sorting and paging live in the URL. The API does the work, except for columns with a value. */
 export function Table<T>({
   label,
   columns,
@@ -34,6 +36,11 @@ export function Table<T>({
   const sorted = params.get("sort") ?? "";
   const offset = Number(params.get("offset")) || 0;
   const align = (c: Column<T>) => (c.numeric ? "text-right" : "text-left");
+
+  const by = columns.find((c) => c.value && sorted.replace(/^-/, "") === c.key);
+  const shown = by?.value
+    ? inOrder(rows, by.value, sorted.startsWith("-"))
+    : rows;
 
   const header = (c: Column<T>) => {
     const direction: Column<T>["sort"] =
@@ -101,7 +108,7 @@ export function Table<T>({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {shown.map((row) => (
               <tr key={rowKey(row)} className="border-t border-line">
                 {columns.map((c, i) => {
                   const content = c.cell(row) ?? (
@@ -151,4 +158,20 @@ export function Table<T>({
       )}
     </>
   );
+}
+
+function inOrder<T>(
+  rows: T[],
+  value: NonNullable<Column<T>["value"]>,
+  descending: boolean,
+) {
+  return rows.toSorted((a, b) => {
+    const x = value(a) ?? null;
+    const y = value(b) ?? null;
+    if (x === null || y === null)
+      return Number(x === null) - Number(y === null);
+    const order =
+      typeof x === "string" ? x.localeCompare(String(y)) : x - Number(y);
+    return descending ? -order : order;
+  });
 }

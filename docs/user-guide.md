@@ -55,6 +55,7 @@ Nothing is deleted. The game's history shows each change with its old and new va
 
 - **The number of games stands beside every value.** Fewer than 5 games is *Too few games*: shown, but never ranked or recommended.
   5 to 14 games is *Low* reliability, 15 to 29 *Moderate*, and 30 or more *High*. With low reliability, expect numbers to move a lot.
+- **Click a column header** under *Performance* to sort by it, and again to turn the order. Ranks stay as they are.
 - **Adjusted win rate** decides the order of lists. It pulls short records towards your squad's average, so 2–0 doesn't beat 30–15.
 - The **bar** behind a win rate is the range in which the true win rate probably lies. Two long bars that overlap mean that
   nobody knows yet which one is better.

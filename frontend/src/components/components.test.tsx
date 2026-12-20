@@ -121,6 +121,34 @@ test("a table sorts through the address and returns to the first page", () => {
   expect(screen.queryByRole("button", { name: "Note" })).toBeNull();
 });
 
+test("a column with a value sorts the rows itself, with missing ones last", () => {
+  const rows = [
+    { id: "low", points: 2 },
+    { id: "none", points: null },
+    { id: "high", points: 10 },
+    { id: "zero", points: 0 },
+  ];
+  at(
+    "/",
+    <Table
+      label="Rows"
+      columns={columns.map((c) => ({
+        ...c,
+        ...(c.key === "points" && { value: (r: Row) => r.points }),
+      }))}
+      rows={rows}
+      rowKey={(r) => r.id}
+    />,
+  );
+  const names = () =>
+    screen.getAllByRole("rowheader").map((h) => h.textContent);
+  expect(names()).toEqual(["low", "none", "high", "zero"]);
+  fireEvent.click(screen.getByRole("button", { name: "Points" }));
+  expect(names()).toEqual(["high", "low", "zero", "none"]);
+  fireEvent.click(screen.getByRole("button", { name: "Points" }));
+  expect(names()).toEqual(["zero", "low", "high", "none"]);
+});
+
 test("a table keeps zero and missing apart, and pages through the total", () => {
   const rows = Array.from({ length: 25 }, (_, i) => ({
     id: `row ${i}`,

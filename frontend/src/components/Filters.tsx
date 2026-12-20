@@ -11,6 +11,8 @@ export type Filter = {
   /** What choosing nothing means, such as "All players". */
   any: string;
   options: { value: string; label: string }[];
+  /** Another key that a new choice removes from the address. */
+  clears?: string;
 };
 
 /** Choices that narrow a list. They live in the address, so a link or the back button restores them. */
@@ -31,7 +33,12 @@ export function Filters({ filters }: { filters: Filter[] }) {
           <select
             id={id + f.name}
             value={params.get(f.name) ?? ""}
-            onChange={(e) => set({ [f.name]: e.target.value })}
+            onChange={(e) =>
+              set({
+                [f.name]: e.target.value,
+                ...(f.clears && { [f.clears]: "" }),
+              })
+            }
             className={selectLook}
           >
             <option value="">{f.any}</option>
