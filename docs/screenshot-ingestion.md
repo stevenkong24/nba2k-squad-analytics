@@ -67,8 +67,11 @@ order, smaller and in slightly different colours, with the same meaning of white
 - Columns: grade, points, rebounds, assists, steals, blocks, fouls, turnovers, and made/attempted field goals, three-pointers
   and free throws. Scores by quarter are on the left. Grade and quarter scores go to `extra` and `metadata`.
 - Rows are in position order: PG, SG, SF, PF, C, on both sides. This fills in position played for a person to check.
-- **Not shown, and not recorded:** date, platform, minutes, plus/minus, and offensive or defensive rebounds. Everyone plays
-  all 20 minutes, because Rec has no substitutes. Games are ordered by when they were added.
+- **Not shown, and not recorded:** platform, minutes, plus/minus, and offensive or defensive rebounds. Everyone plays
+  all 20 minutes, because Rec has no substitutes.
+- **Date:** not on screen, but Xbox names the file after the moment it was taken, in UTC:
+  `NBA 2K27 (XBOX Series X_S)-2026_12_20-05_36_01.png`. Confirming stores the earliest such time of the game's screenshots as
+  `played_at`; any other name leaves it empty, and the game is ordered by when it was added.
 - A green arrow marks the viewer and a red arrow the opponent they guarded. When that opponent plays another position, it is
   offered as a correction to the assumed matchup. Nothing similar is shown for the other teammates.
 - The yellow row is only the cursor. `AI Player` rows have no account icon.

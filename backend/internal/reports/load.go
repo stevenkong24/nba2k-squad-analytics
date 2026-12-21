@@ -121,7 +121,7 @@ func loadGames(ctx context.Context, q *db.Queries, squadID pgtype.UUID, edition 
 		r := byGame[row.ID]
 		ours, oursDiffer := analytics.TeamLine(r.totals["ours"], r.ours)
 		theirs, theirsDiffer := analytics.TeamLine(r.totals["opponent"], r.opponents)
-		g := &analytics.Game{ID: row.ID.String(), AddedAt: row.CreatedAt, Won: row.Result == "win", EndedEarly: row.EndedEarly,
+		g := &analytics.Game{ID: row.ID.String(), AddedAt: row.CreatedAt, PlayedAt: row.PlayedAt, Won: row.Result == "win", EndedEarly: row.EndedEarly,
 			Scored: int(row.OurScore), Conceded: int(row.OpponentScore), Ours: analytics.SubtractAI(ours, r.ai...), Opponent: theirs,
 			Guest: r.guest, Conflict: oursDiffer || theirsDiffer}
 		for _, m := range r.members {

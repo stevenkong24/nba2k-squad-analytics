@@ -37,6 +37,7 @@ const game = (change: Partial<Game> = {}): Game => {
     revision: 1,
     participants: rows,
     upload_ids: ["u"],
+    played_at: "2027-01-01T05:36:01Z",
     voided_at: null,
     created_at: "2027-01-01T10:00:00Z",
     updated_at: "2027-01-01T10:00:00Z",
@@ -112,6 +113,8 @@ test("a game shows who played, what is missing and what was changed", async () =
     screen.getByText("Opponent's name: not recorded → Rivals"),
   ).toBeTruthy();
   expect(screen.getByText("Reason: Typo")).toBeTruthy();
+  const when = new Date("2027-01-01T05:36:01Z").toLocaleString();
+  expect(screen.getByText(new RegExp(`^Played ${when}\\. Added`))).toBeTruthy();
 });
 
 test("voiding needs a reason, and a voided game can only be restored", async () => {

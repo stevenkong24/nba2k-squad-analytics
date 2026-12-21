@@ -138,8 +138,8 @@ func (q *Queries) ListCountedAssignments(ctx context.Context, squadID pgtype.UUI
 }
 
 const listCountedGames = `-- name: ListCountedGames :many
-SELECT id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint, revision, voided_at, created_at, updated_at FROM games WHERE squad_id = $1 AND voided_at IS NULL AND ($2::text IS NULL OR edition = $2)
-ORDER BY created_at, id
+SELECT id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint, revision, voided_at, created_at, updated_at, played_at FROM games WHERE squad_id = $1 AND voided_at IS NULL AND ($2::text IS NULL OR edition = $2)
+ORDER BY coalesce(played_at, created_at), id
 `
 
 type ListCountedGamesParams struct {
@@ -172,6 +172,7 @@ func (q *Queries) ListCountedGames(ctx context.Context, arg ListCountedGamesPara
 			&i.VoidedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PlayedAt,
 		); err != nil {
 			return nil, err
 		}

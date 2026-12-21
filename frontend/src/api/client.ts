@@ -278,6 +278,8 @@ export type Game = Omit<GameDraft, "participants"> & {
   revision: number;
   participants: GamePlayer[];
   upload_ids: string[];
+  /** From the screenshot's name; null when it has none. */
+  played_at: string | null;
   voided_at: string | null;
   created_at: string;
   updated_at: string;

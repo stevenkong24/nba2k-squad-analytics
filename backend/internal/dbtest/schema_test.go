@@ -72,3 +72,25 @@ func TestIdentityConstraints(t *testing.T) {
 	exec(t, pool, "UPDATE squad_memberships SET left_at = now() WHERE squad_id = $1", squadA)
 	exec(t, pool, join, squadA, one)
 }
+
+func TestScreenshotTime(t *testing.T) {
+	t.Parallel()
+	pool := New(t)
+	for name, want := range map[string]string{
+		"NBA 2K27 (XBOX Series X_S)-2026_12_20-05_36_01.png": "2026-12-20 05:36:01+00",
+		"NBA 2K27 (XBOX Series X_S)-2026_12_20-05_36_01.PNG": "2026-12-20 05:36:01+00",
+		"x-2026_02_30-05_36_01.png":                          "", // no such day
+		"x-2026_12_20-25_36_01.png":                          "", // no such hour
+		"box score.png":                                      "",
+		"x-2026_12_20-05_36_01.png.txt":                      "",
+	} {
+		var got *string
+		q := "SELECT to_char(screenshot_time($1) AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') || '+00'"
+		if err := pool.QueryRow(t.Context(), q, name).Scan(&got); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if (got == nil) != (want == "") || got != nil && *got != want {
+			t.Errorf("%s: got %v, want %q", name, got, want)
+		}
+	}
+}

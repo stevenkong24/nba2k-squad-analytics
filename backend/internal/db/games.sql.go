@@ -147,7 +147,7 @@ func (q *Queries) DeleteTeamStats(ctx context.Context, gameID pgtype.UUID) error
 }
 
 const getGame = `-- name: GetGame :one
-SELECT id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint, revision, voided_at, created_at, updated_at FROM games WHERE squad_id = $1 AND id = $2
+SELECT id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint, revision, voided_at, created_at, updated_at, played_at FROM games WHERE squad_id = $1 AND id = $2
 `
 
 type GetGameParams struct {
@@ -174,12 +174,13 @@ func (q *Queries) GetGame(ctx context.Context, arg GetGameParams) (Game, error) 
 		&i.VoidedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PlayedAt,
 	)
 	return i, err
 }
 
 const getGameByIngestion = `-- name: GetGameByIngestion :one
-SELECT id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint, revision, voided_at, created_at, updated_at FROM games WHERE squad_id = $1 AND ingestion_id = $2
+SELECT id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint, revision, voided_at, created_at, updated_at, played_at FROM games WHERE squad_id = $1 AND ingestion_id = $2
 `
 
 type GetGameByIngestionParams struct {
@@ -206,13 +207,15 @@ func (q *Queries) GetGameByIngestion(ctx context.Context, arg GetGameByIngestion
 		&i.VoidedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PlayedAt,
 	)
 	return i, err
 }
 
 const insertGame = `-- name: InsertGame :one
-INSERT INTO games (squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id
+INSERT INTO games (squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint,
+    played_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, ingestion_time($3)) RETURNING id
 `
 
 type InsertGameParams struct {
@@ -397,7 +400,7 @@ func (q *Queries) ListGameUploads(ctx context.Context, gameIds []pgtype.UUID) ([
 }
 
 const listGames = `-- name: ListGames :many
-SELECT id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint, revision, voided_at, created_at, updated_at FROM games g
+SELECT id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint, revision, voided_at, created_at, updated_at, played_at FROM games g
 WHERE g.squad_id = $1 AND ($2::boolean OR g.voided_at IS NULL)
     AND ($3::text IS NULL OR g.edition = $3)
     AND ($4::text IS NULL OR g.result = $4)
@@ -406,7 +409,7 @@ WHERE g.squad_id = $1 AND ($2::boolean OR g.voided_at IS NULL)
             AND ($5::uuid IS NULL OR p.player_id = $5)
             AND ($6::uuid IS NULL OR p.build_id = $6)
             AND ($7::text IS NULL OR (p.position_played = $7 AND p.player_id IS NOT NULL))))
-ORDER BY g.created_at DESC, g.id DESC LIMIT $9 OFFSET $8
+ORDER BY coalesce(g.played_at, g.created_at) DESC, g.id DESC LIMIT $9 OFFSET $8
 `
 
 type ListGamesParams struct {
@@ -456,6 +459,7 @@ func (q *Queries) ListGames(ctx context.Context, arg ListGamesParams) ([]Game, e
 			&i.VoidedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PlayedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -622,7 +626,7 @@ func (q *Queries) ListTeamStats(ctx context.Context, gameIds []pgtype.UUID) ([]G
 }
 
 const lockGame = `-- name: LockGame :one
-SELECT id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint, revision, voided_at, created_at, updated_at FROM games WHERE squad_id = $1 AND id = $2 FOR UPDATE
+SELECT id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint, revision, voided_at, created_at, updated_at, played_at FROM games WHERE squad_id = $1 AND id = $2 FOR UPDATE
 `
 
 type LockGameParams struct {
@@ -649,6 +653,7 @@ func (q *Queries) LockGame(ctx context.Context, arg LockGameParams) (Game, error
 		&i.VoidedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PlayedAt,
 	)
 	return i, err
 }

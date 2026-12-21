@@ -111,6 +111,7 @@ type Game struct {
 	VoidedAt      *time.Time
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+	PlayedAt      *time.Time
 }
 
 type GameEdition struct {

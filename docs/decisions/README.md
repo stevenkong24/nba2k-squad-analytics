@@ -80,7 +80,7 @@ error and retry states. Both libraries are widely used and small, and replace co
 
 ## 15. Record only what the screen shows and the owner uses
 
-Platform, date, minutes, offensive and defensive rebounds and recorded plus/minus are gone. The owner does not need the
+Platform, date, minutes, offensive and defensive rebounds and recorded plus/minus are gone. The date came back in decision 19. The owner does not need the
 first two, everyone plays the whole game, and the rest are not on screen.
 **Cost:** no statistics per possession, and games entered out of order appear in that order.
 
@@ -101,3 +101,10 @@ The owner wants teammates to see the statistics for free. Pages serves only file
 encrypted in the browser's own formats. It lives on the branch `gh-pages` of this repository, whose single commit each publish
 replaces. A private tunnel to the full app was considered: it needs the owner's computer on and software on every device.
 **Cost:** no import, editing or optimiser there, it is as old as the last publish, and the password can be guessed offline.
+
+## 19. The date of a game, from the screenshot's name
+
+On 2026-12-20 the owner asked for game logs and for statistics by week and month, which need dates. The screen still shows none,
+but Xbox names each screenshot after the moment it was taken, so the date costs nobody any typing. It is parsed in PostgreSQL,
+so the migration that fills in old games and confirming a new one use the same rule.
+**Cost:** a renamed or non-Xbox screenshot has no date, and such a game sorts by when it was added.

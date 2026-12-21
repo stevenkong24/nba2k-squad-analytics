@@ -20,6 +20,7 @@ export type Ranked<T = Entry> = { items: T[]; total: number; metric: string };
 export type GameResult = {
   game_id: string;
   added_at: string;
+  played_at: string | null;
   won: boolean;
   scored: number;
   conceded: number;

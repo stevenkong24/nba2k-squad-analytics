@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -63,7 +64,9 @@ func (e env) squadOf() (players, builds []pgtype.UUID) {
 
 func (e env) reviewedGame(svc *Service, scenario string, image int) Ingestion {
 	e.t.Helper()
-	ing, err := svc.Create(e.t.Context(), e.squad, "game", "nba2k27", []File{picture(e.t, image)})
+	f := picture(e.t, image)
+	f.Name = fmt.Sprintf("NBA 2K27 (XBOX Series X_S)-2026_12_20-05_36_%02d.png", image) // as Xbox names it, in UTC
+	ing, err := svc.Create(e.t.Context(), e.squad, "game", "nba2k27", []File{f})
 	if err != nil {
 		e.t.Fatal(err)
 	}
@@ -148,7 +151,8 @@ func TestConfirmGame(t *testing.T) {
 	}
 	if len(g.Participants) != 10 || *g.Participants[0].PlayerName != "Guard_One" || *g.Participants[0].BuildNickname != "Main" ||
 		*g.Participants[0].Grade != "A" || g.Participants[9].Stats.Ast != nil || *g.Participants[0].Stats.Blk != 0 ||
-		*g.TeamStats.Opponent.Pts != 61 || *g.Quarters.Ours[0] != 20 || g.IngestionID != ing.ID {
+		*g.TeamStats.Opponent.Pts != 61 || *g.Quarters.Ours[0] != 20 || g.IngestionID != ing.ID ||
+		g.PlayedAt == nil || !g.PlayedAt.Equal(time.Date(2026, 12, 20, 5, 36, 1, 0, time.UTC)) {
 		t.Errorf("recorded %+v", g)
 	}
 	if n := e.number("SELECT count(*) FROM audit_log WHERE entity_type = 'game' AND action = 'confirmed' AND squad_id = $1", e.squad); n != 1 {

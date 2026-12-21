@@ -31,6 +31,7 @@ type Game struct {
 	Participants []Player    `json:"participants"` // replaces the list in Input
 	Input
 	UploadIDs []pgtype.UUID `json:"upload_ids"`
+	PlayedAt  *time.Time    `json:"played_at"` // from the screenshot's name; null when it has none
 	VoidedAt  *time.Time    `json:"voided_at"`
 	CreatedAt time.Time     `json:"created_at"`
 	UpdatedAt time.Time     `json:"updated_at"`
@@ -281,7 +282,7 @@ func complete(ctx context.Context, q *db.Queries, rows ...db.Game) ([]Game, erro
 		out[i] = Game{ID: r.ID, SquadID: r.SquadID, Edition: r.Edition, IngestionID: r.IngestionID, Revision: r.Revision, Participants: []Player{}, UploadIDs: []pgtype.UUID{},
 			Input: Input{OurScore: &r.OurScore, OpponentScore: &r.OpponentScore, Result: &r.Result, EndedEarly: r.EndedEarly,
 				OpponentName: r.OpponentName, Quarters: m.Quarters},
-			VoidedAt: r.VoidedAt, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
+			PlayedAt: r.PlayedAt, VoidedAt: r.VoidedAt, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 		at[r.ID] = &out[i]
 	}
 	for _, r := range participants {

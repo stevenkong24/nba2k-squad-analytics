@@ -72,6 +72,7 @@ const base = "GET /squads/s/analytics/";
 const result = {
   game_id: "g",
   added_at: "2027-01-01T12:00:00Z",
+  played_at: null,
   won: true,
   scored: 60,
   conceded: 50,

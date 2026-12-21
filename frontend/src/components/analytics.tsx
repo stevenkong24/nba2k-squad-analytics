@@ -262,6 +262,12 @@ export function Trend({
   );
 }
 
+/** When a game was played, or when it was added if its screenshot's name had no time. */
+export const played = (playedAt: string | null, addedAt: string) =>
+  playedAt
+    ? new Date(playedAt).toLocaleString()
+    : `Added ${new Date(addedAt).toLocaleString()}`;
+
 /** Games newest first, each linked to its page. */
 export function GameLinks({ games }: { games: GameResult[] }) {
   return (
@@ -272,7 +278,7 @@ export function GameLinks({ games }: { games: GameResult[] }) {
           className="flex flex-wrap items-center gap-x-4 border-t border-line tabular-nums"
         >
           <SquadLink to={`games/${g.game_id}`}>
-            {new Date(g.added_at).toLocaleString()}
+            {played(g.played_at, g.added_at)}
           </SquadLink>
           <span>
             <strong className={g.won ? "text-win" : "text-loss"}>

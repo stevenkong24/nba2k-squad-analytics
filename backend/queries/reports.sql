@@ -1,6 +1,6 @@
 -- name: ListCountedGames :many
 SELECT * FROM games WHERE squad_id = $1 AND voided_at IS NULL AND (sqlc.narg(edition)::text IS NULL OR edition = sqlc.narg(edition))
-ORDER BY created_at, id;
+ORDER BY coalesce(played_at, created_at), id;
 
 -- name: ListCountedRows :many
 SELECT p.game_id, p.id, p.side, p.is_ai, p.player_id, p.build_id, p.position_played, b.position AS build_position,

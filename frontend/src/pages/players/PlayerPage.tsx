@@ -16,6 +16,7 @@ import {
   recordColumns,
   SquadLink,
   Trend,
+  played,
   useMetric,
 } from "../../components/analytics";
 import { Filters } from "../../components/Filters";
@@ -245,11 +246,11 @@ function PlayedGames({ playerId }: { playerId: string }) {
             rowKey={(g) => g.id}
             columns={[
               {
-                key: "added",
-                label: "Added",
+                key: "played",
+                label: "Played",
                 cell: (g) => (
                   <SquadLink to={`games/${g.id}`}>
-                    {new Date(g.created_at).toLocaleString()}
+                    {played(g.played_at, g.created_at)}
                   </SquadLink>
                 ),
               },

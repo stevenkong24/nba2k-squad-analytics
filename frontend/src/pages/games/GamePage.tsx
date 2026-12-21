@@ -54,6 +54,8 @@ function Details({ game, path }: { game: Game; path: string }) {
             {game.opponent_name && ` against ${game.opponent_name}`}
           </h1>
           <p className="text-quiet">
+            {game.played_at &&
+              `Played ${new Date(game.played_at).toLocaleString()}. `}
             Added {new Date(game.created_at).toLocaleString()}. {status(game)}.
           </p>
         </div>

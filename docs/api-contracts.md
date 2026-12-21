@@ -157,10 +157,12 @@ The draft of a game has the same shape without `id`s, names, `revision` and time
     "player_name": "Ayo", "build_nickname": "Sniper"
   }],
   "team_stats": { "ours": { "pts": 70 }, "opponent": { "pts": 62 } },
-  "upload_ids": ["…"], "voided_at": null, "created_at": "…", "updated_at": "…"
+  "upload_ids": ["…"], "played_at": "2026-12-20T05:36:01Z", "voided_at": null, "created_at": "…", "updated_at": "…"
 }
 ```
 
+`played_at` comes from the screenshot's name and is null when the name has no time. Games are listed by it, newest first, and by
+`created_at` where it is null; a result in `form` has `played_at` and `added_at` too.
 `revision` above 1 means the game was changed after confirming. In `history`, a field names the side and slot, such as
 `ours[1].stats.pts`. A statistics line always has all thirteen counts: `pts`, `reb`, `ast`, `stl`, `blk`, `pf`, `tov`, `fgm`, `fga`, `tpm`, `tpa`,
 `ftm` and `fta`.

@@ -73,7 +73,8 @@ tier comes from its own sample size. Tier limits and the weight of 10 are starti
 
 ## Trends
 
-Games are in the order they were added. A rolling value is the metric over up to ten games, so it is also a sum over a sum.
+Games are in the order they were played, from the time in the screenshot's name, or the order they were added where it
+has none. Weeks use the same moment. A rolling value is the metric over up to ten games, so it is also a sum over a sum.
 Weeks start on Monday in the requested time zone.
 
 ## Lineups and combinations

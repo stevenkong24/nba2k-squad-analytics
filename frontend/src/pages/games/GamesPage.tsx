@@ -3,6 +3,7 @@ import { Link, useOutletContext } from "react-router";
 
 import { api, type Game, type List, type Squad } from "../../api/client";
 import { LinkButton } from "../../components/Button";
+import { played } from "../../components/analytics";
 import { Filters } from "../../components/Filters";
 import { Failure, Loading } from "../../components/states";
 import { Table } from "../../components/Table";
@@ -112,14 +113,14 @@ export function GamesPage() {
             total={games.data.total}
             columns={[
               {
-                key: "created_at",
-                label: "Added",
+                key: "played_at",
+                label: "Played",
                 cell: (g) => (
                   <Link
                     to={`${home}/games/${g.id}`}
                     className="inline-flex min-h-11 items-center text-accent underline underline-offset-4"
                   >
-                    {new Date(g.created_at).toLocaleString()}
+                    {played(g.played_at, g.created_at)}
                   </Link>
                 ),
               },

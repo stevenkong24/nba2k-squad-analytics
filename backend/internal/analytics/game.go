@@ -6,6 +6,7 @@ import "time"
 type Game struct {
 	ID               string
 	AddedAt          time.Time
+	PlayedAt         *time.Time // nil when the screenshot's name had no time
 	Won              bool
 	EndedEarly       bool
 	Scored, Conceded int
@@ -16,6 +17,14 @@ type Game struct {
 	OpponentPositions []string
 	Guest             bool // an unregistered person played for us, so the totals include someone no lineup names
 	Conflict          bool // the totals row on the screen and the rows above it disagree
+}
+
+// When is when the game was played, or added when that is unknown. Games are in this order.
+func (g *Game) When() time.Time {
+	if g.PlayedAt != nil {
+		return *g.PlayedAt
+	}
+	return g.AddedAt
 }
 
 // Member is one registered teammate in a game.

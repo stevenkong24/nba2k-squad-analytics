@@ -27,19 +27,19 @@ func trend[T any](items []T, f *formula[T], game func(T) *Game, zone *time.Locat
 		for i, item := range items {
 			g := game(item)
 			rolling := compute(items[max(0, i+1-rollingGames) : i+1])
-			out = append(out, Point{&g.ID, g.AddedAt, compute(items[i : i+1]), &rolling})
+			out = append(out, Point{&g.ID, g.When(), compute(items[i : i+1]), &rolling})
 		}
 		return out
 	}
 	for i := 0; i < len(items); {
-		week := monday(game(items[i]).AddedAt, zone)
+		week := monday(game(items[i]).When(), zone)
 		if n := len(out); n > 0 {
 			for next := out[n-1].Start.AddDate(0, 0, 7); next.Before(week); next = next.AddDate(0, 0, 7) {
 				out = append(out, Point{Start: next, Metric: compute(nil)})
 			}
 		}
 		end := i
-		for end < len(items) && monday(game(items[end]).AddedAt, zone).Equal(week) {
+		for end < len(items) && monday(game(items[end]).When(), zone).Equal(week) {
 			end++
 		}
 		out = append(out, Point{Start: week, Metric: compute(items[i:end])})

@@ -1,6 +1,7 @@
 -- name: InsertGame :one
-INSERT INTO games (squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id;
+INSERT INTO games (squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint,
+    played_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, ingestion_time($3)) RETURNING id;
 
 -- name: GetGame :one
 SELECT * FROM games WHERE squad_id = $1 AND id = $2;
@@ -56,7 +57,7 @@ WHERE g.squad_id = $1 AND (sqlc.arg(include_voided)::boolean OR g.voided_at IS N
             AND (sqlc.narg(player_id)::uuid IS NULL OR p.player_id = sqlc.narg(player_id))
             AND (sqlc.narg(build_id)::uuid IS NULL OR p.build_id = sqlc.narg(build_id))
             AND (sqlc.narg(position_played)::text IS NULL OR (p.position_played = sqlc.narg(position_played) AND p.player_id IS NOT NULL))))
-ORDER BY g.created_at DESC, g.id DESC LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
+ORDER BY coalesce(g.played_at, g.created_at) DESC, g.id DESC LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
 
 -- name: CountGames :one
 SELECT count(*) FROM games g
