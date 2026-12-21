@@ -74,7 +74,8 @@ order, smaller and in slightly different colours, with the same meaning of white
   `played_at`; any other name leaves it empty, and the game is ordered by when it was added.
 - A green arrow marks the viewer and a red arrow the opponent they guarded. When that opponent plays another position, it is
   offered as a correction to the assumed matchup. Nothing similar is shown for the other teammates.
-- The yellow row is only the cursor. `AI Player` rows have no account icon.
+- The yellow row is only the cursor. Its text is black, and the slash in made/attempted pairs is one thin, pale pixel wide, so
+  only in those cells the reader follows faint ink that joins a shape. `AI Player` rows have no account icon.
 - The game's own totals can be wrong. One screenshot shows five opponent fouls in the rows and 3 in the total.
 
 ## Provider interface

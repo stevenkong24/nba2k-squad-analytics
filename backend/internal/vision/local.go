@@ -430,8 +430,13 @@ func (r *reading) row(at string, y int) (row Row) {
 var grade = regexp.MustCompile(`^[A-F][+-]?$`)
 
 func gameCell(gray *image.Gray, column, x, y int) cell {
-	return cut(gray, image.Rect(x-columnW[column], y-15, x+columnW[column], y+15), enlarge)
+	c := cut(gray, image.Rect(x-columnW[column], y-15, x+columnW[column], y+15), enlarge)
+	c.faint = c.light && column >= firstPair
+	return c
 }
+
+// firstPair is the column of field goals, the first of three made/attempted pairs.
+const firstPair = 8
 
 // The scores by quarter and the final score use the same font in two sizes. The scales bring them to one.
 const quarterScale, scoreScale = 2, 0.94

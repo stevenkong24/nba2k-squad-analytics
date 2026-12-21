@@ -459,3 +459,21 @@ func TestTesseractOutput(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+// On the cursor's yellow row the game draws the slash of a pair one thin, pale pixel wide, as measured on real screenshots.
+func TestLocalReadsAPaleSlashUnderTheCursor(t *testing.T) {
+	t.Parallel()
+	s := gameScreen(t)
+	x, y := columnX[firstPair], rowY[0][0]
+	s.fill(image.Rect(x-columnW[firstPair], y-15, x+columnW[firstPair], y+15), color.RGBA{245, 226, 1, 255})
+	ink := color.RGBA{40, 40, 0, 255}
+	s.write(image.Pt(x-12, y), counts, "0", enlarge, ink)
+	s.write(image.Pt(x+12, y), counts, "4", enlarge, ink)
+	for d := -8; d <= 8; d++ { // from bottom left to top right, never touching a digit
+		s.Set(x-d/3, y+d, color.RGBA{120, 112, 40, 255})
+	}
+	p := decodeLocal[GamePayload](t, Game, s)
+	if r := p.Teams[0].Players[0]; show(r.Fgm) != "0 high" || show(r.Fga) != "4 high" {
+		t.Errorf("field goals %s/%s", show(r.Fgm), show(r.Fga))
+	}
+}

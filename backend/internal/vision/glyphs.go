@@ -17,8 +17,11 @@ const (
 	enlarge        = 3   // cells are enlarged before they are split into shapes
 	margin         = 30  // empty pixels around an enlarged cell
 	inkLevel       = 145 // how far from the background a pixel must be to count as ink
-	smallestShape  = 60  // in pixels; anything smaller is dust
-	sameShape      = 4   // an example this close to another adds nothing
+	// faintInk still joins a shape that has ink, where a cell asks for it. On the cursor's yellow row the slash of
+	// "7/12" is one thin, pale pixel wide, and without this it breaks into dust.
+	faintInk      = 80
+	smallestShape = 60 // in pixels; anything smaller is dust
+	sameShape     = 4  // an example this close to another adds nothing
 )
 
 // example is a known shape. Its label is two characters when they touch, such as "2/".
@@ -58,6 +61,8 @@ type cell struct {
 	img *image.Gray
 	// clean is false when something crosses the edge, so the value may be covered or cut off.
 	clean bool
+	light bool // the background was lighter than the ink, like the cursor's yellow row
+	faint bool // grow shapes through faint ink
 }
 
 func cut(src *image.Gray, r image.Rectangle, scale float64) cell {
@@ -96,7 +101,7 @@ func cut(src *image.Gray, r image.Rectangle, scale float64) cell {
 			}
 		}
 	}
-	return cell{big, clean}
+	return cell{img: big, clean: clean, light: median >= 128}
 }
 
 // shapes splits a cell into its connected pieces of ink, from left to right.
@@ -104,6 +109,10 @@ func (c cell) shapes() []shape {
 	w, h := c.img.Rect.Dx(), c.img.Rect.Dy()
 	back := int(c.img.Pix[0])
 	ink := func(i int) int { return max(back-int(c.img.Pix[i]), int(c.img.Pix[i])-back) }
+	grow := inkLevel
+	if c.faint {
+		grow = faintInk
+	}
 	seen := make([]bool, w*h)
 	var out []shape
 	for start := range c.img.Pix {
@@ -123,7 +132,7 @@ func (c cell) shapes() []shape {
 			piece.Pix[i] = byte(ink(i))
 			for ny := max(0, y-1); ny <= min(h-1, y+1); ny++ {
 				for nx := max(0, x-1); nx <= min(w-1, x+1); nx++ {
-					if n := ny*w + nx; !seen[n] && ink(n) > inkLevel {
+					if n := ny*w + nx; !seen[n] && ink(n) > grow {
 						seen[n] = true
 						todo = append(todo, n)
 					}
