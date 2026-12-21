@@ -73,6 +73,7 @@ Every metric has the same shape:
 | `GET S/analytics/players`, `…/players/{id}` | Ranked list; detail with `positions`, `builds` and `matchups` |
 | `GET S/analytics/builds`, `…/builds/{id}` | Ranked list; detail with `positions`, `matchups` and `compatibility` |
 | `GET S/analytics/ratings` | Every build with `rating` (`overall` and `components`, as in the optimiser), `rank`, `position_rank` of `position_total`, `record` and `matchups` |
+| `GET S/analytics/lines` | Every game line of the squad's players, newest first: the game log's fields with `player_id` and `milestones`. Also `records`, each `{key, kind: fame or shame, entries}` with the three best or worst games (`game_id`, `player_id`, `build_id`, `value`), newest first among ties, and `milestones` counted for each player |
 | `GET S/analytics/players/{id}/games`, `…/builds/{id}/games` | Game log, newest first: `items` with the fields of a `form` result, `build_id`, `position_played`, `line` (the thirteen counts, `null` when not recorded), `game_score`, `matchup` (`confirmed`, `assumed`, `unavailable`), and `opponent`, `opponent_position` and `matchup_plus_minus`, which are `null` unless exactly one known opponent was guarded |
 | `GET S/analytics/players/{id}/teammates`, `…/builds/{id}/teammates` | With and without each teammate, or each teammate's build with `by=build` |
 | `GET S/analytics/lineups`, `…/lineups/{id}` | `size` 2–4 (default 4), `group=players`, `player_id`, `build_id`, `position`. The last three must fit one member |

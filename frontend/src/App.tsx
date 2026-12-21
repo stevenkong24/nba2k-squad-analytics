@@ -15,6 +15,7 @@ import { ReviewBuild } from "./pages/builds/ReviewBuild";
 import { BuildPage } from "./pages/builds/BuildPage";
 import { ComparePage } from "./pages/compare/ComparePage";
 import { DefencePage } from "./pages/defence/DefencePage";
+import { RecordsPage } from "./pages/records/RecordsPage";
 import { LineupPage } from "./pages/lineups/LineupPage";
 import { LineupsPage } from "./pages/lineups/LineupsPage";
 import { OptimiserPage } from "./pages/optimiser/OptimiserPage";
@@ -38,6 +39,7 @@ const pages: Record<SectionPath, ReactNode> = {
   "": <OverviewPage />,
   lineups: <LineupsPage />,
   defence: <DefencePage />,
+  records: <RecordsPage />,
   optimiser: <OptimiserPage />,
   players: <PlayersPage />,
   builds: <BuildsPage />,

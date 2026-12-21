@@ -42,6 +42,35 @@ export type LogEntry = GameResult & {
   matchup_plus_minus: number | null;
 };
 
+/** One player's game, among every line of the squad. */
+export type GameLine = LogEntry & {
+  player_id: string;
+  milestones: Milestone[];
+};
+export type Milestone =
+  "triple_double" | "double_double" | "40_points" | "30_points";
+
+export type Lines = {
+  items: GameLine[];
+  records: {
+    key: string;
+    kind: "fame" | "shame";
+    entries: {
+      game_id: string;
+      player_id: string;
+      build_id: string;
+      value: number;
+    }[];
+  }[];
+  milestones: {
+    player_id: string;
+    double_doubles: number;
+    triple_doubles: number;
+    thirty_point_games: number;
+    forty_point_games: number;
+  }[];
+};
+
 export type Overview = Summary & {
   form: GameResult[];
   streak: { won: boolean; games: number } | null;

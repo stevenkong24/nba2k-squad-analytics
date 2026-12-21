@@ -58,6 +58,20 @@ The final score is never adjusted. Result, win rate, scoring margin and points c
 An unregistered person in the fifth slot is not subtracted, so those results include someone the lineup does not name.
 The interface says so.
 
+## Records and milestones
+
+Records are single games, not averages, so they have no sample size and no reliability tier. A game whose value is not recorded
+is left out of that record. Each record lists the three best games, the newer first when two are equal.
+
+| Hall | Statistics |
+|---|---|
+| Fame, highest | Points, rebounds, assists, steals, blocks, 3PM, FGM, Game Score, matchup plus/minus, FG% |
+| Shame | Lowest Game Score, matchup plus/minus and FG%; most turnovers, fouls and missed shots (`FGA − FGM`) |
+
+FG% records need at least 10 attempts in the game, so one shot made is not a record.
+A **double-double** is 10 or more in two of points, rebounds, assists, steals and blocks, and a **triple-double** in three. They,
+and 30 and 40 point games, are milestones. A higher one counts as the lower too, and a value not recorded never counts.
+
 ## Sample size and reliability
 
 | Games | Tier | Treatment |

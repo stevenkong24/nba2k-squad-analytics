@@ -263,10 +263,14 @@ export function Trend({
 }
 
 /** When a game was played, or when it was added if its screenshot's name had no time. */
-export const played = (playedAt: string | null, addedAt: string) =>
-  playedAt
-    ? new Date(playedAt).toLocaleString()
-    : `Added ${new Date(addedAt).toLocaleString()}`;
+export const played = (playedAt: string | null, addedAt: string) => {
+  const short = (at: string) =>
+    new Date(at).toLocaleString(undefined, {
+      dateStyle: "short",
+      timeStyle: "short",
+    });
+  return playedAt ? short(playedAt) : `Added ${short(addedAt)}`;
+};
 
 /** Games newest first, each linked to its page. */
 export function GameLinks({ games }: { games: GameResult[] }) {

@@ -96,6 +96,13 @@ func (s *Service) Games(ctx context.Context, squadID pgtype.UUID, kind, id strin
 	}})
 }
 
+// Lines lists every game line of the squad's players with records and milestones.
+func (s *Service) Lines(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "lines", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
+		return analytics.AllLines(analytics.Appearances(src.games, func(analytics.Member) bool { return true })), nil
+	}})
+}
+
 // Teammates compares a player or build with and without each teammate, or each teammate's build.
 func (s *Service) Teammates(ctx context.Context, squadID pgtype.UUID, kind, id, by string, scope Scope) (Report, error) {
 	key := func(m analytics.Member) string { return m.PlayerID }

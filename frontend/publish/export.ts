@@ -130,6 +130,7 @@ for (const squad of ids(await keepList("/squads"))) {
 
   await keepReport(`${reports}/overview`);
   await keepReport(`${reports}/ratings`);
+  await keepReport(`${reports}/lines`);
   await trends("squad", "", teamMetrics);
 
   for (const kind of ["player", "build"]) {

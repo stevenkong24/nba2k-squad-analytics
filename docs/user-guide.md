@@ -67,6 +67,8 @@ Nothing is deleted. The game's history shows each change with its old and new va
 - **Dates**, on a player's or build's page and on *Defence*, limit every number there to games played between two days, or to
   this week or month. Games whose screenshot had no date are left out, and a range counts its own games, so a build with 3
   games that week is not ranked. The published copy shows all games only.
+- **Records** holds the hall of fame and hall of shame (the three best and worst single games for each statistic), each player's
+  double-doubles, triple-doubles and 30 and 40 point games, and every game line. Click a column there to find team highs and lows.
 - **Adjusted win rate** decides the order of lists. It pulls short records towards your squad's average, so 2–0 doesn't beat 30–15.
 - The **bar** behind a win rate is the range in which the true win rate probably lies. Two long bars that overlap mean that
   nobody knows yet which one is better.

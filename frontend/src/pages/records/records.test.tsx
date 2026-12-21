@@ -1,0 +1,125 @@
+import { fireEvent, screen, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+
+import type { GameLine, Lines } from "../../api/analytics";
+import { open } from "../../test-server";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const stats = (pts: number | null, reb: number) => ({
+  pts,
+  reb,
+  ast: 2,
+  stl: 1,
+  blk: 0,
+  tov: 3,
+  pf: 1,
+  fgm: 5,
+  fga: 10,
+  tpm: 1,
+  tpa: 4,
+  ftm: 0,
+  fta: 0,
+});
+const line = (
+  game: string,
+  player: string,
+  pts: number | null,
+  reb: number,
+): GameLine => ({
+  game_id: game,
+  added_at: "2026-12-20T05:00:00Z",
+  played_at: `2026-12-${game}T05:00:00Z`,
+  won: true,
+  scored: 60,
+  conceded: 50,
+  margin: 10,
+  ended_early: false,
+  player_id: player,
+  build_id: `b${player}`,
+  position_played: "PG",
+  line: stats(pts, reb),
+  game_score: pts === null ? null : pts / 2,
+  matchup: "unavailable",
+  opponent_position: null,
+  opponent: null,
+  matchup_plus_minus: null,
+  milestones: pts !== null && pts >= 30 ? ["30_points"] : [],
+});
+const lines: Lines = {
+  items: [
+    line("12", "1", 31, 2),
+    line("11", "2", null, 12),
+    line("10", "1", 8, 4),
+  ],
+  records: [
+    {
+      key: "points",
+      kind: "fame",
+      entries: [
+        { game_id: "12", player_id: "1", build_id: "b1", value: 31 },
+        { game_id: "10", player_id: "1", build_id: "b1", value: 8 },
+      ],
+    },
+    { key: "turnovers", kind: "shame", entries: [] },
+    {
+      key: "fg_pct",
+      kind: "shame",
+      entries: [{ game_id: "10", player_id: "1", build_id: "b1", value: 0.25 }],
+    },
+  ],
+  milestones: [
+    {
+      player_id: "1",
+      double_doubles: 0,
+      triple_doubles: 0,
+      thirty_point_games: 1,
+      forty_point_games: 0,
+    },
+  ],
+};
+const report = {
+  names: {
+    players: { "1": "Ayo", "2": "Bea" },
+    builds: {
+      b1: {
+        player_id: "1",
+        nickname: "Sniper",
+        position: "PG",
+        archived: false,
+      },
+      b2: { player_id: "2", nickname: "Glass", position: "C", archived: false },
+    },
+  },
+  data: lines,
+};
+
+test("records name the best and worst games, and every line sorts and filters", async () => {
+  open("/records", { "GET /squads/s/analytics/lines": () => report });
+  const fame = await screen.findByRole("region", { name: "Hall of fame" });
+  const first = within(fame).getByRole("row", { name: /Points/ });
+  expect(first.textContent).toContain("31");
+  expect(first.textContent).toContain("Ayo");
+  expect(first.textContent).toContain("—"); // no third place
+  const shame = screen.getByRole("region", { name: "Hall of shame" });
+  expect(within(shame).queryByText("Turnovers")).toBeNull(); // nobody has one
+  expect(shame.textContent).toContain("25.0%");
+  expect(
+    screen.getByRole("region", { name: "Milestones" }).textContent,
+  ).toContain("1");
+
+  const all = screen.getByRole("region", { name: "Every game line" });
+  const points = () =>
+    within(all)
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => r.querySelectorAll("td")[4]?.textContent);
+  expect(points()).toEqual(["31", "Not recorded", "8"]); // newest first
+  fireEvent.click(within(all).getByRole("button", { name: /PTS/ }));
+  expect(points()).toEqual(["31", "8", "Not recorded"]); // highest first, missing last
+  fireEvent.change(screen.getByRole("combobox", { name: "Player" }), {
+    target: { value: "2" },
+  });
+  expect(points()).toEqual(["Not recorded"]);
+  expect(all.textContent).toContain("Glass");
+});

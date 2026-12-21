@@ -473,6 +473,9 @@ func TestReportsOfADateRange(t *testing.T) {
 			t.Errorf("%q: %v games, want %v", query, got, want)
 		}
 	}
+	if n := len(at(c.report("/lines?from=2026-12-07T00:00:00Z"), "items").([]any)); n != 8 { // four players in two games
+		t.Errorf("lines in range: %d", n)
+	}
 	if n := len(at(c.report("/builds/"+c.builds[0]+"/games?from=2026-12-07T00:00:00Z"), "items").([]any)); n != 2 {
 		t.Errorf("game log in range: %d", n)
 	}
