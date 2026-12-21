@@ -143,8 +143,10 @@ for (const squad of ids(await keepList("/squads"))) {
       for (const by of ["player", "build"])
         await keepReport(`${reports}/${kind}s/${id}/teammates?by=${by}`);
       await trends(kind, id, playerMetrics);
-      if (kind === "build")
+      if (kind === "build") {
         await keepReport(`${reports}/matchups?by=build&build_id=${id}`);
+        await keepReport(`${reports}/builds/${id}/games`);
+      }
     }
   }
 

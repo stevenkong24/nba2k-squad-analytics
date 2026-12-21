@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useOutletContext } from "react-router";
 
-import { api, type Metric, type Squad } from "./client";
+import { api, type Metric, type Squad, type Stats } from "./client";
 
 export type WinRecord = {
   games: number;
@@ -26,6 +26,18 @@ export type GameResult = {
   conceded: number;
   margin: number;
   ended_early: boolean;
+};
+
+/** One game of a build or player, newest first. */
+export type LogEntry = GameResult & {
+  build_id: string;
+  position_played: string;
+  line: Stats;
+  game_score: number | null;
+  matchup: "confirmed" | "assumed" | "unavailable";
+  opponent_position: string | null;
+  opponent: Stats | null;
+  matchup_plus_minus: number | null;
 };
 
 export type Overview = Summary & {

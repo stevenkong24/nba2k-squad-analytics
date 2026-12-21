@@ -227,6 +227,11 @@ func TestRankingsAndComparisons(t *testing.T) {
 	if got := at(c.report("/trends?subject=squad&metric=margin&bucket=week&tz=Europe/Amsterdam"), "points", 0, "metric", "value"); got != 12.5 {
 		t.Errorf("weekly margin %v", got)
 	}
+	log := at(c.report("/builds/"+c.builds[3]+"/games"), "items").([]any)
+	if len(log) != 4 || at(log, 0, "scored") != 63.0 || at(log, 0, "line", "pts") != 3.0 || at(log, 0, "line", "reb") != nil ||
+		at(log, 0, "game_score") != nil {
+		t.Errorf("game log, newest first, with only points recorded: %v", log)
+	}
 	mates := c.report("/players/" + c.players[0] + "/teammates")
 	if at(mates, "relation") != "association" || len(at(mates, "items").([]any)) != 3 {
 		t.Errorf("teammates %v", mates)

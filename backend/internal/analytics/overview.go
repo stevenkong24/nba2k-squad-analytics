@@ -59,7 +59,11 @@ func NewOverview(games []*Game) Overview {
 func ResultsOf(games []*Game) []Result {
 	out := make([]Result, len(games))
 	for i, g := range games {
-		out[len(games)-1-i] = Result{g.ID, g.AddedAt, g.PlayedAt, g.Won, g.Scored, g.Conceded, g.Scored - g.Conceded, g.EndedEarly}
+		out[len(games)-1-i] = resultOf(g)
 	}
 	return out
+}
+
+func resultOf(g *Game) Result {
+	return Result{g.ID, g.AddedAt, g.PlayedAt, g.Won, g.Scored, g.Conceded, g.Scored - g.Conceded, g.EndedEarly}
 }

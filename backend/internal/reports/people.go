@@ -85,6 +85,17 @@ func (s *Service) Person(ctx context.Context, squadID pgtype.UUID, kind, id stri
 	}})
 }
 
+// Games lists every game of a player or build, newest first.
+func (s *Service) Games(ctx context.Context, squadID pgtype.UUID, kind, id string, edition *string) (Report, error) {
+	return s.run(ctx, squadID, request{kind: kind + "_games", key: id, edition: edition, compute: func(_ context.Context, src *source) (any, error) {
+		list, err := src.subject(kind, id)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"items": analytics.GameLog(list)}, nil
+	}})
+}
+
 // Teammates compares a player or build with and without each teammate, or each teammate's build.
 func (s *Service) Teammates(ctx context.Context, squadID pgtype.UUID, kind, id, by string, edition *string) (Report, error) {
 	key := func(m analytics.Member) string { return m.PlayerID }

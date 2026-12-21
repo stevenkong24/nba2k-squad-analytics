@@ -26,6 +26,7 @@ import { readOnly } from "../../published/mode";
 import { Screenshots } from "../import/review";
 import { matchupLabel, Positions } from "../players/parts";
 import { feet } from "./convert";
+import { GameLog } from "./GameLog";
 import { useAttributes } from "./queries";
 
 export function BuildPage() {
@@ -92,6 +93,7 @@ export function BuildPage() {
       </Section>
       {games > 0 && report.data && (
         <>
+          <GameLog buildId={buildId} />
           <Positions positions={report.data.data.positions} />
           <Defence buildId={buildId} />
           <Compatibility report={report.data} />

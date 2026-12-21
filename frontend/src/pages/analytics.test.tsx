@@ -103,6 +103,21 @@ const person = (games: number) => ({
   matchups: coverage,
   compatibility: [{ build_id: "b2", rank: null, record: record(1, 3) }],
 });
+const LINE = {
+  pts: 25,
+  reb: 4,
+  ast: 7,
+  stl: 1,
+  blk: 0,
+  tov: 3,
+  pf: 2,
+  fgm: 9,
+  fga: 20,
+  tpm: 3,
+  tpa: 8,
+  ftm: 4,
+  fta: 5,
+};
 const text = () => document.body.textContent ?? "";
 
 test("an axis has round steps and always includes zero", () => {
@@ -358,9 +373,60 @@ test("a build with games shows positions, compatibility and labelled matchups", 
     [`${base}builds/b1`]: report(person(5)),
     [`${base}matchups`]: report(matchups([defence({ build_id: "b1" })])),
     [`${base}trends`]: trend([1]),
+    [`${base}builds/b1/games`]: report({
+      items: [
+        {
+          ...result,
+          game_id: "g2",
+          played_at: "2027-01-02T05:36:01Z",
+          build_id: "b1",
+          position_played: "PG",
+          line: { ...LINE, fga: null, pts: null },
+          game_score: null,
+          matchup: "unavailable",
+          opponent_position: null,
+          opponent: null,
+          matchup_plus_minus: null,
+        },
+        {
+          ...result,
+          won: false,
+          scored: 50,
+          conceded: 55,
+          build_id: "b1",
+          position_played: "SG",
+          line: LINE,
+          game_score: 14.3,
+          matchup: "assumed",
+          opponent_position: "SG",
+          opponent: { ...LINE, pts: 30, fgm: 12, fga: 18 },
+          matchup_plus_minus: -5,
+        },
+      ],
+    }),
     ...attributes,
   });
   expect(await screen.findByText(/5 assumed, 1 unavailable/)).toBeTruthy();
+  const log = await screen.findByRole("region", { name: "Game log" });
+  const rows = within(log).getAllByRole("row");
+  const cells = (i: number) =>
+    [...(rows[i]?.querySelectorAll("td") ?? [])].map((c) => c.textContent);
+  // Newest first; missing values are not zero.
+  expect(cells(1).slice(0, 4)).toEqual(["W 60–50", "PG", "Not recorded", "4"]);
+  expect(cells(1).slice(9)).toEqual([
+    "Not recorded",
+    "3–8",
+    "4–5",
+    "Not recorded",
+    "Unavailable",
+    "Not recorded",
+  ]);
+  expect(cells(2).slice(-4)).toEqual([
+    "4–5",
+    "14.3",
+    "SG: 30 pts, 12–18 FG assumed",
+    "−5",
+  ]);
   expect(text()).toContain("It does not isolate one defender.");
   expect(text()).toContain("SG build");
   expect(screen.getByRole("region", { name: "Positions played" })).toBeTruthy();

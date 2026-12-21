@@ -62,6 +62,8 @@ Nothing is deleted. The game's history shows each change with its old and new va
   margin 10%. 50 is your squad's average. It needs 5 games for a rank, overall and among builds of the same position.
 - **Shooting**, on *Builds*, is a Basketball Reference style table of makes, attempts and percentages per game. "in 4" after a value
   means it rests on only 4 of the build's games, because the others did not record it.
+- **Game log**, on a build's page, lists every game it played, newest first, with the result, the box score, Game Score and whom it
+  guarded. Click the date to open the game.
 - **Adjusted win rate** decides the order of lists. It pulls short records towards your squad's average, so 2–0 doesn't beat 30–15.
 - The **bar** behind a win rate is the range in which the true win rate probably lies. Two long bars that overlap mean that
   nobody knows yet which one is better.

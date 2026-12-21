@@ -25,7 +25,19 @@ type Metric struct {
 
 // Line is one box-score row, for a player or a team. Nil means not recorded.
 type Line struct {
-	Pts, FGM, FGA, TPM, TPA, FTM, FTA, Reb, Ast, Stl, Blk, Tov, PF *int
+	Pts *int `json:"pts"`
+	FGM *int `json:"fgm"`
+	FGA *int `json:"fga"`
+	TPM *int `json:"tpm"`
+	TPA *int `json:"tpa"`
+	FTM *int `json:"ftm"`
+	FTA *int `json:"fta"`
+	Reb *int `json:"reb"`
+	Ast *int `json:"ast"`
+	Stl *int `json:"stl"`
+	Blk *int `json:"blk"`
+	Tov *int `json:"tov"`
+	PF  *int `json:"pf"`
 }
 
 // PerGame averages one statistic over the games that recorded it.
