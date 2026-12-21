@@ -56,6 +56,7 @@ export type Lines = {
     key: string;
     kind: "fame" | "shame";
     entries: {
+      place: number;
       game_id: string;
       player_id: string;
       build_id: string;

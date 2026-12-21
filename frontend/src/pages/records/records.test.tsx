@@ -57,15 +57,23 @@ const lines: Lines = {
       key: "points",
       kind: "fame",
       entries: [
-        { game_id: "12", player_id: "1", build_id: "b1", value: 31 },
-        { game_id: "10", player_id: "1", build_id: "b1", value: 8 },
+        { place: 1, game_id: "12", player_id: "1", build_id: "b1", value: 31 },
+        { place: 1, game_id: "10", player_id: "1", build_id: "b1", value: 31 },
       ],
     },
     { key: "turnovers", kind: "shame", entries: [] },
     {
       key: "fg_pct",
       kind: "shame",
-      entries: [{ game_id: "10", player_id: "1", build_id: "b1", value: 0.25 }],
+      entries: [
+        {
+          place: 1,
+          game_id: "10",
+          player_id: "1",
+          build_id: "b1",
+          value: 0.25,
+        },
+      ],
     },
   ],
   milestones: [
@@ -100,7 +108,12 @@ test("records name the best and worst games, and every line sorts and filters", 
   const first = within(fame).getByRole("row", { name: /Points/ });
   expect(first.textContent).toContain("31");
   expect(first.textContent).toContain("Ayo");
-  expect(first.textContent).toContain("—"); // no third place
+  // A tie for 1st: one value, both games linked, and nobody 2nd.
+  expect(first.textContent).toContain("tied, 2 games");
+  expect(
+    within(first).getAllByRole("link", { name: /12\/1[02]\/26/ }),
+  ).toHaveLength(2);
+  expect(first.textContent).toContain("Shared above");
   const shame = screen.getByRole("region", { name: "Hall of shame" });
   expect(within(shame).queryByText("Turnovers")).toBeNull(); // nobody has one
   expect(shame.textContent).toContain("25.0%");

@@ -27,7 +27,7 @@ func TestAllLines(t *testing.T) {
 			if r.Key == key && r.Kind == kind {
 				out := ""
 				for _, e := range r.Entries {
-					out += fmt.Sprintf("%s%s:%.3g ", e.PlayerID, e.GameID, e.Value)
+					out += fmt.Sprintf("%d.%s%s:%.3g ", e.Place, e.PlayerID, e.GameID, e.Value)
 				}
 				return out
 			}
@@ -35,11 +35,11 @@ func TestAllLines(t *testing.T) {
 		return "none"
 	}
 	for _, tc := range []struct{ key, kind, want string }{
-		{"points", "fame", "bo3:41 ann1:41 bo2:30 "}, // a tie keeps the newer game first
-		{"rebounds", "fame", "ann2:11 ann1:10 bo1:2 "},
-		{"fg_pct", "fame", "ann1:0.8 bo2:0.48 bo3:0.467 "}, // Ann's 5 of 9 is too few shots
-		{"fg_pct", "shame", "bo1:0.25 bo3:0.467 bo2:0.48 "},
-		{"missed_shots", "shame", "bo3:16 bo2:13 bo1:9 "},
+		{"points", "fame", "1.bo3:41 1.ann1:41 3.bo2:30 "}, // a tie keeps the newer game first
+		{"rebounds", "fame", "1.ann2:11 2.ann1:10 3.bo1:2 "},
+		{"fg_pct", "fame", "1.ann1:0.8 2.bo2:0.48 3.bo3:0.467 "}, // Ann's 5 of 9 is too few shots
+		{"fg_pct", "shame", "1.bo1:0.25 2.bo3:0.467 3.bo2:0.48 "},
+		{"missed_shots", "shame", "1.bo3:16 2.bo2:13 3.bo1:9 "},
 		{"turnovers", "fame", "none"},
 		{"matchup_plus_minus", "fame", ""}, // nobody guarded anyone known
 	} {
@@ -57,5 +57,26 @@ func TestAllLines(t *testing.T) {
 	if m := fmt.Sprintf("%+v", got.Milestones); m != "[{PlayerID:ann DoubleDoubles:2 TripleDoubles:1 ThirtyPoints:1 FortyPoints:1} "+
 		"{PlayerID:bo DoubleDoubles:0 TripleDoubles:0 ThirtyPoints:2 FortyPoints:1}]" {
 		t.Errorf("counts %s", m)
+	}
+}
+
+// Equal values share a place, every game placed 3rd or better is listed, and the next place skips as many.
+func TestRecordsShareTheirPlaces(t *testing.T) {
+	var games []*Game
+	for i, steals := range []int{2, 3, 1, 3, 2, 2, 1} {
+		games = append(games, &Game{ID: fmt.Sprint(i), Members: []Member{{PlayerID: "p", Line: Line{Stl: n(steals)}}}})
+	}
+	for _, r := range AllLines(Appearances(games, func(Member) bool { return true })).Records {
+		if r.Key != "steals" {
+			continue
+		}
+		got := ""
+		for _, e := range r.Entries {
+			got += fmt.Sprintf("%d:%s ", e.Place, e.GameID)
+		}
+		// Games 3 and 1 share 1st with 3 steals; 5, 4 and 0 share 3rd with 2, newest first. Nobody is 2nd.
+		if got != "1:3 1:1 3:5 3:4 3:0 " {
+			t.Errorf("steals %s", got)
+		}
 	}
 }

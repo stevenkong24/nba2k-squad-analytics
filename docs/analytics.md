@@ -61,7 +61,8 @@ The interface says so.
 ## Records and milestones
 
 Records are single games, not averages, so they have no sample size and no reliability tier. A game whose value is not recorded
-is left out of that record. Each record lists the three best games, the newer first when two are equal.
+is left out of that record. Equal values share a place and the next place skips as many (1st, 1st, 3rd), and every game
+placed 3rd or better is listed, the newer first among equals.
 
 | Hall | Statistics |
 |---|---|

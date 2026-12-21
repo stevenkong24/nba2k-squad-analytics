@@ -67,25 +67,47 @@ function Hall({
       label: "Record",
       cell: (r) => recordLabels[r.key] ?? metric(r.key).label,
     },
-    ...[0, 1, 2].map((place): Column<Row> => ({
+    ...[1, 2, 3].map((place): Column<Row> => ({
       key: `place${place}`,
-      label: ["1st", "2nd", "3rd"][place] ?? "",
+      label: ["1st", "2nd", "3rd"][place - 1] ?? "",
       cell: (r) => {
-        const e = r.entries[place];
-        if (!e) return <span className="text-quiet">—</span>;
-        const line = lines.get(`${e.game_id}:${e.player_id}`);
+        const held = r.entries.filter((e) => e.place === place);
+        const [first] = held;
+        if (!first)
+          return (
+            <span className="text-quiet">
+              {place > 1 ? "Shared above" : "—"}
+            </span>
+          );
         return (
           <span className="inline-block">
             <span className="text-section font-semibold tabular-nums">
-              {value(r.key, e.value)}
-            </span>{" "}
-            <PlayerLink names={names} id={e.player_id} />
-            <span className="block text-note text-quiet">
-              {buildName(names, e.build_id)},{" "}
-              <SquadLink to={`games/${e.game_id}`}>
-                {line ? played(line.played_at, line.added_at) : "the game"}
-              </SquadLink>
+              {value(r.key, first.value)}
             </span>
+            {held.length > 1 && (
+              <span className="text-note text-quiet">
+                {" "}
+                tied, {held.length} games
+              </span>
+            )}
+            {held.map((e) => {
+              const line = lines.get(`${e.game_id}:${e.player_id}`);
+              return (
+                <span
+                  key={`${e.game_id}:${e.player_id}`}
+                  className="block text-note"
+                >
+                  <PlayerLink names={names} id={e.player_id} />
+                  <span className="text-quiet">
+                    {" "}
+                    {buildName(names, e.build_id)},{" "}
+                  </span>
+                  <SquadLink to={`games/${e.game_id}`}>
+                    {line ? played(line.played_at, line.added_at) : "the game"}
+                  </SquadLink>
+                </span>
+              );
+            })}
           </span>
         );
       },

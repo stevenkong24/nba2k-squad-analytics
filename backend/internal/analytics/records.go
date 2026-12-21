@@ -2,6 +2,7 @@ package analytics
 
 import (
 	"cmp"
+	"math"
 	"slices"
 )
 
@@ -15,6 +16,8 @@ type GameLine struct {
 
 // RecordEntry is one game in a record.
 type RecordEntry struct {
+	// Place is shared by equal values, and the next one skips as many: 1, 1, 3.
+	Place    int     `json:"place"`
 	GameID   string  `json:"game_id"`
 	PlayerID string  `json:"player_id"`
 	BuildID  string  `json:"build_id"`
@@ -118,7 +121,7 @@ func AllLines(list []Appearance) Lines {
 			r := GameRecord{Key: s.key, Kind: kind, Entries: []RecordEntry{}}
 			for _, l := range out.Items {
 				if v, ok := s.value(l); ok {
-					r.Entries = append(r.Entries, RecordEntry{l.GameID, l.PlayerID, l.BuildID, v})
+					r.Entries = append(r.Entries, RecordEntry{GameID: l.GameID, PlayerID: l.PlayerID, BuildID: l.BuildID, Value: v})
 				}
 			}
 			slices.SortStableFunc(r.Entries, func(a, b RecordEntry) int {
@@ -127,7 +130,17 @@ func AllLines(list []Appearance) Lines {
 				}
 				return cmp.Compare(a.Value, b.Value)
 			})
-			r.Entries = r.Entries[:min(recordPlaces, len(r.Entries))]
+			for i := range r.Entries {
+				r.Entries[i].Place = i + 1
+				// Game Scores are sums of decimals, so equal ones can differ in the last bit.
+				if i > 0 && math.Abs(r.Entries[i].Value-r.Entries[i-1].Value) < 1e-9 {
+					r.Entries[i].Place = r.Entries[i-1].Place
+				}
+				if r.Entries[i].Place > recordPlaces {
+					r.Entries = r.Entries[:i]
+					break
+				}
+			}
 			out.Records = append(out.Records, r)
 		}
 	}
