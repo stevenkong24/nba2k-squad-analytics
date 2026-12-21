@@ -58,8 +58,8 @@ Nothing is deleted. The game's history shows each change with its old and new va
 - **Click a column header** under *Performance* to sort by it, and again to turn the order. Ranks stay as they are.
 - **Game Score** sums up a box score in one number, in points: scoring, rebounds, assists, steals and blocks add; misses, turnovers and
   fouls subtract.
-- **Build rating**, on *Builds*, combines everything: Game Score 60%, the points of the opponent you guarded 20%, win rate 10% and scoring
-  margin 10%. 50 is your squad's average. It needs 5 games for a rank, overall and among builds of the same position.
+- **Build rating**, on *Builds*, combines everything: Game Score 60%, the points of the opponent you guarded 10%, how efficiently
+  they scored (true shooting) 10%, win rate 10% and scoring margin 10%. 50 is your squad's average. It needs 5 games for a rank, overall and among builds of the same position.
 - **Shooting**, on *Builds*, is a Basketball Reference style table of makes, attempts and percentages per game. "in 4" after a value
   means it rests on only 4 of the build's games, because the others did not record it.
 - **Game log**, on a build's page, lists every game it played, newest first, with the result, the box score, Game Score and whom it

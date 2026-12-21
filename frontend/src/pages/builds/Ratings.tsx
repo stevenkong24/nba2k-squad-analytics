@@ -12,6 +12,7 @@ const parts: Record<
 > = {
   game_score: { label: metric("game_score").label, format: "number" },
   defence: { label: "Opponent's points", format: "number" },
+  defence_ts: { label: "Opponent's true shooting", format: "percent" },
   win_rate: { label: "Win rate", format: "percent" },
   margin: { label: "Scoring margin", format: "signed" },
 };
@@ -71,7 +72,7 @@ export function Ratings({
               <span className="tabular-nums">
                 {show(p.value, parts[key]?.format ?? "number")}
               </span>
-              {key === "defence" && b.matchups.assumed > 0 && (
+              {key.startsWith("defence") && b.matchups.assumed > 0 && (
                 <span className="text-note text-quiet"> (est.)</span>
               )}
               <span className="block text-note text-quiet">
@@ -109,7 +110,7 @@ export function Ratings({
   return (
     <Section
       title="Build rating"
-      note="Combines every recorded statistic into one score, where 50 is your squad's average. Each part is pulled towards that average while games are few. Opponent's points are compared with what your squad allows at the same position; help defence isn't visible. A rating includes the person who played the build."
+      note="Combines every recorded statistic into one score, where 50 is your squad's average. Each part is pulled towards that average while games are few. Opponent's points and true shooting are compared with what your squad allows at the same position; help defence isn't visible. A rating includes the person who played the build."
       query={query}
     >
       {({ data, names }) => {

@@ -98,7 +98,7 @@ game, and those become confirmed. Every result says how many of its games were c
 limited to confirmed ones. A confirmed matchup with several opponents is counted but not used, because their totals cannot be
 divided. Results by position can cross positions only where a person confirmed the matchup.
 
-A matchup reports the opponent's points, shooting, assists, turnovers and rebounds, our defender's steals and blocks, and
+A matchup reports the opponent's points, shooting (FG%, 3P%, eFG% and TS%), assists, turnovers and rebounds, our defender's steals and blocks, and
 the team margin. Box scores are for the whole game, so a matchup means "mainly guarded", not "every possession".
 
 **Matchup plus/minus** is our player's points minus the points of the opponent they guarded. The game shows no plus/minus,
@@ -114,10 +114,13 @@ Components are scored as in the [optimiser](#lineup-optimiser): shrunk towards t
 | Component | Measured as | Average | Scale | Weight |
 |---|---|---|---|---|
 | `game_score` | Game Score | Of all our players | 10 | 60 |
-| `defence` | Points of the opponent it guarded, inverted | What our players allow at the same position played | 10 | 20 |
+| `defence` | Points of the opponent it guarded, inverted | What our players allow at the same position played | 10 | 10 |
+| `defence_ts` | True shooting of the opponent it guarded, inverted | What our players allow at the same position played, weighted by the opponent's shooting possessions | 0.1 | 10 |
 | `win_rate` | Win rate | Of the squad | 0.25 | 10 |
 | `margin` | Scoring margin | Of the squad | 10 | 10 |
 
+Points alone cannot tell 20 points on 10 of 10 shots from 20 on 10 of 25, so half of the defence weight goes to how efficiently the
+opponent scored. A scale of 0.1 means ten points of true shooting move a score from 50 to 0 or 100.
 The weights and scales are judgements, not fitted to results. The result and margin weigh little, because the whole team shares them.
 Missing components share their weight among the rest; without a Game Score there is no rating, because less than half would be left.
 

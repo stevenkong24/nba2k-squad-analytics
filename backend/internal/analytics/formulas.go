@@ -2,7 +2,7 @@
 package analytics
 
 // FormulaVersion rises whenever any result could change, which makes stored snapshots stale.
-const FormulaVersion = 4
+const FormulaVersion = 5
 
 // ftaWeight estimates how many possessions a free throw uses. It comes from real basketball, not NBA 2K.
 const ftaWeight = 0.44
@@ -103,13 +103,16 @@ func EffectiveFieldGoalPct(lines []Line) Metric {
 
 // TrueShootingPct is points per two shooting possessions.
 func TrueShootingPct(lines []Line) Metric {
-	return ratio(lines, func(l Line) (float64, float64, bool) {
-		v, ok := values(l.Pts, l.FGA, l.FTA)
-		if !ok {
-			return 0, 0, false
-		}
-		return v[0], 2 * (v[1] + ftaWeight*v[2]), true
-	})
+	return ratio(lines, trueShooting)
+}
+
+// trueShooting returns the points and twice the shooting possessions of one line.
+func trueShooting(l Line) (points, attempts float64, ok bool) {
+	v, ok := values(l.Pts, l.FGA, l.FTA)
+	if !ok {
+		return 0, 0, false
+	}
+	return v[0], 2 * (v[1] + ftaWeight*v[2]), true
 }
 
 // WinRate is wins over games.

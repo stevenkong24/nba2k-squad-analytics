@@ -38,10 +38,19 @@ type BuildRating struct {
 func RateBuilds(games []*Game, positions map[string]string) []BuildRating {
 	everyone := Appearances(games, func(Member) bool { return true })
 	// What our players allow at each position, so that guarding a scoring position is no disadvantage.
-	allowed := map[string]*float64{}
+	allowed, allowedTS := map[string]*float64{}, map[string]*float64{}
 	for _, g := range groupBy(matchupsOf(everyone, false), func(m matchup) string { return m.Member.Position }) {
-		allowed[g.key] = opponentPoints(g.items).Value
+		allowed[g.key], allowedTS[g.key] = opponentPoints(g.items).Value, opponentTrueShooting(g.items).Value
 	}
+	// Each position's average weighs as many shooting possessions as the opponent used, like the build's own sum over sums.
+	usualTS := ratioOf(func(m matchup) (float64, float64, bool) {
+		average := allowedTS[m.Member.Position]
+		_, attempts, ok := trueShooting(m.rival.Line)
+		if !ok || average == nil {
+			return 0, 0, false
+		}
+		return *average * attempts, attempts, true
+	})
 	usual := perGameOf(func(m matchup) (float64, bool) {
 		average := allowed[m.Member.Position]
 		if m.rival.Line.Pts == nil || average == nil {
@@ -66,7 +75,8 @@ func RateBuilds(games []*Game, positions map[string]string) []BuildRating {
 		out = append(out, BuildRating{ID: id, Position: positions[id], Record: recordOf(played, SquadWinRate(games)), Matchups: CoverageOf(list),
 			Rating: *scoresOf([]Component{
 				rate(GameScoreKey, 0.6, 10, false, GameScore(lines(list, line)), squadScore),
-				rate("defence", 0.2, 10, true, opponentPoints(guarded), usual(guarded)),
+				rate("defence", 0.1, 10, true, opponentPoints(guarded), usual(guarded)),
+				rate("defence_ts", 0.1, 0.1, true, opponentTrueShooting(guarded), usualTS(guarded)),
 				rate(WinRateKey, 0.1, 0.25, false, winRate(played), squadWins),
 				rate(MarginKey, 0.1, 10, false, perGameOf(margin)(played), squadMargin),
 			})})

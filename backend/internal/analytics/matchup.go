@@ -79,6 +79,7 @@ var matchupFormulas = formulas[matchup]{
 	{key: "opponent_fg_pct", compute: func(m []matchup) Metric { return FieldGoalPct(lines(m, rivalLine)) }},
 	{key: "opponent_three_pct", compute: func(m []matchup) Metric { return ThreePointPct(lines(m, rivalLine)) }},
 	{key: "opponent_efg_pct", compute: func(m []matchup) Metric { return EffectiveFieldGoalPct(lines(m, rivalLine)) }},
+	{key: "opponent_ts_pct", compute: opponentTrueShooting},
 	{key: "steals", compute: own(func(l Line) *int { return l.Stl })},
 	{key: "blocks", compute: own(func(l Line) *int { return l.Blk })},
 	{key: MarginKey, compute: perGameOf(func(m matchup) (float64, bool) { return margin(m.Game) })},
@@ -86,6 +87,8 @@ var matchupFormulas = formulas[matchup]{
 }
 
 var opponentPoints = rivals(func(l Line) *int { return l.Pts })
+
+func opponentTrueShooting(m []matchup) Metric { return TrueShootingPct(lines(m, rivalLine)) }
 
 func rivalLine(m matchup) Line { return m.rival.Line }
 

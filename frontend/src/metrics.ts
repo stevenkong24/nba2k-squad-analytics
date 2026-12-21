@@ -95,6 +95,11 @@ export const metrics: Record<string, Definition> = {
     format: "percent",
     better: lower,
   },
+  opponent_ts_pct: {
+    label: "Opponent's true shooting",
+    format: "percent",
+    better: lower,
+  },
 };
 
 const shared = [
@@ -142,6 +147,7 @@ export const defenceMetrics = [
   "opponent_fg_pct",
   "opponent_three_pct",
   "opponent_efg_pct",
+  "opponent_ts_pct",
   "turnovers_forced",
   "steals",
   "blocks",
