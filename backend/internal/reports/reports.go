@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -33,10 +34,24 @@ type Service struct {
 // NewService returns a report service.
 func NewService(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
 
-// request names a result. Key must contain everything that changes it, except an edition: filtered requests are not kept.
+// Scope limits a report to one edition, to games played from From until before To, or both. A dated scope leaves out
+// games whose time is unknown.
+type Scope struct {
+	Edition  *string
+	From, To *time.Time
+}
+
+func (s Scope) keeps(g *analytics.Game) bool {
+	if s.From == nil && s.To == nil {
+		return true
+	}
+	return g.PlayedAt != nil && (s.From == nil || !g.PlayedAt.Before(*s.From)) && (s.To == nil || g.PlayedAt.Before(*s.To))
+}
+
+// request names a result. Key must contain everything that changes it, except its scope: scoped requests are not kept.
 type request struct {
 	kind, key string
-	edition   *string
+	scope     Scope
 	once      bool // never kept, because there are too many variants
 	compute   func(context.Context, *source) (any, error)
 }
@@ -55,10 +70,10 @@ func (s *Service) run(ctx context.Context, squadID pgtype.UUID, r request) (Repo
 			return fmt.Errorf("read squad: %w", err)
 		}
 		out.DataRevision = squad.DataRevision
-		if out.Names, err = loadNames(ctx, q, squadID, r.edition); err != nil {
+		if out.Names, err = loadNames(ctx, q, squadID, r.scope.Edition); err != nil {
 			return err
 		}
-		keep = r.edition == nil && !r.once && !s.fresh
+		keep = r.scope == (Scope{}) && !r.once && !s.fresh
 		if keep {
 			old, err := q.GetSnapshot(ctx, db.GetSnapshotParams{SquadID: squadID, SubjectType: r.kind, SubjectKey: r.key,
 				DataRevision: squad.DataRevision, FormulaVersion: analytics.FormulaVersion})
@@ -70,9 +85,10 @@ func (s *Service) run(ctx context.Context, squadID pgtype.UUID, r request) (Repo
 			}
 		}
 		src := &source{names: out.Names, q: q, squadID: squadID}
-		if src.games, err = loadGames(ctx, q, squadID, r.edition); err != nil {
+		if src.games, err = loadGames(ctx, q, squadID, r.scope.Edition); err != nil {
 			return err
 		}
+		src.games = slices.DeleteFunc(src.games, func(g *analytics.Game) bool { return !r.scope.keeps(g) })
 		src.winRate, games = analytics.SquadWinRate(src.games), len(src.games)
 		result, err := r.compute(ctx, src)
 		if err != nil {

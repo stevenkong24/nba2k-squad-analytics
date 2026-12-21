@@ -71,30 +71,30 @@ func (s *Service) again(ctx context.Context, row db.AnalyticsSnapshot) (Report, 
 	}
 	switch row.SubjectType {
 	case "overview":
-		return s.Overview(ctx, row.SquadID, nil)
+		return s.Overview(ctx, row.SquadID, Scope{})
 	case "ratings":
-		return s.Ratings(ctx, row.SquadID, nil)
+		return s.Ratings(ctx, row.SquadID, Scope{})
 	case playerKind, buildKind:
-		return s.Person(ctx, row.SquadID, row.SubjectType, row.SubjectKey, nil)
+		return s.Person(ctx, row.SquadID, row.SubjectType, row.SubjectKey, Scope{})
 	case lineupKind:
-		return s.Lineup(ctx, row.SquadID, row.SubjectKey, nil)
+		return s.Lineup(ctx, row.SquadID, row.SubjectKey, Scope{})
 	case "teammates":
 		if len(parts) == 3 {
-			return s.Teammates(ctx, row.SquadID, parts[0], parts[1], parts[2], nil)
+			return s.Teammates(ctx, row.SquadID, parts[0], parts[1], parts[2], Scope{})
 		}
 	case "players", "builds":
 		if o, ok := order(parts); ok {
-			return s.People(ctx, row.SquadID, strings.TrimSuffix(row.SubjectType, "s"), o, nil)
+			return s.People(ctx, row.SquadID, strings.TrimSuffix(row.SubjectType, "s"), o, Scope{})
 		}
 	case "lineups":
 		if size, err := strconv.Atoi(parts[0]); err == nil && len(parts) == 6 {
 			if o, ok := order(parts[2:]); ok {
-				return s.Lineups(ctx, row.SquadID, LineupSearch{Size: size, Group: parts[1]}, o, nil)
+				return s.Lineups(ctx, row.SquadID, LineupSearch{Size: size, Group: parts[1]}, o, Scope{})
 			}
 		}
 	case "matchups":
 		if len(parts) == 2 {
-			return s.Matchups(ctx, row.SquadID, MatchupSearch{By: parts[0], ConfirmedOnly: parts[1] == "true"}, nil)
+			return s.Matchups(ctx, row.SquadID, MatchupSearch{By: parts[0], ConfirmedOnly: parts[1] == "true"}, Scope{})
 		}
 	}
 	return Report{}, errors.New("unknown kind or key")

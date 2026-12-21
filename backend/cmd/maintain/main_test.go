@@ -68,11 +68,11 @@ func TestVerify(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i, err := range []error{
-		second(service.Overview(ctx, squad, nil)), second(service.Person(ctx, squad, "player", player, nil)),
-		second(service.Teammates(ctx, squad, "player", player, "build", nil)), second(service.People(ctx, squad, "player", order, nil)),
-		second(service.People(ctx, squad, "build", order, nil)), second(service.Lineup(ctx, squad, lineup, nil)),
-		second(service.Lineups(ctx, squad, reports.LineupSearch{Size: 2, Group: "build"}, order, nil)),
-		second(service.Matchups(ctx, squad, reports.MatchupSearch{ConfirmedOnly: true}, nil)),
+		second(service.Overview(ctx, squad, reports.Scope{})), second(service.Person(ctx, squad, "player", player, reports.Scope{})),
+		second(service.Teammates(ctx, squad, "player", player, "build", reports.Scope{})), second(service.People(ctx, squad, "player", order, reports.Scope{})),
+		second(service.People(ctx, squad, "build", order, reports.Scope{})), second(service.Lineup(ctx, squad, lineup, reports.Scope{})),
+		second(service.Lineups(ctx, squad, reports.LineupSearch{Size: 2, Group: "build"}, order, reports.Scope{})),
+		second(service.Matchups(ctx, squad, reports.MatchupSearch{ConfirmedOnly: true}, reports.Scope{})),
 	} {
 		if err != nil {
 			t.Fatalf("report %d: %v", i, err)

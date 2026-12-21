@@ -30,7 +30,7 @@ type LineupSearch struct {
 }
 
 // Lineups ranks lineups or groups of them.
-func (s *Service) Lineups(ctx context.Context, squadID pgtype.UUID, f LineupSearch, o Order, edition *string) (Report, error) {
+func (s *Service) Lineups(ctx context.Context, squadID pgtype.UUID, f LineupSearch, o Order, scope Scope) (Report, error) {
 	if f.Size < 2 || f.Size > 4 {
 		return Report{}, invalid("size", "wrong_size", "Must be from 2 to 4")
 	}
@@ -44,7 +44,7 @@ func (s *Service) Lineups(ctx context.Context, squadID pgtype.UUID, f LineupSear
 		return Report{}, err
 	}
 	plain := f.PlayerID == "" && f.BuildID == "" && f.Position == "" && o.MinGames == 0 && o.Offset == 0
-	return s.run(ctx, squadID, request{kind: "lineups", key: fmt.Sprintf("%d:%s:%s", f.Size, f.Group, o), edition: edition, once: !plain,
+	return s.run(ctx, squadID, request{kind: "lineups", key: fmt.Sprintf("%d:%s:%s", f.Size, f.Group, o), scope: scope, once: !plain,
 		compute: func(ctx context.Context, src *source) (any, error) {
 			all, err := src.lineups(ctx, int16(f.Size)) //nolint:gosec // checked above
 			if err != nil {
@@ -70,8 +70,8 @@ type LineupDetail struct {
 }
 
 // Lineup describes one lineup.
-func (s *Service) Lineup(ctx context.Context, squadID pgtype.UUID, id string, edition *string) (Report, error) {
-	return s.run(ctx, squadID, request{kind: lineupKind, key: id, edition: edition, compute: func(ctx context.Context, src *source) (any, error) {
+func (s *Service) Lineup(ctx context.Context, squadID pgtype.UUID, id string, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: lineupKind, key: id, scope: scope, compute: func(ctx context.Context, src *source) (any, error) {
 		l, err := src.lineup(ctx, id)
 		if err != nil {
 			return nil, err
@@ -95,7 +95,7 @@ const matchupNote = "Points scored minus points by the player guarded. Help defe
 const openShown = 10
 
 // Matchups describes what opponents did against whoever guarded them.
-func (s *Service) Matchups(ctx context.Context, squadID pgtype.UUID, f MatchupSearch, edition *string) (Report, error) {
+func (s *Service) Matchups(ctx context.Context, squadID pgtype.UUID, f MatchupSearch, scope Scope) (Report, error) {
 	if f.By == "" {
 		f.By = defenderKind
 	}
@@ -103,7 +103,7 @@ func (s *Service) Matchups(ctx context.Context, squadID pgtype.UUID, f MatchupSe
 		return Report{}, invalid("by", "unknown_group", "Must be defender, build or position")
 	}
 	plain := f.PlayerID == "" && f.BuildID == "" && f.Position == "" && f.OpponentPosition == ""
-	return s.run(ctx, squadID, request{kind: "matchups", key: fmt.Sprintf("%s:%t", f.By, f.ConfirmedOnly), edition: edition, once: !plain,
+	return s.run(ctx, squadID, request{kind: "matchups", key: fmt.Sprintf("%s:%t", f.By, f.ConfirmedOnly), scope: scope, once: !plain,
 		compute: func(_ context.Context, src *source) (any, error) {
 			list := analytics.Appearances(src.games, func(m analytics.Member) bool {
 				return (f.PlayerID == "" || m.PlayerID == f.PlayerID) && (f.BuildID == "" || m.BuildID == f.BuildID) &&

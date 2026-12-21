@@ -169,7 +169,7 @@ func (s *Service) Evaluate(ctx context.Context, squadID pgtype.UUID, in Evaluate
 	if bad = append(bad, needFour(len(in.Members))...); bad != nil {
 		return Report{}, fault.Invalid(bad...)
 	}
-	return s.run(ctx, squadID, request{kind: "optimiser", edition: in.Edition, once: true, compute: func(ctx context.Context, src *source) (any, error) {
+	return s.run(ctx, squadID, request{kind: "optimiser", scope: Scope{Edition: in.Edition}, once: true, compute: func(ctx context.Context, src *source) (any, error) {
 		var people, taken []string
 		for _, m := range in.Members {
 			people = append(people, m.PlayerID)
@@ -212,7 +212,7 @@ func (s *Service) Recommend(ctx context.Context, squadID pgtype.UUID, in Recomme
 	if bad != nil {
 		return Report{}, fault.Invalid(bad...)
 	}
-	return s.run(ctx, squadID, request{kind: "optimiser", edition: in.Edition, once: true, compute: func(ctx context.Context, src *source) (any, error) {
+	return s.run(ctx, squadID, request{kind: "optimiser", scope: Scope{Edition: in.Edition}, once: true, compute: func(ctx context.Context, src *source) (any, error) {
 		options, err := src.options(ctx, in.Members)
 		if err != nil {
 			return nil, err

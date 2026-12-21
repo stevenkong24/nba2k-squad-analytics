@@ -108,3 +108,9 @@ On 2026-12-20 the owner asked for game logs and for statistics by week and month
 but Xbox names each screenshot after the moment it was taken, so the date costs nobody any typing. It is parsed in PostgreSQL,
 so the migration that fills in old games and confirming a new one use the same rule.
 **Cost:** a renamed or non-Xbox screenshot has no date, and such a game sorts by when it was added.
+
+## 20. Date ranges only in the local app
+
+On 2026-12-20 the owner chose that a range of dates filters every report in the local app, and the published copy shows all
+games only. A range changes every number, and the published copy holds only answers recorded when it was published.
+**Cost:** teammates cannot see a week or a month on the published copy. Recording each month there would make it possible.

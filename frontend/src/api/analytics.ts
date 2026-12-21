@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { useOutletContext } from "react-router";
+import { useOutletContext, useSearchParams } from "react-router";
+
+import { rangeQuery } from "../components/DateRange";
 
 import { api, type Metric, type Squad, type Stats } from "./client";
 
@@ -200,8 +202,11 @@ export function useReport<T>(
   enabled = true,
 ) {
   const squad = useOutletContext<Squad>();
+  const [address] = useSearchParams();
   const params = new URLSearchParams(
-    Object.entries(query).filter(([, value]) => value !== ""),
+    Object.entries({ ...query, ...rangeQuery(address) }).filter(
+      ([, value]) => value !== "",
+    ),
   );
   return useQuery({
     queryKey: ["analytics", squad.id, path, params.toString()],

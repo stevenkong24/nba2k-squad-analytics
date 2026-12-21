@@ -16,6 +16,7 @@ import {
   Trend,
 } from "../../components/analytics";
 import { LinkButton } from "../../components/Button";
+import { DateRange, useDated } from "../../components/DateRange";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Failure, Loading } from "../../components/states";
@@ -37,6 +38,7 @@ export function BuildPage() {
     queryFn: ({ signal }) => api<Build>(`/builds/${buildId}`, { signal }),
   });
   const report = useReport<Person>(`builds/${buildId}`);
+  const dated = useDated();
   const b = build.data;
   if (!b)
     return (
@@ -72,9 +74,12 @@ export function BuildPage() {
           </LinkButton>
         )}
       </div>
+      <DateRange />
       <Section title="Performance" query={report}>
         {({ data }) =>
-          data.record.games === 0 ? (
+          data.record.games === 0 && dated ? (
+            <p className="text-quiet">No games in these dates.</p>
+          ) : data.record.games === 0 ? (
             <p className="text-quiet">
               No games with this build yet.{" "}
               <SquadLink to="import">Add a game from a screenshot</SquadLink>

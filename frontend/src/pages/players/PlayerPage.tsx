@@ -19,6 +19,7 @@ import {
   played,
   useMetric,
 } from "../../components/analytics";
+import { DateRange, useDated } from "../../components/DateRange";
 import { Filters } from "../../components/Filters";
 import { MetricValue, show } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
@@ -33,6 +34,7 @@ import { matchupLabel, Positions } from "./parts";
 export function PlayerPage() {
   const { playerId = "" } = useParams();
   const report = useReport<Person>(`players/${playerId}`);
+  const dated = useDated();
   if (!report.data)
     return (
       <>
@@ -47,6 +49,15 @@ export function PlayerPage() {
   const { data, names } = report.data;
   const name = playerName(names, playerId);
   const title = <title>{`${name} – NBA 2K Squad Analytics`}</title>;
+  if (data.record.games === 0 && dated)
+    return (
+      <div className="grid grid-cols-1 gap-6 py-6">
+        {title}
+        <h1 className="text-title">{name}</h1>
+        <DateRange />
+        <p className="text-quiet">No games in these dates.</p>
+      </div>
+    );
   if (data.record.games === 0)
     return (
       <>
@@ -65,6 +76,9 @@ export function PlayerPage() {
       {title}
       <div>
         <h1 className="mb-3 text-title">{name}</h1>
+        <div className="mb-3">
+          <DateRange />
+        </div>
         <Evidence record={data.record} />
       </div>
       <section>

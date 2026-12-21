@@ -22,8 +22,8 @@ const (
 )
 
 // Overview describes the whole squad.
-func (s *Service) Overview(ctx context.Context, squadID pgtype.UUID, edition *string) (Report, error) {
-	return s.run(ctx, squadID, request{kind: "overview", edition: edition, compute: func(_ context.Context, src *source) (any, error) {
+func (s *Service) Overview(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "overview", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
 		return analytics.NewOverview(src.games), nil
 	}})
 }
@@ -62,8 +62,8 @@ func (s *source) subject(kind, id string) ([]analytics.Appearance, error) {
 }
 
 // Person describes a "player" or a "build".
-func (s *Service) Person(ctx context.Context, squadID pgtype.UUID, kind, id string, edition *string) (Report, error) {
-	return s.run(ctx, squadID, request{kind: kind, key: id, edition: edition, compute: func(_ context.Context, src *source) (any, error) {
+func (s *Service) Person(ctx context.Context, squadID pgtype.UUID, kind, id string, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: kind, key: id, scope: scope, compute: func(_ context.Context, src *source) (any, error) {
 		list, err := src.subject(kind, id)
 		if err != nil {
 			return nil, err
@@ -86,8 +86,8 @@ func (s *Service) Person(ctx context.Context, squadID pgtype.UUID, kind, id stri
 }
 
 // Games lists every game of a player or build, newest first.
-func (s *Service) Games(ctx context.Context, squadID pgtype.UUID, kind, id string, edition *string) (Report, error) {
-	return s.run(ctx, squadID, request{kind: kind + "_games", key: id, edition: edition, compute: func(_ context.Context, src *source) (any, error) {
+func (s *Service) Games(ctx context.Context, squadID pgtype.UUID, kind, id string, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: kind + "_games", key: id, scope: scope, compute: func(_ context.Context, src *source) (any, error) {
 		list, err := src.subject(kind, id)
 		if err != nil {
 			return nil, err
@@ -97,7 +97,7 @@ func (s *Service) Games(ctx context.Context, squadID pgtype.UUID, kind, id strin
 }
 
 // Teammates compares a player or build with and without each teammate, or each teammate's build.
-func (s *Service) Teammates(ctx context.Context, squadID pgtype.UUID, kind, id, by string, edition *string) (Report, error) {
+func (s *Service) Teammates(ctx context.Context, squadID pgtype.UUID, kind, id, by string, scope Scope) (Report, error) {
 	key := func(m analytics.Member) string { return m.PlayerID }
 	switch by {
 	case "", playerKind:
@@ -107,7 +107,7 @@ func (s *Service) Teammates(ctx context.Context, squadID pgtype.UUID, kind, id, 
 	default:
 		return Report{}, invalid("by", "unknown_group", "Must be player or build")
 	}
-	return s.run(ctx, squadID, request{kind: "teammates", key: kind + ":" + id + ":" + by, edition: edition,
+	return s.run(ctx, squadID, request{kind: "teammates", key: kind + ":" + id + ":" + by, scope: scope,
 		compute: func(_ context.Context, src *source) (any, error) {
 			list, err := src.subject(kind, id)
 			if err != nil {
@@ -154,11 +154,11 @@ func pageOf[T any](items []T, games func(T) int, o Order) Page[T] {
 }
 
 // People ranks the squad's players or builds. Somebody without games is listed too.
-func (s *Service) People(ctx context.Context, squadID pgtype.UUID, kind string, o Order, edition *string) (Report, error) {
+func (s *Service) People(ctx context.Context, squadID pgtype.UUID, kind string, o Order, scope Scope) (Report, error) {
 	if err := o.check(analytics.PlayerMetric); err != nil {
 		return Report{}, err
 	}
-	return s.run(ctx, squadID, request{kind: kind + "s", key: o.String(), edition: edition, once: o.MinGames != 0 || o.Offset != 0,
+	return s.run(ctx, squadID, request{kind: kind + "s", key: o.String(), scope: scope, once: o.MinGames != 0 || o.Offset != 0,
 		compute: func(_ context.Context, src *source) (any, error) {
 			entries := []analytics.Entry{}
 			add := func(id string) error {
@@ -184,8 +184,8 @@ func (s *Service) People(ctx context.Context, squadID pgtype.UUID, kind string, 
 }
 
 // Ratings rates and ranks the squad's builds.
-func (s *Service) Ratings(ctx context.Context, squadID pgtype.UUID, edition *string) (Report, error) {
-	return s.run(ctx, squadID, request{kind: "ratings", edition: edition, compute: func(_ context.Context, src *source) (any, error) {
+func (s *Service) Ratings(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "ratings", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
 		positions := map[string]string{}
 		for id, b := range src.names.Builds {
 			positions[id] = b.Position
@@ -195,7 +195,7 @@ func (s *Service) Ratings(ctx context.Context, squadID pgtype.UUID, edition *str
 }
 
 // Compare puts two to four players, builds or lineups next to each other.
-func (s *Service) Compare(ctx context.Context, squadID pgtype.UUID, kind string, ids []string, edition *string) (Report, error) {
+func (s *Service) Compare(ctx context.Context, squadID pgtype.UUID, kind string, ids []string, scope Scope) (Report, error) {
 	if kind != playerKind && kind != buildKind && kind != lineupKind {
 		return Report{}, invalid("type", "unknown_type", "Must be player, build or lineup")
 	}
@@ -204,7 +204,7 @@ func (s *Service) Compare(ctx context.Context, squadID pgtype.UUID, kind string,
 	if len(ids) < 2 || len(ids) > 4 || len(slices.Compact(sorted)) != len(ids) {
 		return Report{}, invalid("ids", "wrong_count", "Choose two to four different ones")
 	}
-	return s.run(ctx, squadID, request{kind: "compare", key: kind + ":" + strings.Join(ids, ","), edition: edition, once: true,
+	return s.run(ctx, squadID, request{kind: "compare", key: kind + ":" + strings.Join(ids, ","), scope: scope, once: true,
 		compute: func(ctx context.Context, src *source) (any, error) {
 			wrong := invalid("ids", "unknown", "Each must be a "+kind+" of this squad")
 			if kind == lineupKind {
@@ -244,7 +244,7 @@ type Trend struct {
 }
 
 // Trend returns one metric of a subject over time.
-func (s *Service) Trend(ctx context.Context, squadID pgtype.UUID, t Trend, edition *string) (Report, error) {
+func (s *Service) Trend(ctx context.Context, squadID pgtype.UUID, t Trend, scope Scope) (Report, error) {
 	var zone *time.Location
 	switch t.Bucket {
 	case "", "game":
@@ -260,7 +260,7 @@ func (s *Service) Trend(ctx context.Context, squadID pgtype.UUID, t Trend, editi
 	if !slices.Contains([]string{squadKind, playerKind, buildKind, lineupKind, defenderKind}, t.Subject) {
 		return Report{}, invalid("subject", "unknown_subject", "Must be squad, player, build, lineup or defender")
 	}
-	return s.run(ctx, squadID, request{kind: "trends", edition: edition, once: true, compute: func(ctx context.Context, src *source) (any, error) {
+	return s.run(ctx, squadID, request{kind: "trends", scope: scope, once: true, compute: func(ctx context.Context, src *source) (any, error) {
 		var points []analytics.Point
 		switch t.Subject {
 		case squadKind:

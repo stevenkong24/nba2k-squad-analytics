@@ -446,3 +446,46 @@ func TestOptimiser(t *testing.T) {
 		t.Errorf("setup %v", setup)
 	}
 }
+
+func TestReportsOfADateRange(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	ids := make([]string, 4)
+	for i := range ids {
+		ids[i] = c.record(c.input(int16(60+i), 50))
+	}
+	// Three days in December, and one game whose screenshot had no time.
+	for i, day := range []string{"2026-12-01T05:00:00Z", "2026-12-08T05:00:00Z", "2026-12-15T05:00:00Z"} {
+		c.exec("UPDATE games SET played_at = $1 WHERE id = $2", day, ids[i])
+	}
+	games := func(query string) any {
+		return at(c.report("/overview?"+query), "record", "games")
+	}
+	for query, want := range map[string]float64{
+		"":                               4, // no range keeps the undated game
+		"from=2026-12-08T00:00:00-05:00": 2, // 05:00 UTC on the 8th is midnight in New York; from is included
+		"from=2026-12-08T00:00:01-05:00": 1,
+		"to=2026-12-08T05:00:00Z":        1, // to is not included
+		"from=2026-12-01T00:00:00Z&to=2026-12-31T00:00:00Z":               3,
+		"from=2026-12-02T00:00:00%2B01:00&to=2026-12-09T00:00:00%2B01:00": 1,
+	} {
+		if got := games(query); got != want {
+			t.Errorf("%q: %v games, want %v", query, got, want)
+		}
+	}
+	if n := len(at(c.report("/builds/"+c.builds[0]+"/games?from=2026-12-07T00:00:00Z"), "items").([]any)); n != 2 {
+		t.Errorf("game log in range: %d", n)
+	}
+	path := "/squads/" + c.squad + "/analytics/overview?"
+	for query, field := range map[string]string{
+		"from=yesterday": "from", "to=2026-12-01": "to", "from=2026-12-02T00:00:00Z&to=2026-12-01T00:00:00Z": "to",
+	} {
+		if got := fields(c.do("GET", path+query, "", 422)); got != field {
+			t.Errorf("%s: %s", query, got)
+		}
+	}
+	// A range is computed on request, never stored as the squad's snapshot.
+	if n := c.one("SELECT count(*)::text FROM analytics_snapshots WHERE squad_id = $1 AND subject_type = 'overview'", c.squad); n != "1" {
+		t.Errorf("%s overview snapshots", n)
+	}
+}

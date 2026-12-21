@@ -64,6 +64,9 @@ Nothing is deleted. The game's history shows each change with its old and new va
   means it rests on only 4 of the build's games, because the others did not record it.
 - **Game log**, on a build's page, lists every game it played, newest first, with the result, the box score, Game Score and whom it
   guarded. Click the date to open the game.
+- **Dates**, on a player's or build's page and on *Defence*, limit every number there to games played between two days, or to
+  this week or month. Games whose screenshot had no date are left out, and a range counts its own games, so a build with 3
+  games that week is not ranked. The published copy shows all games only.
 - **Adjusted win rate** decides the order of lists. It pulls short records towards your squad's average, so 2–0 doesn't beat 30–15.
 - The **bar** behind a win rate is the range in which the true win rate probably lies. Two long bars that overlap mean that
   nobody knows yet which one is better.

@@ -14,6 +14,7 @@ import {
   Trend,
   useMetric,
 } from "../../components/analytics";
+import { DateRange } from "../../components/DateRange";
 import { Filters } from "../../components/Filters";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
@@ -59,6 +60,9 @@ export function DefencePage() {
           What opponents did against whoever guarded them. Without a recorded
           matchup, the opponent at the same position is assumed.
         </p>
+        <div className="mb-3">
+          <DateRange />
+        </div>
         <Filters
           filters={[
             {

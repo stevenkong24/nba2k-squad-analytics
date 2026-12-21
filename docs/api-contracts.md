@@ -67,6 +67,7 @@ Every metric has the same shape:
 | `POST S/games/{id}/void`, `POST S/games/{id}/restore` | Exclude from analytics, or include again; needs `reason` |
 | `GET S/games/{id}/history` | `action`, `reason`, `changes` and `created_at` of every audit entry, oldest first |
 | `GET PUT S/games/{id}/assignments` | Matchups of your players. `PUT` replaces every record: `game_revision` and `entries` with `participant_id`, `status` (`confirmed` or `unavailable`) and `opponent_ids`. A defender without an entry goes back to what can be assumed |
+| Every `GET S/analytics/…` | Also takes `from` and `to`, RFC 3339 times such as `2026-12-01T00:00:00-05:00`: only games played from `from` until before `to` count, and games without `played_at` are left out. Such a result is computed for the request and never stored. `422` with `invalid_time`, or `before_from` when `to` is not after `from` |
 | `GET S/analytics/overview` | Record, team metrics, form, streak, and games whose totals disagree |
 | `GET S/analytics/trends` | `subject` (`squad`, `player`, `build`, `lineup`, `defender`), `id`, `metric`, `bucket` (`game` or `week`, which needs `tz`) |
 | `GET S/analytics/players`, `…/players/{id}` | Ranked list; detail with `positions`, `builds` and `matchups` |
