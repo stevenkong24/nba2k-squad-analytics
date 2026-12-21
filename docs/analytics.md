@@ -16,7 +16,9 @@ that changes whenever a result could change.
 | Metric | Formula |
 |---|---|
 | Per-game value | `sum(stat) / games where stat is present` |
-| FG%, 3P%, FT% | `made / attempted` |
+| FGM, FGA, 3PM, 3PA, FTM, FTA | Per-game values (`fgm`, `fga`, `three_made`, `three_attempts`, `ftm`, `fta`) |
+| 2PM, 2PA | Per-game `FGM − 3PM` and `FGA − 3PA` (`two_made`, `two_attempts`), from games where both are recorded |
+| FG%, 3P%, 2P%, FT% | `made / attempted`; 2P% is `(FGM − 3PM) / (FGA − 3PA)` |
 | eFG% | `(FGM + 0.5 × 3PM) / FGA` |
 | TS% | `PTS / (2 × (FGA + 0.44 × FTA))` |
 | AST/TO | `AST / TOV` |

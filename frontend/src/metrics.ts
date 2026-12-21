@@ -36,6 +36,19 @@ export const metrics: Record<string, Definition> = {
     format: "percent",
     better: higher,
   },
+  two_pct: { label: "Two-pointers", format: "percent", better: higher },
+  fgm: { label: "Field goals made", format: "number", better: higher },
+  fga: { label: "Field goal attempts", format: "number" },
+  three_made: {
+    label: "Three-pointers made",
+    format: "number",
+    better: higher,
+  },
+  three_attempts: { label: "Three-point attempts", format: "number" },
+  two_made: { label: "Two-pointers made", format: "number", better: higher },
+  two_attempts: { label: "Two-point attempts", format: "number" },
+  ftm: { label: "Free throws made", format: "number", better: higher },
+  fta: { label: "Free throw attempts", format: "number" },
   ts_pct: { label: "True shooting", format: "percent", better: higher },
   ast_to: { label: "Assists per turnover", format: "number", better: higher },
   rebound_share: {
@@ -134,6 +147,23 @@ export const defenceMetrics = [
   "blocks",
   "margin",
   "matchup_plus_minus",
+];
+
+/** Basketball Reference's shooting columns: short label and metric. */
+export const shootingColumns: [label: string, key: string][] = [
+  ["FGM", "fgm"],
+  ["FGA", "fga"],
+  ["FG%", "fg_pct"],
+  ["3PM", "three_made"],
+  ["3PA", "three_attempts"],
+  ["3P%", "three_pct"],
+  ["2PM", "two_made"],
+  ["2PA", "two_attempts"],
+  ["2P%", "two_pct"],
+  ["eFG%", "efg_pct"],
+  ["FTM", "ftm"],
+  ["FTA", "fta"],
+  ["FT%", "ft_pct"],
 ];
 
 export const metric = (key: string): Definition =>

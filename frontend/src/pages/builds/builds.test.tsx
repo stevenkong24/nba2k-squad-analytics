@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -249,4 +249,85 @@ test("a squad without builds says what to do, and a failed load can be retried",
   expect(await screen.findByText("Trouble")).toBeTruthy();
   click("Try again");
   expect(await screen.findByText(/No builds yet/)).toBeTruthy();
+});
+
+test("the shooting table shows per-game shooting and how many games a value rests on", async () => {
+  const m = (value: number | null, sample_size: number) => ({
+    value,
+    sample_size,
+    reliability: "low",
+    estimate: false,
+    unavailable_reason: value === null ? "not_recorded" : null,
+  });
+  open("builds", [build], {
+    "GET /squads/s/analytics/builds": [
+      {
+        status: 200,
+        body: {
+          names: {
+            players: { "1": "Ayo" },
+            builds: {
+              b: {
+                player_id: "1",
+                nickname: "Sniper",
+                position: "SG",
+                archived: false,
+              },
+            },
+          },
+          data: {
+            metric: "win_rate",
+            total: 1,
+            items: [
+              {
+                id: "b",
+                rank: 1,
+                record: {
+                  games: 6,
+                  wins: 4,
+                  losses: 2,
+                  win_rate: m(4 / 6, 6),
+                  adjusted_win_rate: 0.6,
+                  interval: { low: 0.3, high: 0.9 },
+                },
+                metrics: {
+                  fgm: m(8.5, 6),
+                  two_pct: m(0.5, 6),
+                  three_made: m(2, 5),
+                  ftm: m(null, 0),
+                },
+              },
+            ],
+          },
+        },
+      },
+    ],
+  });
+  const table = await screen.findByRole("region", {
+    name: "Shooting by build",
+  });
+  const row = (await within(table).findAllByRole("row"))[1];
+  const cells = [...(row?.querySelectorAll("td") ?? [])].map(
+    (c) => c.textContent,
+  );
+  // The build names the row; then G, FGM, FGA, FG%, 3PM, 3PA, 3P%, 2PM, 2PA, 2P%, eFG%, FTM, FTA, FT%.
+  expect(within(row as HTMLElement).getByRole("rowheader").textContent).toMatch(
+    /^Sniper/,
+  );
+  expect(cells).toEqual([
+    "6",
+    "8.5",
+    "Not recorded",
+    "Not recorded",
+    "2.0 in 5",
+    "Not recorded",
+    "Not recorded",
+    "Not recorded",
+    "Not recorded",
+    "50.0%",
+    "Not recorded",
+    "Not recorded",
+    "Not recorded",
+    "Not recorded",
+  ]);
 });

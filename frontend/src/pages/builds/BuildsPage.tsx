@@ -14,6 +14,7 @@ import { positions } from "../import/gameDraft";
 import { Ranking } from "../players/parts";
 import { feet } from "./convert";
 import { Ratings } from "./Ratings";
+import { Shooting } from "./Shooting";
 import { useBuilds, type SquadBuild as Row } from "./queries";
 
 export function BuildsPage() {
@@ -219,6 +220,7 @@ export function BuildsPage() {
       <div className="mt-10 grid grid-cols-1 gap-10">
         <Ratings keep={keep} />
         <Ranking kind="builds" keep={keep} />
+        <Shooting keep={keep} />
       </div>
     </div>
   );

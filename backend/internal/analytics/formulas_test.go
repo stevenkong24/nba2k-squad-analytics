@@ -45,6 +45,7 @@ func TestRatios(t *testing.T) {
 	}{
 		{"FG%", FieldGoalPct, 17.0 / 35, 9.0 / 20, func(l *Line) { l.FGA = nil }},
 		{"3P%", ThreePointPct, 5.0 / 13, 3.0 / 8, func(l *Line) { l.TPM = nil }},
+		{"2P%", TwoPointPct, 12.0 / 22, 6.0 / 12, func(l *Line) { l.TPA = nil }},
 		{"FT%", FreeThrowPct, 6.0 / 8, 4.0 / 5, func(l *Line) { l.FTA = nil }},
 		{"eFG%", EffectiveFieldGoalPct, 19.5 / 35, 10.5 / 20, func(l *Line) { l.TPM = nil }},
 		{"TS%", TrueShootingPct, 45 / 77.04, 25 / 44.4, func(l *Line) { l.Pts = nil }},
@@ -64,6 +65,10 @@ func TestPerGame(t *testing.T) {
 	check(t, "missing is not zero", PerGame([]Line{gameA, {}}, assists), 7, 1)
 	check(t, "zero counts", PerGame([]Line{gameA, {Ast: n(0)}}, assists), 3.5, 2)
 	checkNone(t, "never recorded", PerGame([]Line{{}}, assists), NotRecorded, 0)
+	// Two-pointers need both inputs: a missing 3PM leaves the game out, not counted as zero threes.
+	check(t, "two-pointers made", PerGame([]Line{gameA, gameB}, TwoMade), 6, 2)
+	check(t, "two-pointers, 3PM missing", PerGame([]Line{gameA, without(gameB, func(l *Line) { l.TPM = nil })}, TwoMade), 6, 1)
+	check(t, "two-point attempts", PerGame([]Line{gameA, gameB}, TwoAttempts), 11, 2)
 }
 
 func TestWinRate(t *testing.T) {

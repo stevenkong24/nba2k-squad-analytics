@@ -45,6 +45,11 @@ func box[T any](line func(T) Line) formulas[T] {
 		per("rebounds", func(l Line) *int { return l.Reb }), per("assists", func(l Line) *int { return l.Ast }),
 		per("steals", func(l Line) *int { return l.Stl }), per("blocks", func(l Line) *int { return l.Blk }),
 		per("turnovers", func(l Line) *int { return l.Tov }), per("fouls", func(l Line) *int { return l.PF }),
+		per("fgm", func(l Line) *int { return l.FGM }), per("fga", func(l Line) *int { return l.FGA }),
+		per("three_made", func(l Line) *int { return l.TPM }), per("three_attempts", func(l Line) *int { return l.TPA }),
+		per("two_made", TwoMade), per("two_attempts", TwoAttempts),
+		per("ftm", func(l Line) *int { return l.FTM }), per("fta", func(l Line) *int { return l.FTA }),
+		of("two_pct", TwoPointPct),
 		of("fg_pct", FieldGoalPct), of("three_pct", ThreePointPct), of("ft_pct", FreeThrowPct),
 		of("efg_pct", EffectiveFieldGoalPct), of("ts_pct", TrueShootingPct), of("ast_to", AssistTurnover),
 	}

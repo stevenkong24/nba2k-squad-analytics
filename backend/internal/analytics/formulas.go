@@ -2,7 +2,7 @@
 package analytics
 
 // FormulaVersion rises whenever any result could change, which makes stored snapshots stale.
-const FormulaVersion = 3
+const FormulaVersion = 4
 
 // ftaWeight estimates how many possessions a free throw uses. It comes from real basketball, not NBA 2K.
 const ftaWeight = 0.44
@@ -52,6 +52,25 @@ func ThreePointPct(lines []Line) Metric {
 // FreeThrowPct is made over attempted free throws.
 func FreeThrowPct(lines []Line) Metric {
 	return share(lines, func(l Line) (made, attempted *int) { return l.FTM, l.FTA })
+}
+
+// TwoPointPct is made over attempted two-pointers: field goals that are not three-pointers.
+func TwoPointPct(lines []Line) Metric {
+	return share(lines, func(l Line) (made, attempted *int) { return TwoMade(l), TwoAttempts(l) })
+}
+
+// TwoMade is FGM − 3PM, or nil when either is missing.
+func TwoMade(l Line) *int { return minus(l.FGM, l.TPM) }
+
+// TwoAttempts is FGA − 3PA, or nil when either is missing.
+func TwoAttempts(l Line) *int { return minus(l.FGA, l.TPA) }
+
+func minus(a, b *int) *int {
+	if a == nil || b == nil {
+		return nil
+	}
+	v := *a - *b
+	return &v
 }
 
 // AssistTurnover is assists per turnover.

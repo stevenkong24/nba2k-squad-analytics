@@ -60,6 +60,8 @@ Nothing is deleted. The game's history shows each change with its old and new va
   fouls subtract.
 - **Build rating**, on *Builds*, combines everything: Game Score 60%, the points of the opponent you guarded 20%, win rate 10% and scoring
   margin 10%. 50 is your squad's average. It needs 5 games for a rank, overall and among builds of the same position.
+- **Shooting**, on *Builds*, is a Basketball Reference style table of makes, attempts and percentages per game. "in 4" after a value
+  means it rests on only 4 of the build's games, because the others did not record it.
 - **Adjusted win rate** decides the order of lists. It pulls short records towards your squad's average, so 2–0 doesn't beat 30–15.
 - The **bar** behind a win rate is the range in which the true win rate probably lies. Two long bars that overlap mean that
   nobody knows yet which one is better.
