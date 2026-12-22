@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 
 import {
   buildName,
+  playerName,
   useReport,
   type Names,
   type SessionDetail,
@@ -63,12 +64,6 @@ export function SessionPage() {
       <Part title="Players">
         <Players data={data} names={names} />
       </Part>
-      <Part
-        title="Records"
-        note="Where this session's games stand now among all of the squad's games."
-      >
-        <Records data={data} names={names} />
-      </Part>
       <Part title="Lineups">
         {data.lineups.length === 0 ? (
           <p className="text-quiet">No two of you played together.</p>
@@ -102,6 +97,12 @@ export function SessionPage() {
             ]}
           />
         )}
+      </Part>
+      <Part
+        title="Records"
+        note="Where this session's games stand now among all of the squad's games."
+      >
+        <Records data={data} names={names} />
       </Part>
       <Part title="Every line">
         {data.lines.length === 0 ? (
@@ -247,46 +248,45 @@ function Players({ data, names }: Props) {
 
 const places = ["1st", "2nd", "3rd"];
 
+/** One row for each record, however many of the session's games hold a place in it. */
 function Records({ data, names }: Props) {
   if (data.records.length === 0)
     return <p className="text-quiet">None of the top three.</p>;
+  const key = (r: SessionDetail["records"][number]) => `${r.kind}:${r.key}`;
+  const rows = [...new Set(data.records.map(key))].map((k) =>
+    data.records.filter((r) => key(r) === k),
+  );
   return (
     <Table
       label="Records"
-      rows={data.records}
-      rowKey={(r) => `${r.kind}${r.key}${r.game_id}${r.player_id}`}
+      rows={rows}
+      rowKey={([r]) => `${r?.kind}${r?.key}`}
       columns={[
         {
           key: "record",
           label: "Record",
-          cell: (r) => recordLabel(r.key),
+          cell: ([r]) => r && recordLabel(r.key),
         },
         {
           key: "hall",
           label: "Hall",
-          cell: (r) => (r.kind === "fame" ? "Fame" : "Shame"),
+          cell: ([r]) => (r?.kind === "fame" ? "Fame" : "Shame"),
         },
         {
-          key: "place",
-          label: "Place",
-          cell: (r) => places[r.place - 1] ?? r.place,
-        },
-        {
-          key: "value",
-          label: "Value",
-          numeric: true,
-          cell: (r) => recordValue(r.key, r.value),
-        },
-        {
-          key: "player",
-          label: "Player",
-          cell: (r) => <PlayerLink names={names} id={r.player_id} />,
-        },
-        {
-          key: "game",
-          label: "Game",
-          cell: (r) => (
-            <SquadLink to={`games/${r.game_id}`}>See the game</SquadLink>
+          key: "places",
+          label: "Places",
+          cell: (held) => (
+            <ul className="flex flex-wrap items-center gap-x-6">
+              {held.map((r) => (
+                <li key={`${r.game_id}${r.player_id}`}>
+                  <SquadLink to={`games/${r.game_id}`}>
+                    {places[r.place - 1] ?? r.place}:{" "}
+                    {recordValue(r.key, r.value)},{" "}
+                    {playerName(names, r.player_id)}
+                  </SquadLink>
+                </li>
+              ))}
+            </ul>
           ),
         },
       ]}

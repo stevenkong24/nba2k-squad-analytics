@@ -140,7 +140,7 @@ test("a recap shows totals, the best line, records and lineups", async () => {
   expect(screen.getByText("Game Score 21.4")).toBeTruthy();
   expect(screen.queryByText("Worst")).toBeNull();
   expect(screen.getByRole("region", { name: "Records" }).textContent).toContain(
-    "PointsFame2nd40",
+    "PointsFame2nd: 40, Ayo",
   );
   expect(screen.getByRole("link", { name: "PG Ayo (Sniper)" })).toBeTruthy();
   expect(screen.getByText("40 points")).toBeTruthy();
