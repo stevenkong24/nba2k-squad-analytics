@@ -120,6 +120,47 @@ export const logColumns: Column<LogEntry>[] = [
   },
 ];
 
+const count = (
+  key: string,
+  label: string,
+  title: string,
+  get: (e: LogEntry) => number | null,
+  percent = false,
+): Column<LogEntry> => ({
+  key,
+  label,
+  title,
+  numeric: true,
+  sort: "descending",
+  value: get,
+  cell: (e) => {
+    const v = get(e);
+    return v === null || !percent ? v : show(v, "percent");
+  },
+});
+
+/** Made, attempted and percentage for threes, twos and free throws. */
+const splitColumns: Column<LogEntry>[] = [
+  count("3pm", "3PM", "Three-pointers made", (e) => e.line.tpm),
+  count("3pa", "3PA", "Three-pointers attempted", (e) => e.line.tpa),
+  count("3pct", "3P%", "Three-point percentage", (e) => e.three_pct, true),
+  count("2pm", "2PM", "Two-pointers made", (e) => e.two_pm),
+  count("2pa", "2PA", "Two-pointers attempted", (e) => e.two_pa),
+  count("2pct", "2P%", "Two-point percentage", (e) => e.two_pct, true),
+  count("ftm", "FTM", "Free throws made", (e) => e.line.ftm),
+  count("fta", "FTA", "Free throws attempted", (e) => e.line.fta),
+  count("ftpct", "FT%", "Free-throw percentage", (e) => e.ft_pct, true),
+];
+
+/** The build log: the 3P and FT pairs give way to the full splits after FG. */
+const buildLogColumns = logColumns.flatMap((c) =>
+  c.key === "fg"
+    ? [c, ...splitColumns]
+    : c.key === "3p" || c.key === "ft"
+      ? []
+      : [c],
+);
+
 /** Every game of a build with its box score, newest first. */
 export function GameLog({ buildId }: { buildId: string }) {
   const query = useReport<{ items: LogEntry[] }>(`builds/${buildId}/games`);
@@ -137,7 +178,7 @@ export function GameLog({ buildId }: { buildId: string }) {
             label="Game log"
             rows={data.items}
             rowKey={(e) => e.game_id}
-            columns={logColumns}
+            columns={buildLogColumns}
           />
         )
       }

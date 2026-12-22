@@ -7,6 +7,12 @@ type LogEntry struct {
 	Position  string   `json:"position_played"`
 	Line      Line     `json:"line"`
 	GameScore *float64 `json:"game_score"` // null unless every input was recorded
+	// Shooting splits of this one game; a percentage is null when not recorded or with no attempts.
+	TwoMade      *int     `json:"two_pm"`
+	TwoAttempts  *int     `json:"two_pa"`
+	TwoPct       *float64 `json:"two_pct"`
+	ThreePct     *float64 `json:"three_pct"`
+	FreeThrowPct *float64 `json:"ft_pct"`
 	// Matchup is confirmed, assumed or unavailable. Opponent is set only when exactly one known opponent was guarded.
 	Matchup          string  `json:"matchup"`
 	OpponentPosition *string `json:"opponent_position"`
@@ -20,6 +26,9 @@ func GameLog(list []Appearance) []LogEntry {
 	for i, a := range list {
 		e := LogEntry{Result: resultOf(a.Game), BuildID: a.Member.BuildID, Position: a.Member.Position, Line: a.Member.Line,
 			GameScore: GameScore([]Line{a.Member.Line}).Value, Matchup: a.Member.Guarded.Classification}
+		one := []Line{a.Member.Line}
+		e.TwoMade, e.TwoAttempts = TwoMade(a.Member.Line), TwoAttempts(a.Member.Line)
+		e.TwoPct, e.ThreePct, e.FreeThrowPct = TwoPointPct(one).Value, ThreePointPct(one).Value, FreeThrowPct(one).Value
 		if m := matchupsOf([]Appearance{a}, false); len(m) == 1 {
 			e.Opponent = &m[0].rival.Line
 			if m[0].rival.Position != "" {

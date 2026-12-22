@@ -36,6 +36,11 @@ export type LogEntry = GameResult & {
   position_played: string;
   line: Stats;
   game_score: number | null;
+  two_pm: number | null;
+  two_pa: number | null;
+  two_pct: number | null;
+  three_pct: number | null;
+  ft_pct: number | null;
   matchup: "confirmed" | "assumed" | "unavailable";
   opponent_position: string | null;
   opponent: Stats | null;

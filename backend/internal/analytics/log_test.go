@@ -23,6 +23,17 @@ func TestGameLog(t *testing.T) {
 		*older.PlusMinus != 5 || older.GameScore != nil { // gameA has no rebounds, steals, blocks or fouls
 		t.Errorf("older %+v", older)
 	}
+	shot := Line{FGM: n(6), FGA: n(10), TPM: n(2), TPA: n(5), FTM: n(0), FTA: n(0)}
+	first.Members[0].Line = shot
+	s := GameLog(Appearances([]*Game{first}, func(Member) bool { return true }))[0]
+	if *s.TwoMade != 4 || *s.TwoAttempts != 5 || *s.TwoPct != 0.8 || *s.ThreePct != 0.4 || s.FreeThrowPct != nil {
+		t.Errorf("splits %+v", s) // no free-throw attempts: null, never zero
+	}
+	first.Members[0].Line = without(shot, func(l *Line) { l.TPA = nil })
+	s = GameLog(Appearances([]*Game{first}, func(Member) bool { return true }))[0]
+	if s.ThreePct != nil || s.TwoAttempts != nil || s.TwoPct != nil || *s.TwoMade != 4 {
+		t.Errorf("missing 3PA %+v", s)
+	}
 	full := Line{Pts: n(10), FGM: n(4), FGA: n(8), FTM: n(2), FTA: n(2), Reb: n(5), Ast: n(3), Stl: n(1), Blk: n(0), Tov: n(2), PF: n(1)}
 	first.Members[0].Line = full
 	log = GameLog(Appearances([]*Game{first}, func(Member) bool { return true }))
