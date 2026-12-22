@@ -167,6 +167,20 @@ export type Balance = {
   left_out_games: number;
 };
 
+export type Careers = {
+  items: {
+    player_id: string;
+    games: number;
+    totals: {
+      key: string;
+      total: number | null;
+      missing_games: number;
+      next: number;
+      remaining: number;
+    }[];
+  }[];
+};
+
 export type Session = {
   id: string;
   start: string;

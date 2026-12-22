@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import type { GameLine, Lines } from "../../api/analytics";
@@ -140,4 +140,46 @@ test("records name the best and worst games, and every line sorts and filters", 
   });
   expect(points()).toEqual(["Not recorded"]);
   expect(all.textContent).toContain("Glass");
+});
+
+test("running totals name the next milestone, unless dates limit them", async () => {
+  const careers = {
+    "GET /squads/s/analytics/lines": () => report,
+    "GET /squads/s/analytics/careers": () => ({
+      ...report,
+      data: {
+        items: [
+          {
+            player_id: "1",
+            games: 8,
+            totals: [
+              {
+                key: "points",
+                total: 238,
+                missing_games: 1,
+                next: 250,
+                remaining: 12,
+              },
+              {
+                key: "blocks",
+                total: null,
+                missing_games: 8,
+                next: 50,
+                remaining: 50,
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  };
+  open("/records", careers);
+  let table = await screen.findByRole("region", { name: "Running totals" });
+  expect(table.textContent).toContain("23812 short of 2501 game not recorded");
+  expect(table.textContent).toContain("Not recorded");
+  cleanup();
+  open("/records?from=2026-12-01", careers);
+  table = await screen.findByRole("region", { name: "Running totals" });
+  expect(table.textContent).toContain("238");
+  expect(table.textContent).not.toContain("short of");
 });

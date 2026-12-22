@@ -233,6 +233,12 @@ test("every analytics page works on real games, on a desktop and a phone", async
   ).toBeVisible();
   await look(page, "session");
 
+  await page.goto(`${home}/records`);
+  await expect(
+    page.getByRole("region", { name: "Running totals" }),
+  ).toContainText("short of 250");
+  await look(page, "records");
+
   await page.goto(`${home}/results`);
   await expect(
     page.getByRole("row", { name: /Leading at half-time/ }),

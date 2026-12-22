@@ -140,6 +140,10 @@ FG% records need at least 10 attempts in the game, so one shot made is not a rec
 A **double-double** is 10 or more in two of points, rebounds, assists, steals and blocks, and a **triple-double** in three. They,
 and 30 and 40 point games, are milestones. A higher one counts as the lower too, and a value not recorded never counts.
 
+A **running total** adds up one statistic over all of a player's counted games. The next milestone is the first multiple above it: of 250 points,
+100 rebounds or assists, and 50 steals, blocks or threes. A total that is exactly on a milestone has reached it. Games that lack the value are counted
+beside the total, which is then the least it can be; without any recorded value there is no total. Correcting or voiding a game changes the total.
+
 ## Sample size and reliability
 
 | Games | Tier | Treatment |

@@ -20,6 +20,7 @@ import { Section } from "../../components/Section";
 import { Table, type Column } from "../../components/Table";
 import { metric } from "../../metrics";
 import { useUrlState } from "../../urlState";
+import { CareerTotals } from "./CareerTotals";
 import { logColumns, signed } from "../builds/GameLog";
 
 const recordNames: Record<string, string> = {
@@ -205,6 +206,7 @@ export function RecordsPage() {
           )
         }
       </Section>
+      <CareerTotals />
       <Section
         title="Every game line"
         note="Click a column to find the highs and lows. Filters only hide lines."

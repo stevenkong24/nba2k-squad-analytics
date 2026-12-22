@@ -82,6 +82,8 @@ func (s *Service) again(ctx context.Context, row db.AnalyticsSnapshot) (Report, 
 		return s.SessionOrder(ctx, row.SquadID, Scope{})
 	case "balance":
 		return s.Balance(ctx, row.SquadID, Scope{})
+	case "careers":
+		return s.Careers(ctx, row.SquadID, Scope{})
 	case "consistency":
 		return s.Consistency(ctx, row.SquadID, Scope{})
 	case "outcomes":

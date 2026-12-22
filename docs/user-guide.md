@@ -76,7 +76,7 @@ Nothing is deleted. The game's history shows each change with its old and new va
   Games less than 4 hours apart belong together, also past midnight.
 - **How it went**, on a game's page, tells the game in a few sentences from its quarter scores and names the best line.
 - **Records** holds the hall of fame and hall of shame (the three best and worst single games for each statistic), each player's
-  double-doubles, triple-doubles and 30 and 40 point games, and every game line. Click a column there to find team highs and lows.
+  double-doubles, triple-doubles and 30 and 40 point games, running totals with the next milestone, and every game line. Click a column there to find team highs and lows.
 - **Adjusted win rate** decides the order of lists. It pulls short records towards your squad's average, so 2–0 doesn't beat 30–15.
 - The **bar** behind a win rate is the range in which the true win rate probably lies. Two long bars that overlap mean that
   nobody knows yet which one is better.

@@ -131,6 +131,13 @@ func (s *Service) Balance(ctx context.Context, squadID pgtype.UUID, scope Scope)
 	}})
 }
 
+// Careers adds up what each player did.
+func (s *Service) Careers(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "careers", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
+		return map[string]any{"items": analytics.CareersOf(src.games)}, nil
+	}})
+}
+
 // Consistency says how much each player's games differ.
 func (s *Service) Consistency(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
 	return s.run(ctx, squadID, request{kind: "consistency", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
