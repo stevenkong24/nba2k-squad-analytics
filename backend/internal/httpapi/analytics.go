@@ -66,6 +66,9 @@ func registerAnalytics(mux *routes, svc *reports.Service) {
 	handle("/closeness", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
 		return svc.Closeness(r.Context(), squadID, scope)
 	})
+	handle("/session_order", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
+		return svc.SessionOrder(r.Context(), squadID, scope)
+	})
 	handle("/consistency", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
 		return svc.Consistency(r.Context(), squadID, scope)
 	})

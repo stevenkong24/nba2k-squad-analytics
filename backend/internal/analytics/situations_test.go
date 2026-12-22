@@ -38,3 +38,32 @@ func TestCloseness(t *testing.T) {
 		t.Errorf("no games %+v", none)
 	}
 }
+
+func TestSessionOrder(t *testing.T) {
+	var games []*Game
+	add := func(day, count, points int) {
+		for i := range count {
+			games = append(games, at(scored(60+i, 50, member("a", "", "PG", Line{Pts: n(points + i)})), day, 10+i, 0))
+		}
+	}
+	add(1, 1, 10)
+	add(2, 5, 20)
+	games = append(games, scored(10, 20))
+	got := SessionOrderOf(games, 0.5)
+	if len(got.Items) != 4 || got.Undated != 1 {
+		t.Fatalf("order %+v", got)
+	}
+	for i, want := range []int{2, 1, 1, 2} {
+		if s := got.Items[i]; s.Place != i+1 || s.Team.Record.Games != want {
+			t.Errorf("place %d: %+v", i+1, s.Team.Record)
+		}
+	}
+	check(t, "first", got.Items[0].Players[0].Metrics["points"], 15, 2)
+	check(t, "fourth and later", got.Items[3].Players[0].Metrics["points"], 23.5, 2)
+	if got.Items[0].Players[0].Metrics["points"].Reliability != Insufficient {
+		t.Error("two games were called reliable")
+	}
+	if none := SessionOrderOf(nil, 0.5); none.Items == nil || len(none.Items) != 0 {
+		t.Errorf("no games %+v", none)
+	}
+}

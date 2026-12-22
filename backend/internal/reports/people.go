@@ -117,6 +117,13 @@ func (s *Service) Closeness(ctx context.Context, squadID pgtype.UUID, scope Scop
 	}})
 }
 
+// SessionOrder splits games by their place in the session.
+func (s *Service) SessionOrder(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "session_order", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
+		return analytics.SessionOrderOf(src.games, src.winRate), nil
+	}})
+}
+
 // Consistency says how much each player's games differ.
 func (s *Service) Consistency(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
 	return s.run(ctx, squadID, request{kind: "consistency", scope: scope, compute: func(_ context.Context, src *source) (any, error) {

@@ -181,3 +181,51 @@ test("close games show the record and the chosen metric of each player", async (
   ).toBeTruthy();
   expect(screen.getByText("Left out: 1 game that ended early.")).toBeTruthy();
 });
+
+test("the games of a session stand in order with the chosen player metric", async () => {
+  const place = (n: number, points: number) => ({
+    place: n,
+    team: { record: record(1, 2), metrics: {} },
+    players: [
+      {
+        player_id: "1",
+        record: record(1, 2),
+        metrics: { points: m(points, 2) },
+      },
+    ],
+  });
+  open("/results", {
+    ...none,
+    "GET /squads/s/analytics/session_order": () => ({
+      names: { players: { "1": "Ayo", "2": "Bea" }, builds: {} },
+      data: {
+        items: [
+          place(1, 20),
+          {
+            ...place(4, 12),
+            players: [
+              ...place(4, 12).players,
+              {
+                player_id: "2",
+                record: record(0, 1),
+                metrics: { points: m(3, 1) },
+              },
+            ],
+          },
+        ],
+        undated_games: 1,
+      },
+    }),
+  });
+  const table = await screen.findByRole("region", {
+    name: "Players by game of the session",
+  });
+  expect(table.textContent).toContain("Fourth and later");
+  expect(within(table).getByRole("row", { name: /Ayo/ }).textContent).toContain(
+    "12.0",
+  );
+  expect(within(table).getByRole("row", { name: /Bea/ }).textContent).toContain(
+    "Didn't play",
+  );
+  expect(screen.getByText("Left out: 1 game without a date.")).toBeTruthy();
+});

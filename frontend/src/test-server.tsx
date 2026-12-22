@@ -45,6 +45,10 @@ export function open(path: string, answers: Record<string, () => unknown>) {
         names: { players: {}, builds: {} },
         data: { limit: 5, team: null, players: [], ended_early_games: 0 },
       }),
+      "GET /squads/s/analytics/session_order": () => ({
+        names: { players: {}, builds: {} },
+        data: { items: [], undated_games: 0 },
+      }),
       "GET /squads/s/analytics/players": () => noReport,
       "GET /squads/s/analytics/builds": () => noReport,
       "GET /squads/s/analytics/ratings": () => noReport,

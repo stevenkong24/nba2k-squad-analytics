@@ -149,6 +149,16 @@ export type Closeness = {
   ended_early_games: number;
 };
 
+/** Games by their place in the session. Place 4 is the fourth and later. */
+export type SessionOrder = {
+  items: {
+    place: number;
+    team: Summary;
+    players: (Summary & { player_id: string })[];
+  }[];
+  undated_games: number;
+};
+
 export type Session = {
   id: string;
   start: string;

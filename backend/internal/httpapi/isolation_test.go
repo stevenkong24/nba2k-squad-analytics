@@ -41,7 +41,7 @@ func (c court) reportPaths() []string {
 		"/overview", "/players", "/builds", "/players/" + player, "/builds/" + build, "/players/" + player + "/teammates",
 		"/builds/" + build + "/teammates", "/compare?type=player&ids=" + c.players[0] + "," + c.players[1],
 		"/trends?subject=player&id=" + player + "&metric=points", "/lineups", "/lineups?size=2&group=players",
-		"/combinations?size=2&by=build", "/lineups/" + lineup, "/matchups", "/quarters", "/outcomes", "/consistency", "/closeness", "/sessions",
+		"/combinations?size=2&by=build", "/lineups/" + lineup, "/matchups", "/quarters", "/outcomes", "/consistency", "/session_order", "/closeness", "/sessions",
 	}
 }
 
@@ -110,6 +110,7 @@ func TestSquadIsolation(t *testing.T) {
 		"GET /squads/{squad_id}/analytics/sessions":               {"/analytics/sessions", "", 200},
 		"GET /squads/{squad_id}/analytics/sessions/{id}":          {"/analytics/sessions/" + game, "", 404},
 		"GET /squads/{squad_id}/analytics/closeness":              {"/analytics/closeness", "", 200},
+		"GET /squads/{squad_id}/analytics/session_order":          {"/analytics/session_order", "", 200},
 		"GET /squads/{squad_id}/analytics/consistency":            {"/analytics/consistency", "", 200},
 		"GET /squads/{squad_id}/analytics/outcomes":               {"/analytics/outcomes", "", 200},
 		"GET /squads/{squad_id}/analytics/quarters":               {"/analytics/quarters", "", 200},

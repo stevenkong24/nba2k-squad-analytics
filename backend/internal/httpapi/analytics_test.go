@@ -583,4 +583,9 @@ func TestSituationReports(t *testing.T) {
 		at(got, "players", 0, "close", "metrics", "points", "sample_size") != 1.0 {
 		t.Errorf("closeness %v", got)
 	}
+	c.exec("UPDATE games SET played_at = '2026-12-01T05:00:00Z' WHERE our_score = 55")
+	if got := c.report("/session_order"); len(at(got, "items").([]any)) != 1 || won(got, "items", 0, "team") != "1/1" || at(got, "undated_games") != 1.0 ||
+		len(at(got, "items", 0, "players").([]any)) != 4 {
+		t.Errorf("session order %v", got)
+	}
 }

@@ -12,6 +12,7 @@ import {
   recordColumns,
 } from "../../components/analytics";
 import { CloseGames } from "./CloseGames";
+import { GameOfSession } from "./GameOfSession";
 import { DateRange } from "../../components/DateRange";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
@@ -51,6 +52,7 @@ export function ResultsPage() {
         }
       </Section>
       <CloseGames />
+      <GameOfSession />
       <Section
         title="By quarter"
         note="Points for each quarter, without overtime. They include the AI teammate's points, because the screen doesn't show those by quarter."

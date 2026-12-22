@@ -65,3 +65,49 @@ func ClosenessOf(games []*Game, squadWinRate float64) Closeness {
 func byPlayer(games []*Game) []group[Appearance] {
 	return groupBy(Appearances(games, func(Member) bool { return true }), func(a Appearance) string { return a.Member.PlayerID })
 }
+
+// laterGames is the group that holds the fourth game of a session and every later one.
+const laterGames = 4
+
+// SessionOrder splits games by their place in the session. Later games also differ in lineups and opponents, so a
+// change is no proof that anybody was tired.
+type SessionOrder struct {
+	Items   []OrderSplit `json:"items"` // only places that were played
+	Undated int          `json:"undated_games"`
+}
+
+// OrderSplit is every game with one place in its session.
+type OrderSplit struct {
+	Place   int             `json:"place"` // 4 is the fourth and later
+	Team    Summary         `json:"team"`
+	Players []PlayerInOrder `json:"players"`
+}
+
+// PlayerInOrder is one player in those games.
+type PlayerInOrder struct {
+	PlayerID string `json:"player_id"`
+	Summary
+}
+
+// SessionOrderOf splits games, oldest first. A game without a time has no place.
+func SessionOrderOf(games []*Game, squadWinRate float64) SessionOrder {
+	out := SessionOrder{Items: []OrderSplit{}, Undated: SessionsOf(games).Undated}
+	var places [laterGames][]*Game
+	for _, s := range sessions(games) {
+		for i, g := range s.list {
+			at := min(i, laterGames-1)
+			places[at] = append(places[at], g)
+		}
+	}
+	for i, list := range places {
+		if len(list) == 0 {
+			break
+		}
+		split := OrderSplit{Place: i + 1, Team: TeamSummary(list, squadWinRate), Players: []PlayerInOrder{}}
+		for _, p := range byPlayer(list) {
+			split.Players = append(split.Players, PlayerInOrder{p.key, PlayerSummary(p.items, squadWinRate)})
+		}
+		out.Items = append(out.Items, split)
+	}
+	return out
+}

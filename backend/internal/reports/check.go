@@ -78,6 +78,8 @@ func (s *Service) again(ctx context.Context, row db.AnalyticsSnapshot) (Report, 
 		return s.Sessions(ctx, row.SquadID, Scope{})
 	case "closeness":
 		return s.Closeness(ctx, row.SquadID, Scope{})
+	case "session_order":
+		return s.SessionOrder(ctx, row.SquadID, Scope{})
 	case "consistency":
 		return s.Consistency(ctx, row.SquadID, Scope{})
 	case "outcomes":

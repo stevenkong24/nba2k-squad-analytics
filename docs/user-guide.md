@@ -69,7 +69,7 @@ Nothing is deleted. The game's history shows each change with its old and new va
 - **Dates**, on a player's or build's page and on *Defence*, limit every number there to games played between two days, or to
   this week or month. Games whose screenshot had no date are left out, and a range counts its own games, so a build with 3
   games that week is not ranked. The published copy shows all games only.
-- **Results** compares your averages in wins and in losses, and everybody's numbers in close games and in the others, and shows when you win and lose: points for each quarter, your record when leading or trailing at half-time and after
+- **Results** compares your averages in wins and in losses, and everybody's numbers in close games and in the others and in the first, second and later games of an evening, and shows when you win and lose: points for each quarter, your record when leading or trailing at half-time and after
   three quarters, and the games you came back in or let slip.
 - **Consistency**, on *Players*, shows whether somebody plays about the same every night or swings between big and poor games.
 - **Sessions**, a button on *Games*, recaps an evening: its games, everybody's totals and averages, the best and worst line and any records.
