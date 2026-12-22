@@ -58,7 +58,8 @@ Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default brow
 
 - Spacing uses Tailwind's 4-pixel steps. Table cells have 12 by 8 pixels of padding.
 - Navigation is one row across the top. It folds into a menu below 1024 pixels.
-- A long page is split into tabs: links in a `nav` with the tab in the address (`?view=`), as on *Results*.
+- A long page is split with `Tabs`: links in a `nav` with the tab in the address (`?view=`). Controls that a tab uses stand inside it, and what
+  they chose stays when the tab changes. A link to a list opens its tab, such as `players?view=roster`.
 - Prefer tables. Do not put sections in cards. Corners are 2 pixels on marks and 4 on controls.
 - Controls are at least 44 pixels high.
 - Wide tables scroll inside their own focusable region; the page itself never scrolls sideways.
@@ -91,7 +92,8 @@ In `frontend/src/components/`. Use these before writing a new one.
 | `Button`, `LinkButton` | `main` once per view, `plain`, or `danger` for destructive actions. `LinkButton` goes to another page |
 | `Section` | A part of a page with its own request. Its failure leaves the rest usable |
 | `RecordLine`, `recordColumns` | A record in words, or as table columns |
-| `MetricList`, `Trend` | All metrics of a subject, each opening its trend |
+| `Tabs` | The parts of a long page. Only the chosen one loads |
+| `MetricList`, `Trend` | All metrics of a subject, each opening its trend. Keep the two on one tab |
 | `TrendChart` | One metric over time |
 | `Court` | A lineup on the floor |
 | `Loading`, `Failure`, `Notice`, `Success` | Page states |

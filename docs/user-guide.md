@@ -55,6 +55,9 @@ Nothing is deleted. The game's history shows each change with its old and new va
 
 - **The number of games stands once, with the record.** A value that some of those games lack says so, such as "in 6 of 8 games". Fewer than 5 games
   is shown, but never ranked or recommended.
+- **Tabs** split the long pages, and your dates and filters stay when you change tab. *Players* has Performance, Consistency and Roster; *Builds* has
+  Performance, Rating, Shooting and All builds. A player's page has Averages (with the trend), Builds and positions, Teammates and Latest games.
+  A build's page has Averages, Game log, Matchups (with positions played), Teammates and Attributes.
 - **Click a column header** under *Performance* to sort by it, and again to turn the order. Ranks stay as they are.
 - **Game Score** sums up a box score in one number, in points: scoring, rebounds, assists, steals and blocks add; misses, turnovers and
   fouls subtract.
@@ -62,11 +65,11 @@ Nothing is deleted. The game's history shows each change with its old and new va
   they scored (true shooting) 10%, win rate 10% and scoring margin 10%. 50 is your squad's average. It needs 5 games for a rank, overall and among builds of the same position.
 - **Shooting**, on *Builds*, is a Basketball Reference style table of makes, attempts and percentages per game. "in 4" after a value
   means it rests on only 4 of the build's games, because the others did not record it.
-- **Performance**, on a build's page, averages made and attempted three-pointers, two-pointers and free throws per game next
+- **Averages**, on a build's page, show made and attempted three-pointers, two-pointers and free throws per game next
   to each percentage.
 - **Game log**, on a build's page, lists every game it played, newest first, with the result, the box score, made, attempted and
   percentage for threes, twos and free throws, Game Score and whom it guarded. Click the date to open the game.
-- **Dates**, on a player's or build's page and on *Defence*, limit every number there to games played between two days, or to
+- **Dates**, on a player's or build's page and on *Defence*, limit every number beside them to games played between two days, or to
   this week or month. Games whose screenshot had no date are left out, and a range counts its own games, so a build with 3
   games that week is not ranked. The published copy offers whole months on those pages
   instead, and all games everywhere else.

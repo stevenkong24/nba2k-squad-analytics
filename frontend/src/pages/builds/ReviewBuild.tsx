@@ -40,13 +40,15 @@ export function ReviewBuild() {
   const squad = useOutletContext<Squad>();
   const members = useMembers(squad.id);
   const attributes = useAttributes(edition);
-  const builds = `/squads/${squad.id}/builds`;
   return (
     <ReviewStates<Ingestion>
       noun="build"
       empty={emptyDraft}
-      upload={`${builds}/import`}
-      finished={() => ({ to: builds, label: "Go to builds" })}
+      upload={`/squads/${squad.id}/builds/import`}
+      finished={() => ({
+        to: `/squads/${squad.id}/builds?view=list`,
+        label: "Go to builds",
+      })}
     >
       {(props) => {
         for (const query of [members, attributes])
@@ -87,7 +89,7 @@ function Review({
   const squad = useOutletContext<Squad>();
   const queries = useQueryClient();
   const navigate = useNavigate();
-  const builds = `/squads/${squad.id}/builds`;
+  const builds = `/squads/${squad.id}/builds?view=list`;
   const [start] = useState((): Record<string, string> => {
     const draft = ingestion.draft ?? emptyDraft;
     return { ...toTexts(draft), player_id: draft.player_id ?? "" };

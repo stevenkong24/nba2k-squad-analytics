@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { useOutletContext, useParams } from "react-router";
 
 import {
@@ -12,6 +13,7 @@ import { api, type Game, type List, type Squad } from "../../api/client";
 import {
   BuildLink,
   Difference,
+  metricFilter,
   MetricList,
   PlayerLink,
   recordColumns,
@@ -26,6 +28,7 @@ import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Failure, Loading, Notice } from "../../components/states";
 import { Table } from "../../components/Table";
+import { Tabs } from "../../components/Tabs";
 import { RecordLine, gamesLabel, wins } from "../../components/Record";
 import { metric, playerMetrics } from "../../metrics";
 import { useUrlState } from "../../urlState";
@@ -72,58 +75,97 @@ export function PlayerPage() {
         </Notice>
       </>
     );
-  return (
-    <div className="grid grid-cols-1 gap-9 py-6">
-      {title}
-      <div>
-        <h1 className="mb-3 text-title">{name}</h1>
-        <div className="mb-3">
-          <DateRange />
-        </div>
+  const inDates = (content: ReactNode) => (
+    <>
+      <div className="grid gap-3">
+        <DateRange />
         <RecordLine record={data.record} />
       </div>
-      <section>
-        <h2 className="mb-2 text-section">Career averages</h2>
-        <MetricList
-          values={data.metrics}
-          games={data.record.games}
-          keys={playerMetrics}
-          notes={{ matchup_plus_minus: matchupLabel(data.matchups) }}
-        />
-      </section>
-      <section>
-        <h2 className="text-section">Builds</h2>
-        <Table<Entry>
-          label="Builds"
-          rows={data.builds ?? []}
-          rowKey={(e) => e.id}
-          columns={[
-            {
-              key: "build",
-              label: "Build",
-              cell: (e) => <BuildLink names={names} id={e.id} />,
-            },
-            ...recordColumns<Entry>((e) => e.record),
-            {
-              key: "points",
-              label: "Points",
-              numeric: true,
-              cell: (e) =>
-                e.metrics.points && (
-                  <MetricValue
-                    metric={e.metrics.points}
-                    format="number"
-                    games={e.record.games}
+      {content}
+    </>
+  );
+  return (
+    <div className="grid grid-cols-1 gap-6 py-6">
+      {title}
+      <h1 className="text-title">{name}</h1>
+      <Tabs
+        label={name}
+        keep={["from", "to", "metric"]}
+        tabs={[
+          {
+            view: "averages",
+            label: "Averages",
+            content: inDates(
+              <>
+                <section>
+                  <h2 className="mb-2 text-section">Career averages</h2>
+                  <MetricList
+                    values={data.metrics}
+                    games={data.record.games}
+                    keys={playerMetrics}
+                    notes={{ matchup_plus_minus: matchupLabel(data.matchups) }}
                   />
-                ),
-            },
-          ]}
-        />
-      </section>
-      <Positions positions={data.positions} />
-      <Trend subject="player" id={playerId} keys={playerMetrics} />
-      <Teammates path={`players/${playerId}/teammates`} keys={playerMetrics} />
-      <PlayedGames playerId={playerId} />
+                </section>
+                <Trend subject="player" id={playerId} keys={playerMetrics} />
+              </>,
+            ),
+          },
+          {
+            view: "builds",
+            label: "Builds and positions",
+            content: inDates(
+              <>
+                <section>
+                  <h2 className="text-section">Builds</h2>
+                  <Table<Entry>
+                    label="Builds"
+                    rows={data.builds ?? []}
+                    rowKey={(e) => e.id}
+                    columns={[
+                      {
+                        key: "build",
+                        label: "Build",
+                        cell: (e) => <BuildLink names={names} id={e.id} />,
+                      },
+                      ...recordColumns<Entry>((e) => e.record),
+                      {
+                        key: "points",
+                        label: "Points",
+                        numeric: true,
+                        cell: (e) =>
+                          e.metrics.points && (
+                            <MetricValue
+                              metric={e.metrics.points}
+                              format="number"
+                              games={e.record.games}
+                            />
+                          ),
+                      },
+                    ]}
+                  />
+                </section>
+                <Positions positions={data.positions} />
+              </>,
+            ),
+          },
+          {
+            view: "teammates",
+            label: "Teammates",
+            content: inDates(
+              <Teammates
+                path={`players/${playerId}/teammates`}
+                keys={playerMetrics}
+              />,
+            ),
+          },
+          // The dates don't limit this list, so they aren't offered beside it.
+          {
+            view: "games",
+            label: "Latest games",
+            content: <PlayedGames playerId={playerId} />,
+          },
+        ]}
+      />
     </div>
   );
 }
@@ -143,13 +185,14 @@ export function Teammates({ path, keys }: { path: string; keys: string[] }) {
   return (
     <Section
       title="With and without each teammate"
-      note={`These games went together; that doesn't show the teammate is the reason. The chosen metric is ${label.toLowerCase()}.`}
+      note="These games went together; that doesn't show the teammate is the reason."
       query={query}
     >
       {({ data, names }) => (
         <>
           <Filters
             filters={[
+              metricFilter("Metric", keys),
               {
                 name: "by",
                 label: "Compare",

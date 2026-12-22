@@ -118,6 +118,7 @@ test("the published copy has the API's numbers for each month, in any time zone"
 
   await visit(`builds/${builds[0]}?from=2026-12-01&to=2026-12-31`);
   await expect(reader.getByText("Won 3 of 5 games")).toBeVisible();
+  await reader.getByRole("link", { name: "Game log" }).click();
   await expect(
     reader.getByRole("region", { name: "Game log" }).getByRole("row"),
   ).toHaveCount(6);

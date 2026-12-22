@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { useOutletContext, useParams } from "react-router";
 
 import {
   useReport,
   type MatchupReport,
   type Person,
+  type Report,
 } from "../../api/analytics";
 import { api, type Build, type Ingestion, type Squad } from "../../api/client";
 import {
@@ -21,6 +23,7 @@ import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Failure, Loading } from "../../components/states";
 import { Table } from "../../components/Table";
+import { Tabs } from "../../components/Tabs";
 import { orderNote, RecordLine } from "../../components/Record";
 import { buildMetrics, defenceMetrics, metric } from "../../metrics";
 import { readOnly } from "../../published/mode";
@@ -51,9 +54,32 @@ export function BuildPage() {
         )}
       </>
     );
-  const games = report.data?.data.record.games ?? 0;
+  const withGames = (content: (report: Report<Person>) => ReactNode) => (
+    <>
+      <DateRange />
+      {report.data && report.data.data.record.games > 0 ? (
+        <>
+          <RecordLine record={report.data.data.record} />
+          {content(report.data)}
+        </>
+      ) : (
+        <Section title="Games" query={report}>
+          {() =>
+            dated ? (
+              <p className="text-quiet">No games in these dates.</p>
+            ) : (
+              <p className="text-quiet">
+                No games with this build yet.{" "}
+                <SquadLink to="import">Add a game from a screenshot</SquadLink>
+              </p>
+            )
+          }
+        </Section>
+      )}
+    </>
+  );
   return (
-    <div className="grid grid-cols-1 gap-9 py-6">
+    <div className="grid grid-cols-1 gap-6 py-6">
       <title>{`${b.nickname} – NBA 2K Squad Analytics`}</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -74,40 +100,62 @@ export function BuildPage() {
           </LinkButton>
         )}
       </div>
-      <DateRange />
-      <Section title="Performance" query={report}>
-        {({ data }) =>
-          data.record.games === 0 && dated ? (
-            <p className="text-quiet">No games in these dates.</p>
-          ) : data.record.games === 0 ? (
-            <p className="text-quiet">
-              No games with this build yet.{" "}
-              <SquadLink to="import">Add a game from a screenshot</SquadLink>
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 gap-6">
-              <RecordLine record={data.record} />
-              <MetricList
-                values={data.metrics}
-                games={data.record.games}
-                keys={buildMetrics}
-                notes={{ matchup_plus_minus: matchupLabel(data.matchups) }}
-              />
-            </div>
-          )
-        }
-      </Section>
-      {games > 0 && report.data && (
-        <>
-          <GameLog buildId={buildId} />
-          <Positions positions={report.data.data.positions} />
-          <Defence buildId={buildId} />
-          <Compatibility report={report.data} />
-          <Trend subject="build" id={buildId} keys={buildMetrics} />
-        </>
-      )}
-      <Specifications build={b} />
-      {!readOnly && b.ingestion_id && <Original id={b.ingestion_id} />}
+      <Tabs
+        label={b.nickname}
+        keep={["from", "to", "metric"]}
+        tabs={[
+          {
+            view: "averages",
+            label: "Averages",
+            content: withGames(({ data }) => (
+              <>
+                <section>
+                  <h2 className="mb-2 text-section">Performance</h2>
+                  <MetricList
+                    values={data.metrics}
+                    games={data.record.games}
+                    keys={buildMetrics}
+                    notes={{ matchup_plus_minus: matchupLabel(data.matchups) }}
+                  />
+                </section>
+                <Trend subject="build" id={buildId} keys={buildMetrics} />
+              </>
+            )),
+          },
+          {
+            view: "games",
+            label: "Game log",
+            content: withGames(() => <GameLog buildId={buildId} />),
+          },
+          {
+            view: "matchups",
+            label: "Matchups",
+            content: withGames(({ data }) => (
+              <>
+                <Positions positions={data.positions} />
+                <Defence buildId={buildId} />
+              </>
+            )),
+          },
+          {
+            view: "teammates",
+            label: "Teammates",
+            content: withGames((r) => <Compatibility report={r} />),
+          },
+          {
+            view: "attributes",
+            label: "Attributes",
+            content: (
+              <>
+                <Specifications build={b} />
+                {!readOnly && b.ingestion_id && (
+                  <Original id={b.ingestion_id} />
+                )}
+              </>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }
@@ -115,7 +163,7 @@ export function BuildPage() {
 function Compatibility({
   report: { data, names },
 }: {
-  report: NonNullable<ReturnType<typeof useReport<Person>>["data"]>;
+  report: Report<Person>;
 }) {
   type Pair = NonNullable<Person["compatibility"]>[number];
   return (

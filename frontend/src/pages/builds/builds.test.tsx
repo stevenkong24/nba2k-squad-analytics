@@ -216,7 +216,7 @@ test("the list shows unknown values, archives, and explains a refused restore", 
     nickname: "Old",
     archived_at: "2026-01-01",
   };
-  open("builds?archived=true", [build, old], {
+  open("builds?view=list&archived=true", [build, old], {
     "PATCH /builds/b": [{ status: 200, body: build }],
     "PATCH /builds/old": [
       {
@@ -259,7 +259,7 @@ test("the shooting table shows per-game shooting and how many games a value rest
     estimate: false,
     unavailable_reason: value === null ? "not_recorded" : null,
   });
-  open("builds", [build], {
+  open("builds?view=shooting", [build], {
     "GET /squads/s/analytics/builds": [
       {
         status: 200,

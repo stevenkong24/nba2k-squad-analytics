@@ -49,7 +49,7 @@ export function NewBuild() {
       <Notice title="Add your players first">
         {title}
         <p className="mb-4">Every build belongs to a player.</p>
-        <LinkButton look="main" to={`/squads/${squad.id}/players`}>
+        <LinkButton look="main" to={`/squads/${squad.id}/players?view=roster`}>
           Go to players
         </LinkButton>
       </Notice>
@@ -157,7 +157,7 @@ function Fields({
       <Loading what="attributes" />
     );
 
-  const list = `/squads/${squad.id}/builds`;
+  const list = `/squads/${squad.id}/builds?view=list`;
   return (
     <Form
       submit={submit}

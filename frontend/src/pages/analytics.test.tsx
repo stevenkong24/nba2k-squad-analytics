@@ -124,6 +124,12 @@ const LINE = {
   fta: 5,
 };
 const text = () => document.body.textContent ?? "";
+const tab = (page: string, name: string) =>
+  fireEvent.click(
+    within(screen.getByRole("navigation", { name: page })).getByRole("link", {
+      name,
+    }),
+  );
 
 test("an axis has round steps and always includes zero", () => {
   expect(scale([0.42, 0.61])).toEqual([0, 0.2, 0.4, 0.6000000000000001, 0.8]);
@@ -169,8 +175,8 @@ test("a build's rating shows its parts, and one with few games has no rank", asy
       })),
     },
   });
-  open("/builds", {
-    "GET /players/1/builds": () => ({ items: [], total: 0 }),
+  open("/builds?view=rating", {
+    "GET /players/1/builds": () => ({ items: [build], total: 1 }),
     "GET /players/2/builds": () => ({ items: [], total: 0 }),
     [`${base}ratings`]: report({
       items: [rated("b1", 1, 6), rated("b2", null, 3)],
@@ -302,14 +308,29 @@ test("a profile labels estimates, samples and play out of position", async () =>
   });
   expect(await screen.findByRole("heading", { name: "Ayo" })).toBeTruthy();
   expect(text()).toContain("(est.)");
-  expect(text()).toContain("2 of 3 games");
   expect(text()).toContain("2 confirmed, 5 assumed");
-  expect(await screen.findAllByText("Too few games to compare")).toHaveLength(
-    2,
-  );
   expect(
     await screen.findByText(/was not recorded in these games/),
   ).toBeTruthy();
+  tab("Ayo", "Builds and positions");
+  expect(text()).toContain("2 of 3 games");
+  expect(text()).not.toContain("Career averages");
+  tab("Ayo", "Teammates");
+  expect(await screen.findAllByText("Too few games to compare")).toHaveLength(
+    2,
+  );
+  fireEvent.change(screen.getByRole("combobox", { name: "Metric" }), {
+    target: { value: "assists" },
+  });
+  expect(screen.getByText("Assists with")).toBeTruthy();
+  tab("Ayo", "Latest games");
+  expect(
+    await screen.findByRole("region", { name: "Latest games" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("group", { name: "Dates played" })).toBeNull(); // they don't limit it
+  expect(
+    screen.getByRole("link", { name: "Averages" }).getAttribute("href"),
+  ).toContain("metric=assists");
 });
 
 test("a player without games is told what to do", async () => {
@@ -346,11 +367,12 @@ test("a build shows attributes, unknown ones too, and works without games", asyn
     [`${base}builds/b1`]: report(person(0)),
     ...attributes,
   });
+  expect(await screen.findByText(/No games with this build yet/)).toBeTruthy();
+  tab("Sniper", "Attributes");
   expect(await screen.findByText("Finishing")).toBeTruthy();
   expect(screen.getByText("Dunk").parentElement?.textContent).toBe(
     "DunkNot recorded",
   );
-  expect(await screen.findByText(/No games with this build yet/)).toBeTruthy();
 });
 
 const defence = (extra: object) => ({
@@ -421,9 +443,9 @@ test("a build with games shows positions, compatibility and labelled matchups", 
     }),
     ...attributes,
   });
-  expect(await screen.findByText(/5 assumed, 1 unavailable/)).toBeTruthy();
-  const performance = screen.getByRole("heading", { name: "Performance" })
-    .parentElement as HTMLElement;
+  const performance = (
+    await screen.findByRole("heading", { name: "Performance" })
+  ).parentElement as HTMLElement;
   // Averages made and attempted beside each shooting percentage.
   for (const label of [
     "Three-pointers made",
@@ -433,6 +455,7 @@ test("a build with games shows positions, compatibility and labelled matchups", 
     "Free throw attempts",
   ])
     expect(within(performance).getByText(label)).toBeTruthy();
+  tab("Sniper", "Game log");
   const log = await screen.findByRole("region", { name: "Game log" });
   const rows = within(log).getAllByRole("row");
   const cells = (i: number) =>
@@ -462,9 +485,12 @@ test("a build with games shows positions, compatibility and labelled matchups", 
     "SG: 30 pts, 12–18 FG assumed",
     "−5",
   ]);
+  tab("Sniper", "Matchups");
+  expect(await screen.findByText(/5 assumed, 1 unavailable/)).toBeTruthy();
   expect(text()).toContain("It does not isolate one defender.");
   expect(text()).toContain("SG build");
   expect(screen.getByRole("region", { name: "Positions played" })).toBeTruthy();
+  tab("Sniper", "Teammates");
   const pairs = screen.getByRole("region", { name: "Teammates' builds" });
   expect(pairs.textContent).toContain("Not ranked");
   expect(pairs.textContent).toContain("1–2");

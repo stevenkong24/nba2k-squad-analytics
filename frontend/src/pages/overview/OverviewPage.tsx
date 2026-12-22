@@ -95,14 +95,14 @@ function NextStep({ names }: { names: Names }) {
       ? [
           "Add your players first",
           "Games are matched to players by gamertag.",
-          "players",
+          "players?view=roster",
           "Go to players",
         ]
       : Object.keys(names.builds).length === 0
         ? [
             "Next, add your builds",
             "Each game records which build somebody played.",
-            "builds",
+            "builds?view=list",
             "Go to builds",
           ]
         : [
