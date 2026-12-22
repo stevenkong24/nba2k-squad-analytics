@@ -193,6 +193,7 @@ test("every analytics page works on real games, on a desktop and a phone", async
     .getByRole("link")
     .first()
     .click();
+  await expect(page.getByText(/^Led 35–30 at half-time\./)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Save matchups" }),
   ).toBeDisabled();

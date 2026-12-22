@@ -111,6 +111,12 @@ export type Quarters = {
   not_recorded_games: number;
 };
 
+/** How one game went, in words. */
+export type Story = {
+  sentences: string[];
+  best: { player_id: string; game_score: number; line: Stats }[];
+};
+
 export type Coverage = {
   confirmed: number;
   assumed: number;

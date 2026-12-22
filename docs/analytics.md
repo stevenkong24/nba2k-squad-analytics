@@ -74,6 +74,13 @@ These games are left out completely, and counted:
 A game with some quarters missing counts wherever the quarters it needs are there. Quarter scores include the AI teammate's points,
 because the screen shows no points by player and quarter.
 
+## Game story
+
+Fixed sentences that only repeat recorded numbers: the score at half-time, the quarter with the largest margin, a deficit or lead after three
+quarters that did not last, overtime, and the best line by Game Score. A sentence is left out when one of its numbers is missing, and
+the most one-sided quarter also when two share the margin. Quarters that do not add up to the score are not used. A game that ended
+early only says so. Nothing explains why a game went as it did.
+
 ## Records and milestones
 
 Records are single games, not averages, so they have no sample size and no reliability tier. A game whose value is not recorded

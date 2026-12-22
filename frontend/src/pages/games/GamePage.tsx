@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useLocation, useOutletContext } from "react-router";
 
+import { playerName, useReport, type Story as Told } from "../../api/analytics";
 import {
   api,
   type Game,
@@ -15,6 +16,8 @@ import {
 import { Button, LinkButton } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Form, TextField } from "../../components/Form";
+import { show } from "../../components/MetricValue";
+import { Section } from "../../components/Section";
 import { Failure, Loading, Success } from "../../components/states";
 import { Table } from "../../components/Table";
 import { readOnly } from "../../published/mode";
@@ -87,6 +90,7 @@ function Details({ game, path }: { game: Game; path: string }) {
           }}
         />
       )}
+      {!voided && <Story id={game.id} />}
       <Quarters game={game} />
       {sides.map(({ side }) => (
         <BoxScore key={side} game={game} side={side} />
@@ -140,6 +144,35 @@ function VoidDialog({
         <TextField name="reason" label="Reason" maxLength={500} />
       </Form>
     </Dialog>
+  );
+}
+
+function Story({ id }: { id: string }) {
+  const query = useReport<Told>(`games/${id}/story`);
+  return (
+    <Section title="How it went" query={query}>
+      {({ data, names }) =>
+        data.sentences.length + data.best.length === 0 ? (
+          <p className="text-quiet">Not enough was recorded to tell.</p>
+        ) : (
+          <p className="max-w-prose">
+            {data.sentences.join(" ")}{" "}
+            {data.best.length > 0 && (
+              <>
+                Best line:{" "}
+                {data.best
+                  .map(
+                    ({ player_id, line, game_score }) =>
+                      `${playerName(names, player_id)} with ${line.pts} points, ${line.reb} rebounds and ${line.ast} assists (Game Score ${show(game_score, "number")})`,
+                  )
+                  .join(", tied with ")}
+                .
+              </>
+            )}
+          </p>
+        )
+      }
+    </Section>
   );
 }
 

@@ -110,6 +110,17 @@ func (s *Service) Quarters(ctx context.Context, squadID pgtype.UUID, scope Scope
 	}})
 }
 
+// Story tells how one game went. A voided game has none, because it does not count.
+func (s *Service) Story(ctx context.Context, squadID pgtype.UUID, id string, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "story", scope: scope, once: true, compute: func(_ context.Context, src *source) (any, error) {
+		i := slices.IndexFunc(src.games, func(g *analytics.Game) bool { return g.ID == id })
+		if i < 0 {
+			return nil, missing("game")
+		}
+		return analytics.NewStory(src.games[i]), nil
+	}})
+}
+
 // Teammates compares a player or build with and without each teammate, or each teammate's build.
 func (s *Service) Teammates(ctx context.Context, squadID pgtype.UUID, kind, id, by string, scope Scope) (Report, error) {
 	key := func(m analytics.Member) string { return m.PlayerID }

@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import type { Game, GameEvent, GamePlayer, Side } from "../../api/client";
@@ -115,6 +121,38 @@ test("a game shows who played, what is missing and what was changed", async () =
   expect(screen.getByText("Reason: Typo")).toBeTruthy();
   const when = new Date("2027-01-01T05:36:01Z").toLocaleString();
   expect(screen.getByText(new RegExp(`^Played ${when}\\. Added`))).toBeTruthy();
+});
+
+test("a game tells how it went, but not when it is voided", async () => {
+  const story = {
+    ...history(),
+    "GET /squads/s/analytics/games/g/story": () => ({
+      names: { players: { "1": "Ayo" }, builds: {} },
+      data: {
+        sentences: ["Trailed 20–30 at half-time."],
+        best: [
+          {
+            player_id: "1",
+            game_score: 21.4,
+            line: { pts: 25, reb: 4, ast: 7 },
+          },
+        ],
+      },
+    }),
+  };
+  open("/games/g", { "GET /squads/s/games/g": () => game(), ...story });
+  expect(
+    await screen.findByText(
+      "Trailed 20–30 at half-time. Best line: Ayo with 25 points, 4 rebounds and 7 assists (Game Score 21.4).",
+    ),
+  ).toBeTruthy();
+  cleanup();
+  const sent = open("/games/g", {
+    "GET /squads/s/games/g": () => game({ voided_at: "2027-01-02T10:00:00Z" }),
+    ...story,
+  });
+  expect(await screen.findByRole("button", { name: "Restore" })).toBeTruthy();
+  expect(sent.some((s) => s.request.endsWith("/story"))).toBe(false);
 });
 
 test("voiding needs a reason, and a voided game can only be restored", async () => {

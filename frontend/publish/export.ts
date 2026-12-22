@@ -122,11 +122,16 @@ for (const squad of ids(await keepList("/squads"))) {
   await keepList(`${home}/members`);
   // The published copy says nothing about screenshots that wait.
   bundle.answers[`${home}/ingestions?status=open`] = { items: [], total: 0 };
-  for (const id of ids(
-    await keepList(`${home}/games?include_voided=true`, `${home}/games`),
-  ))
+  for (const game of await keepList(
+    `${home}/games?include_voided=true`,
+    `${home}/games`,
+  )) {
+    const id = game.id as string;
     for (const part of ["", "/history", "/assignments"])
       await keep(`${home}/games/${id}${part}`);
+    if (game.voided_at === null)
+      await keepReport(`${reports}/games/${id}/story`);
+  }
 
   await keepReport(`${reports}/overview`);
   await keepReport(`${reports}/ratings`);
