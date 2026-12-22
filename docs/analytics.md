@@ -74,6 +74,14 @@ The team formulas on the games won and, apart, on the games lost, so a ratio is 
 losses, and needs 5 games with that metric on both sides. Win rate, margin, points scored and points conceded follow from the result,
 so they have no difference. This is an association: a team that is ahead also plays differently.
 
+## Goals
+
+A goal is a team metric, *at most* or *at least*, and a number for one game. The number itself counts as met. The metric is computed for each game
+alone, and the goal is met in `games met / games with a value`. A game without that value, or with a percentage without attempts, counts
+neither way and is counted apart. The record is split into games in which the goal was met and missed, each with its own sample size.
+Win rate and scoring margin cannot be goals, because they are the result itself. Changing a goal checks all games again. This is an
+association: reaching a goal and winning can both follow from playing a weaker opponent. Games that ended early count, and are named.
+
 ## Scoring balance
 
 A game's balance is the top scorer's share of the points of our four registered players. From 40% it is **top-heavy**, and below that

@@ -41,7 +41,7 @@ func (c court) reportPaths() []string {
 		"/overview", "/players", "/builds", "/players/" + player, "/builds/" + build, "/players/" + player + "/teammates",
 		"/builds/" + build + "/teammates", "/compare?type=player&ids=" + c.players[0] + "," + c.players[1],
 		"/trends?subject=player&id=" + player + "&metric=points", "/lineups", "/lineups?size=2&group=players",
-		"/combinations?size=2&by=build", "/lineups/" + lineup, "/matchups", "/quarters", "/outcomes", "/consistency", "/awards", "/careers", "/balance", "/session_order", "/closeness", "/sessions",
+		"/combinations?size=2&by=build", "/lineups/" + lineup, "/matchups", "/goals", "/quarters", "/outcomes", "/consistency", "/awards", "/careers", "/balance", "/session_order", "/closeness", "/sessions",
 	}
 }
 
@@ -56,6 +56,7 @@ func TestSquadIsolation(t *testing.T) {
 	upload := a.one("SELECT upload_id::text FROM ingestion_uploads WHERE ingestion_id = $1", ingestion)
 	lineup := a.one("SELECT id::text FROM lineups WHERE squad_id = $1 AND size = 4", b.squad)
 	player, build := b.players[1], b.builds[1]
+	goal := b.do("POST", "/squads/"+b.squad+"/goals", `{"metric":"turnovers","direction":"at_most","target":9}`, 201)["id"].(string)
 
 	members := func(c court, build, position string) string {
 		var out []string
@@ -78,6 +79,8 @@ func TestSquadIsolation(t *testing.T) {
 		"GET /squads/{squad_id}/members":                {"/members", "", 200},
 		"POST /squads/{squad_id}/members":               {"/members", `{"player_id":"` + a.players[0] + `"}`, 409}, // players are shared on purpose
 		"DELETE /squads/{squad_id}/members/{player_id}": {"/members/" + player, "", 404},
+		"POST /squads/{squad_id}/goals":                 {"/goals", `{"metric":"steals","direction":"at_least","target":5}`, 201},
+		"PATCH /squads/{squad_id}/goals/{id}":           {"/goals/" + goal, `{"archived":true}`, 404},
 		"GET /squads/{squad_id}/uploads/{id}/image":     {"/uploads/" + upload + "/image", "", 404},
 
 		"GET /squads/{squad_id}/ingestions":                   {"/ingestions", "", 200},
@@ -116,6 +119,7 @@ func TestSquadIsolation(t *testing.T) {
 		"GET /squads/{squad_id}/analytics/awards":                 {"/analytics/awards", "", 200},
 		"GET /squads/{squad_id}/analytics/consistency":            {"/analytics/consistency", "", 200},
 		"GET /squads/{squad_id}/analytics/outcomes":               {"/analytics/outcomes", "", 200},
+		"GET /squads/{squad_id}/analytics/goals":                  {"/analytics/goals", "", 200},
 		"GET /squads/{squad_id}/analytics/quarters":               {"/analytics/quarters", "", 200},
 		"GET /squads/{squad_id}/analytics/games/{id}/story":       {"/analytics/games/" + game + "/story", "", 404},
 		"GET /squads/{squad_id}/analytics/ratings":                {"/analytics/ratings", "", 200},
@@ -130,7 +134,7 @@ func TestSquadIsolation(t *testing.T) {
 		"POST /squads/{squad_id}/optimiser/recommend": {"/optimiser/recommend", members(b, recommend, positions), 422},
 	}
 
-	private := append([]string{b.squad, game, ingestion, upload, lineup}, append(b.players[1:], b.builds[1:]...)...)
+	private := append([]string{b.squad, game, ingestion, upload, lineup, goal}, append(b.players[1:], b.builds[1:]...)...)
 	before := a.one("SELECT concat(g.*::text, s.*::text, i.*::text) FROM games g JOIN squads s ON s.id = g.squad_id JOIN ingestions i ON i.id = g.ingestion_id WHERE g.id = $1", game)
 	const nobody = "/squads/0199c3a1-5c1e-7b7e-8e55-0f0000000000"
 	for _, pattern := range newRoutes(Services{}).patterns {
@@ -191,7 +195,7 @@ func (c court) answers(filter string, whole bool) map[string]any {
 		if !whole {
 			delete(got, "data_revision")
 		}
-		if !whole || strings.HasPrefix(path, "/compare") || strings.HasPrefix(path, "/trends") || path == "/awards" { // these have no snapshot
+		if !whole || strings.HasPrefix(path, "/compare") || strings.HasPrefix(path, "/trends") || path == "/awards" || path == "/goals" { // these have no snapshot
 			delete(got, "computed_at")
 		}
 		delete(got, "names") // other builds may exist

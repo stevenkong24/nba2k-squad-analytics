@@ -81,6 +81,9 @@ func registerAnalytics(mux *routes, svc *reports.Service) {
 	handle("/outcomes", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
 		return svc.Outcomes(r.Context(), squadID, scope)
 	})
+	handle("/goals", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
+		return svc.Goals(r.Context(), squadID, scope)
+	})
 	handle("/quarters", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
 		return svc.Quarters(r.Context(), squadID, scope)
 	})

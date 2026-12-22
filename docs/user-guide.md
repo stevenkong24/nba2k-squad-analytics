@@ -71,6 +71,8 @@ Nothing is deleted. The game's history shows each change with its old and new va
   games that week is not ranked. The published copy shows all games only.
 - **Results** compares your averages in wins and in losses, your record when one player carries the scoring, and everybody's numbers in close games and in the others and in the first, second and later games of an evening, and shows when you win and lose: points for each quarter, your record when leading or trailing at half-time and after
   three quarters, and the games you came back in or let slip.
+- **Goals**, on *Results*, track what you aim for in each game, such as at most 9 turnovers: how often you reach it, your last ten games, and your
+  record when you do and when you don't. Press **Add goal** to set one. A game without that number counts neither way.
 - **Consistency**, on *Players*, shows whether somebody plays about the same every night or swings between big and poor games.
 - **Sessions**, a button on *Games*, recaps an evening: its games, everybody's totals and averages, awards, the best and worst line and any records.
   Games less than 4 hours apart belong together, also past midnight.

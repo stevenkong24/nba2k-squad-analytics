@@ -30,3 +30,16 @@ ORDER BY lower(p.display_name), p.id LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(r
 
 -- name: CountMembers :one
 SELECT count(*) FROM squad_memberships WHERE squad_id = $1 AND left_at IS NULL;
+
+-- name: InsertGoal :one
+INSERT INTO squad_goals (squad_id, metric, direction, target) VALUES ($1, $2, $3, $4) RETURNING *;
+
+-- name: LockGoal :one
+SELECT * FROM squad_goals WHERE id = $1 AND squad_id = $2 FOR UPDATE;
+
+-- name: UpdateGoal :one
+UPDATE squad_goals SET metric = $3, direction = $4, target = $5, archived_at = $6, updated_at = now()
+WHERE id = $1 AND squad_id = $2 RETURNING *;
+
+-- name: ListActiveGoals :many
+SELECT * FROM squad_goals WHERE squad_id = $1 AND archived_at IS NULL ORDER BY created_at, id;

@@ -77,6 +77,14 @@ There is deliberately no `assumed` status in storage.
 Triggers on `games`, `game_participants`, `player_game_stats`, `game_team_stats` and `defensive_assignments` increment
 `squads.data_revision` in the same transaction as the change. See [analytics.md](analytics.md#recalculation).
 
+## Slice 8: goals
+
+| Table | Columns | Constraints |
+|---|---|---|
+| `squad_goals` | `id`, `squad_id`, `metric`, `direction` (`at_most`, `at_least`), `target`, `archived_at?`, timestamps | `metric` is a team metric other than win rate and margin; `target` is 0 to 1 for a percentage, −300 to 300 for the rebound margin and 0 to 300 otherwise; unique `(squad_id, metric, direction, target)` while active |
+
+A new team metric that may be a goal needs a migration that widens the `metric` check; a test compares it with the code.
+
 ## Migrations
 
 `backend/migrations/NNNNN_name.sql`, run by goose (`make migrate`). Never edit a migration that has been merged; add

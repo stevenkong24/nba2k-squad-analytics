@@ -73,6 +73,38 @@ func (q *Queries) GetSquad(ctx context.Context, id pgtype.UUID) (Squad, error) {
 	return i, err
 }
 
+const insertGoal = `-- name: InsertGoal :one
+INSERT INTO squad_goals (squad_id, metric, direction, target) VALUES ($1, $2, $3, $4) RETURNING id, squad_id, metric, direction, target, archived_at, created_at, updated_at
+`
+
+type InsertGoalParams struct {
+	SquadID   pgtype.UUID
+	Metric    string
+	Direction string
+	Target    float64
+}
+
+func (q *Queries) InsertGoal(ctx context.Context, arg InsertGoalParams) (SquadGoal, error) {
+	row := q.db.QueryRow(ctx, insertGoal,
+		arg.SquadID,
+		arg.Metric,
+		arg.Direction,
+		arg.Target,
+	)
+	var i SquadGoal
+	err := row.Scan(
+		&i.ID,
+		&i.SquadID,
+		&i.Metric,
+		&i.Direction,
+		&i.Target,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertMembership = `-- name: InsertMembership :one
 INSERT INTO squad_memberships (squad_id, player_id) VALUES ($1, $2) RETURNING id, squad_id, player_id, joined_at, left_at
 `
@@ -110,6 +142,39 @@ func (q *Queries) InsertSquad(ctx context.Context, name string) (Squad, error) {
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const listActiveGoals = `-- name: ListActiveGoals :many
+SELECT id, squad_id, metric, direction, target, archived_at, created_at, updated_at FROM squad_goals WHERE squad_id = $1 AND archived_at IS NULL ORDER BY created_at, id
+`
+
+func (q *Queries) ListActiveGoals(ctx context.Context, squadID pgtype.UUID) ([]SquadGoal, error) {
+	rows, err := q.db.Query(ctx, listActiveGoals, squadID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SquadGoal
+	for rows.Next() {
+		var i SquadGoal
+		if err := rows.Scan(
+			&i.ID,
+			&i.SquadID,
+			&i.Metric,
+			&i.Direction,
+			&i.Target,
+			&i.ArchivedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listMembers = `-- name: ListMembers :many
@@ -186,6 +251,31 @@ func (q *Queries) ListSquads(ctx context.Context, arg ListSquadsParams) ([]Squad
 	return items, nil
 }
 
+const lockGoal = `-- name: LockGoal :one
+SELECT id, squad_id, metric, direction, target, archived_at, created_at, updated_at FROM squad_goals WHERE id = $1 AND squad_id = $2 FOR UPDATE
+`
+
+type LockGoalParams struct {
+	ID      pgtype.UUID
+	SquadID pgtype.UUID
+}
+
+func (q *Queries) LockGoal(ctx context.Context, arg LockGoalParams) (SquadGoal, error) {
+	row := q.db.QueryRow(ctx, lockGoal, arg.ID, arg.SquadID)
+	var i SquadGoal
+	err := row.Scan(
+		&i.ID,
+		&i.SquadID,
+		&i.Metric,
+		&i.Direction,
+		&i.Target,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const lockSquad = `-- name: LockSquad :one
 SELECT id, name, data_revision, created_at, updated_at FROM squads WHERE id = $1 FOR UPDATE
 `
@@ -219,6 +309,43 @@ func (q *Queries) RenameSquad(ctx context.Context, arg RenameSquadParams) (Squad
 		&i.ID,
 		&i.Name,
 		&i.DataRevision,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateGoal = `-- name: UpdateGoal :one
+UPDATE squad_goals SET metric = $3, direction = $4, target = $5, archived_at = $6, updated_at = now()
+WHERE id = $1 AND squad_id = $2 RETURNING id, squad_id, metric, direction, target, archived_at, created_at, updated_at
+`
+
+type UpdateGoalParams struct {
+	ID         pgtype.UUID
+	SquadID    pgtype.UUID
+	Metric     string
+	Direction  string
+	Target     float64
+	ArchivedAt *time.Time
+}
+
+func (q *Queries) UpdateGoal(ctx context.Context, arg UpdateGoalParams) (SquadGoal, error) {
+	row := q.db.QueryRow(ctx, updateGoal,
+		arg.ID,
+		arg.SquadID,
+		arg.Metric,
+		arg.Direction,
+		arg.Target,
+		arg.ArchivedAt,
+	)
+	var i SquadGoal
+	err := row.Scan(
+		&i.ID,
+		&i.SquadID,
+		&i.Metric,
+		&i.Direction,
+		&i.Target,
+		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

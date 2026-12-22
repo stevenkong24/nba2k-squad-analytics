@@ -233,6 +233,17 @@ type Squad struct {
 	UpdatedAt    time.Time
 }
 
+type SquadGoal struct {
+	ID         pgtype.UUID
+	SquadID    pgtype.UUID
+	Metric     string
+	Direction  string
+	Target     float64
+	ArchivedAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type SquadMembership struct {
 	ID       pgtype.UUID
 	SquadID  pgtype.UUID
