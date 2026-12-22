@@ -58,6 +58,22 @@ The final score is never adjusted. Result, win rate, scoring margin and points c
 An unregistered person in the fifth slot is not subtracted, so those results include someone the lineup does not name.
 The interface says so.
 
+## Quarters
+
+Points, points conceded and margin are per-game values for quarters 1 to 4, from games that recorded the quarter for both teams.
+Overtime is counted apart and never added to the fourth quarter. A checkpoint adds up the first two or three quarters, and splits the games into
+those we led, tied and trailed there. A **comeback** was won after trailing and a **lost lead** was lost after leading. Only scores at the
+end of a quarter are known, so neither the largest lead nor a lead that changed within a quarter is.
+
+These games are left out completely, and counted:
+
+- Games that ended early, because their last quarter is not a whole one.
+- Games in which one team's quarters are all recorded but do not add up to its score. One was misread, and nobody knows which.
+- Games without any quarter recorded for both teams.
+
+A game with some quarters missing counts wherever the quarters it needs are there. Quarter scores include the AI teammate's points,
+because the screen shows no points by player and quarter.
+
 ## Records and milestones
 
 Records are single games, not averages, so they have no sample size and no reliability tier. A game whose value is not recorded

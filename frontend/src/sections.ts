@@ -5,6 +5,7 @@ const all = [
   { path: "players", label: "Players" },
   { path: "builds", label: "Builds" },
   { path: "games", label: "Games" },
+  { path: "results", label: "Results" },
   { path: "lineups", label: "Lineups" },
   { path: "defence", label: "Defence" },
   { path: "records", label: "Records" },

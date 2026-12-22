@@ -85,6 +85,32 @@ export type Overview = Summary & {
   conflict_game_ids: string[];
 };
 
+/** When games are won and lost. */
+export type Quarters = {
+  games: number;
+  quarters: {
+    quarter: number;
+    scored: Metric;
+    conceded: Metric;
+    margin: Metric;
+    won: number;
+    tied: number;
+    lost: number;
+  }[];
+  checkpoints: {
+    after: number;
+    leading: WinRecord;
+    tied: WinRecord;
+    trailing: WinRecord;
+    comebacks: GameResult[];
+    lost_leads: GameResult[];
+  }[];
+  overtime: WinRecord;
+  ended_early_games: number;
+  conflict_games: number;
+  not_recorded_games: number;
+};
+
 export type Coverage = {
   confirmed: number;
   assumed: number;

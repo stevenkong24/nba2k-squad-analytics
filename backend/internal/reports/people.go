@@ -103,6 +103,13 @@ func (s *Service) Lines(ctx context.Context, squadID pgtype.UUID, scope Scope) (
 	}})
 }
 
+// Quarters says in which quarters games are won and lost.
+func (s *Service) Quarters(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "quarters", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
+		return analytics.NewQuarters(src.games, src.winRate), nil
+	}})
+}
+
 // Teammates compares a player or build with and without each teammate, or each teammate's build.
 func (s *Service) Teammates(ctx context.Context, squadID pgtype.UUID, kind, id, by string, scope Scope) (Report, error) {
 	key := func(m analytics.Member) string { return m.PlayerID }

@@ -12,6 +12,7 @@ type Game struct {
 	Scored, Conceded int
 	Ours             Line // squad totals, without AI teammates
 	Opponent         Line
+	Periods          []Period // quarters, then any overtime
 	Members          []Member // registered teammates
 	// OpponentPositions has five entries when all of them are known, and is shorter otherwise.
 	OpponentPositions []string

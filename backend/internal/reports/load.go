@@ -9,6 +9,7 @@ import (
 
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/analytics"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/db"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/games"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/matchups"
 )
 
@@ -67,7 +68,7 @@ type rowsOf struct {
 
 // loadGames needs a transaction that sees one moment, so the games and their rows belong together.
 func loadGames(ctx context.Context, q *db.Queries, squadID pgtype.UUID, edition *string) ([]*analytics.Game, error) {
-	games, err := q.ListCountedGames(ctx, db.ListCountedGamesParams{SquadID: squadID, Edition: edition})
+	counted, err := q.ListCountedGames(ctx, db.ListCountedGamesParams{SquadID: squadID, Edition: edition})
 	if err != nil {
 		return nil, fmt.Errorf("list games: %w", err)
 	}
@@ -86,7 +87,7 @@ func loadGames(ctx context.Context, q *db.Queries, squadID pgtype.UUID, edition 
 	stored := matchups.Records(assignments)
 
 	byGame := map[pgtype.UUID]*rowsOf{}
-	for _, g := range games {
+	for _, g := range counted {
 		byGame[g.ID] = &rowsOf{lines: map[pgtype.UUID]analytics.Line{}, totals: map[string]analytics.Line{}}
 	}
 	for _, r := range rows {
@@ -116,14 +117,17 @@ func loadGames(ctx context.Context, q *db.Queries, squadID pgtype.UUID, edition 
 		}
 	}
 
-	out := make([]*analytics.Game, len(games))
-	for i, row := range games {
+	out := make([]*analytics.Game, len(counted))
+	for i, row := range counted {
 		r := byGame[row.ID]
 		ours, oursDiffer := analytics.TeamLine(r.totals["ours"], r.ours)
 		theirs, theirsDiffer := analytics.TeamLine(r.totals["opponent"], r.opponents)
 		g := &analytics.Game{ID: row.ID.String(), AddedAt: row.CreatedAt, PlayedAt: row.PlayedAt, Won: row.Result == "win", EndedEarly: row.EndedEarly,
 			Scored: int(row.OurScore), Conceded: int(row.OpponentScore), Ours: analytics.SubtractAI(ours, r.ai...), Opponent: theirs,
 			Guest: r.guest, Conflict: oursDiffer || theirsDiffer}
+		if g.Periods, err = periodsOf(row.Metadata); err != nil {
+			return nil, err
+		}
 		for _, m := range r.members {
 			g.Members = append(g.Members, analytics.Member{PlayerID: m.PlayerID.String(), BuildID: m.BuildID.String(),
 				Position: text(m.PositionPlayed), BuildPosition: text(m.BuildPosition), Line: r.lines[m.ID], Guarded: guarded(m, r, stored)})
@@ -134,6 +138,24 @@ func loadGames(ctx context.Context, q *db.Queries, squadID pgtype.UUID, edition 
 			}
 		}
 		out[i] = g
+	}
+	return out, nil
+}
+
+func periodsOf(metadata []byte) ([]analytics.Period, error) {
+	quarters, err := games.QuartersOf(metadata)
+	if err != nil {
+		return nil, err
+	}
+	at := func(side []*int16, i int) *int {
+		if i >= len(side) {
+			return nil
+		}
+		return number(side[i])
+	}
+	out := make([]analytics.Period, max(len(quarters.Ours), len(quarters.Opponent)))
+	for i := range out {
+		out[i] = analytics.Period{Ours: at(quarters.Ours, i), Theirs: at(quarters.Opponent, i)}
 	}
 	return out, nil
 }
@@ -159,14 +181,16 @@ func text(s *string) string {
 	return *s
 }
 
-func lineOf(pts, reb, ast, stl, blk, pf, tov, fgm, fga, tpm, tpa, ftm, fta *int16) analytics.Line {
-	n := func(v *int16) *int {
-		if v == nil {
-			return nil
-		}
-		i := int(*v)
-		return &i
+func number(v *int16) *int {
+	if v == nil {
+		return nil
 	}
+	i := int(*v)
+	return &i
+}
+
+func lineOf(pts, reb, ast, stl, blk, pf, tov, fgm, fga, tpm, tpa, ftm, fta *int16) analytics.Line {
+	n := number
 	return analytics.Line{Pts: n(pts), Reb: n(reb), Ast: n(ast), Stl: n(stl), Blk: n(blk), PF: n(pf), Tov: n(tov),
 		FGM: n(fgm), FGA: n(fga), TPM: n(tpm), TPA: n(tpa), FTM: n(ftm), FTA: n(fta)}
 }

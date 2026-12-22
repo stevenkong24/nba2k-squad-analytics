@@ -41,7 +41,7 @@ func (c court) reportPaths() []string {
 		"/overview", "/players", "/builds", "/players/" + player, "/builds/" + build, "/players/" + player + "/teammates",
 		"/builds/" + build + "/teammates", "/compare?type=player&ids=" + c.players[0] + "," + c.players[1],
 		"/trends?subject=player&id=" + player + "&metric=points", "/lineups", "/lineups?size=2&group=players",
-		"/combinations?size=2&by=build", "/lineups/" + lineup, "/matchups",
+		"/combinations?size=2&by=build", "/lineups/" + lineup, "/matchups", "/quarters",
 	}
 }
 
@@ -107,6 +107,7 @@ func TestSquadIsolation(t *testing.T) {
 		"GET /squads/{squad_id}/analytics/players/{id}/teammates": {"/analytics/players/" + player + "/teammates", "", 404},
 		"GET /squads/{squad_id}/analytics/builds/{id}/teammates":  {"/analytics/builds/" + build + "/teammates", "", 404},
 		"GET /squads/{squad_id}/analytics/lines":                  {"/analytics/lines", "", 200},
+		"GET /squads/{squad_id}/analytics/quarters":               {"/analytics/quarters", "", 200},
 		"GET /squads/{squad_id}/analytics/ratings":                {"/analytics/ratings", "", 200},
 		"GET /squads/{squad_id}/analytics/compare":                {"/analytics/compare?type=player&ids=" + a.players[0] + "," + player, "", 422},
 		"GET /squads/{squad_id}/analytics/trends":                 {"/analytics/trends?subject=player&metric=points&id=" + player, "", 404},

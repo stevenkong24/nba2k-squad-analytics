@@ -77,7 +77,10 @@ async function season(page: Page, games: number) {
       our_score: 60 + margin,
       opponent_score: 60,
       result: margin > 0 ? "win" : "loss",
-      quarters: { ours: null, opponent: null },
+      quarters: {
+        ours: [20, 15, 10, 15 + margin],
+        opponent: [15, 15, 15, 15],
+      },
       participants: now.draft.participants.map((p, n) => ({
         ...p,
         ...(n < 4 && { gamertag: `Tag_${people[n]?.[0]}`, is_ai: false }),
@@ -209,6 +212,12 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await expect(page.getByText(/^Of 28 matchups, 1 confirmed/)).toBeVisible();
   await expect(page.getByRole("slider")).toBeVisible();
   await look(page, "defence");
+
+  await page.goto(`${home}/results`);
+  await expect(
+    page.getByRole("row", { name: /Leading at half-time/ }),
+  ).toContainText("5–2");
+  await look(page, "results");
 
   await page.goto(`${home}/optimiser`);
   for (const [i, [name]] of people.entries())

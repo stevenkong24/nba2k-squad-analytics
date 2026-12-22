@@ -492,3 +492,28 @@ func TestReportsOfADateRange(t *testing.T) {
 		t.Errorf("%s overview snapshots", n)
 	}
 }
+
+func TestQuartersReport(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	periods := func(points ...int16) []*int16 {
+		out := make([]*int16, len(points))
+		for i := range points {
+			out[i] = &points[i]
+		}
+		return out
+	}
+	in := c.input(60, 50) // trailed at half-time
+	in.Quarters = games.Sides[[]*int16]{Ours: periods(10, 10, 20, 20), Opponent: periods(15, 15, 10, 10)}
+	id := c.record(in)
+	c.record(c.input(40, 50)) // without quarters
+	got := c.report("/quarters")
+	if at(got, "games") != 1.0 || at(got, "not_recorded_games") != 1.0 || at(got, "quarters", 0, "margin", "value") != -5.0 ||
+		at(got, "checkpoints", 0, "trailing", "wins") != 1.0 || at(got, "checkpoints", 0, "comebacks", 0, "game_id") != id {
+		t.Errorf("quarters %v", got)
+	}
+	c.do("POST", "/squads/"+c.squad+"/games/"+id+"/void", `{"reason":"x"}`, 200)
+	if got := c.report("/quarters"); at(got, "games") != 0.0 || at(got, "quarters", 0, "margin", "value") != nil {
+		t.Errorf("without the voided game %v", got)
+	}
+}

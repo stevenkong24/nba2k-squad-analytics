@@ -182,6 +182,15 @@ type metadata struct {
 	Quarters Sides[[]*int16] `json:"quarters"`
 }
 
+// QuartersOf reads the quarter scores from the metadata column of a game.
+func QuartersOf(column []byte) (Sides[[]*int16], error) {
+	var m metadata
+	if err := json.Unmarshal(column, &m); err != nil {
+		return m.Quarters, fmt.Errorf("read metadata: %w", err)
+	}
+	return m.Quarters, nil
+}
+
 func encodeMetadata(in Input) ([]byte, error) {
 	b, err := json.Marshal(metadata{in.Quarters})
 	if err != nil {
@@ -275,13 +284,13 @@ func complete(ctx context.Context, q *db.Queries, rows ...db.Game) ([]Game, erro
 	}
 	out, at := make([]Game, len(rows)), map[pgtype.UUID]*Game{}
 	for i, r := range rows {
-		var m metadata
-		if err := json.Unmarshal(r.Metadata, &m); err != nil {
-			return nil, fmt.Errorf("read metadata: %w", err)
+		quarters, err := QuartersOf(r.Metadata)
+		if err != nil {
+			return nil, err
 		}
 		out[i] = Game{ID: r.ID, SquadID: r.SquadID, Edition: r.Edition, IngestionID: r.IngestionID, Revision: r.Revision, Participants: []Player{}, UploadIDs: []pgtype.UUID{},
 			Input: Input{OurScore: &r.OurScore, OpponentScore: &r.OpponentScore, Result: &r.Result, EndedEarly: r.EndedEarly,
-				OpponentName: r.OpponentName, Quarters: m.Quarters},
+				OpponentName: r.OpponentName, Quarters: quarters},
 			PlayedAt: r.PlayedAt, VoidedAt: r.VoidedAt, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 		at[r.ID] = &out[i]
 	}

@@ -31,7 +31,7 @@ rebuilds derived data, `benchmark` measures reads, and `e2edb` empties the brows
 | `lineups` | Signatures and lineup membership | `db` |
 | `matchups` | Assignments and matchup classification | `db`, `audit` |
 | `analytics` | Formulas, aggregation, reliability, lineup scoring | Nothing internal; no I/O |
-| `reports` | Loads source rows, calls `analytics`, manages snapshots | `db`, `analytics`, `lineups`, `matchups` |
+| `reports` | Loads source rows, calls `analytics`, manages snapshots | `db`, `analytics`, `games`, `lineups`, `matchups` |
 | `audit` | Append-only change records | `db` |
 | `db` | Generated SQLC code | Nothing |
 | `dbtest`, `scratchdb` | Throwaway databases for tests and the benchmark | Nothing internal |

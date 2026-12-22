@@ -20,6 +20,7 @@ import { LineupPage } from "./pages/lineups/LineupPage";
 import { LineupsPage } from "./pages/lineups/LineupsPage";
 import { OptimiserPage } from "./pages/optimiser/OptimiserPage";
 import { OverviewPage } from "./pages/overview/OverviewPage";
+import { ResultsPage } from "./pages/results/ResultsPage";
 import { PlayerPage } from "./pages/players/PlayerPage";
 import { UploadBuild } from "./pages/builds/UploadBuild";
 import { CorrectGame } from "./pages/games/CorrectGame";
@@ -37,6 +38,7 @@ import { sections, type SectionPath } from "./sections";
 /** The page of each section. */
 const pages: Record<SectionPath, ReactNode> = {
   "": <OverviewPage />,
+  results: <ResultsPage />,
   lineups: <LineupsPage />,
   defence: <DefencePage />,
   records: <RecordsPage />,
