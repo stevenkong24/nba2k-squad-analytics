@@ -73,6 +73,8 @@ func TestVerify(t *testing.T) {
 		second(service.People(ctx, squad, "build", order, reports.Scope{})), second(service.Lineup(ctx, squad, lineup, reports.Scope{})),
 		second(service.Lineups(ctx, squad, reports.LineupSearch{Size: 2, Group: "build"}, order, reports.Scope{})),
 		second(service.Matchups(ctx, squad, reports.MatchupSearch{ConfirmedOnly: true}, reports.Scope{})),
+		second(service.Lines(ctx, squad, reports.Scope{})), second(service.Games(ctx, squad, "player", player, reports.Scope{})),
+		second(service.Ratings(ctx, squad, reports.Scope{})),
 	} {
 		if err != nil {
 			t.Fatalf("report %d: %v", i, err)
@@ -93,7 +95,7 @@ func TestVerify(t *testing.T) {
 		err := verify(ctx, pool, dir, repair, &out)
 		return out.String(), err
 	}
-	if out, err := check(false); err != nil || !strings.Contains(out, "8 current snapshots checked, 0 problems") {
+	if out, err := check(false); err != nil || !strings.Contains(out, "11 current snapshots checked, 0 problems") {
 		t.Fatalf("a sound database: %v\n%s", err, out)
 	}
 

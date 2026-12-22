@@ -74,6 +74,10 @@ func (s *Service) again(ctx context.Context, row db.AnalyticsSnapshot) (Report, 
 		return s.Overview(ctx, row.SquadID, Scope{})
 	case "ratings":
 		return s.Ratings(ctx, row.SquadID, Scope{})
+	case "lines":
+		return s.Lines(ctx, row.SquadID, Scope{})
+	case playerKind + "_games", buildKind + "_games":
+		return s.Games(ctx, row.SquadID, strings.TrimSuffix(row.SubjectType, "_games"), row.SubjectKey, Scope{})
 	case playerKind, buildKind:
 		return s.Person(ctx, row.SquadID, row.SubjectType, row.SubjectKey, Scope{})
 	case lineupKind:
