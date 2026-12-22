@@ -60,7 +60,7 @@ test("a goal shows its samples and says met, missed or not recorded", async () =
   const row = await screen.findByRole("row", {
     name: /Field goals: at least 45\.0%/,
   });
-  expect(row.textContent).toContain("50.0%2 games");
+  expect(row.textContent).toContain("50.0%");
   expect(row.textContent).toContain("1 game without a value");
   expect(row.textContent).toContain("1–0");
   expect(

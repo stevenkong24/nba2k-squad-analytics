@@ -13,12 +13,8 @@ its result are seen together. The fifth slot shows the AI player with a dashed o
 totals. Everything else stays dark and plain. Use the court only where a lineup is the subject. The
 overview always shows it: empty until four players have a game together, then with a lineup even when it is too early to rank.
 
-The **range bar** stops small samples from looking like facts. It draws a win rate as its likely range on a shared 0–100
-scale:
-
-- Solid bar: the 95% interval. More games make it shorter.
-- White mark: the adjusted win rate used for ranking.
-- Dashed outline without a mark: fewer than 5 games, so not ranked.
+Numbers are **plain**. A win rate is won–lost and a percentage, without a prediction of the true rate. The number of games stands once, with
+the record. A number repeats it only when some of those games lack the value: "in 6 of 8 games". (The sample screen still shows the older range bars.)
 
 Put the evidence for a choice directly under the control that changes it.
 
@@ -47,8 +43,7 @@ The four series colours were chosen by simulating protanopia, deuteranopia and t
 | State | Shown as |
 |---|---|
 | Win, loss | Filled bar above the line with `+`, outlined bar below it with `−` |
-| Reliability | The words High, Moderate, Low or Too few games |
-| Not ranked | "Not ranked" instead of an adjusted rate |
+| Not ranked | A separate table without ranks, or "Not ranked" |
 | Missing | "Not recorded" or the reason. Never 0, a dash or an empty cell |
 | Estimate | "(est.)" after the value |
 
@@ -70,12 +65,13 @@ Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default brow
 
 ## Charts
 
-- A chart is only for change over time (`TrendChart`) and for win rates on one scale (`WinRange`). Use a table for the rest.
+- A chart is only for change over time (`TrendChart`). Use a table for the rest.
 - Every axis includes zero, so none is ever cut off. Axes are labelled, and there is only one vertical axis.
 - A missing value lifts the pen. Never draw it as zero, and never join the points on either side of it.
-- The trend line covers up to ten games. Small grey dots are single games. A hollow mark rests on fewer than 5 games.
-- The value, games and reliability of the chosen point are written below the chart. Arrow keys, pointer and touch all move it.
+- The trend line covers up to ten games. Small grey dots are single games.
+- The value of the chosen point is written below the chart. Arrow keys, pointer and touch all move it.
 - "Show as a table" holds the same numbers.
+- Leave out a column of differences while none has 5 games on both sides.
 - "Best" in a comparison needs at least 5 games on every side, and a metric where more or less is clearly better.
 
 ## Components
@@ -84,15 +80,14 @@ In `frontend/src/components/`. Use these before writing a new one.
 
 | Component | Use |
 |---|---|
-| `MetricValue` | Any number from analytics. Takes the API's whole metric, so games and reliability always show |
-| `Reliability` | The reliability words on their own |
+| `MetricValue` | Any number from analytics. Takes the API's whole metric and the number of games of its record, so a partial sample always shows |
 | `Table` | Any list. The API sorts and pages, or the browser sorts by a column's `value` when every row is loaded; an empty cell reads "Not recorded" |
 | `Filters` | Dropdown filters above a list |
 | `Form`, `TextField`, `SelectField` | Forms. API errors appear beside the field they name, or above the button |
 | `Dialog` | A short task on top of a page. Open while rendered |
 | `Button`, `LinkButton` | `main` once per view, `plain`, or `danger` for destructive actions. `LinkButton` goes to another page |
 | `Section` | A part of a page with its own request. Its failure leaves the rest usable |
-| `Evidence`, `WinRange`, `recordColumns` | A record in words, as a range, or as table columns |
+| `RecordLine`, `recordColumns` | A record in words, or as table columns |
 | `MetricList`, `Trend` | All metrics of a subject, each opening its trend |
 | `TrendChart` | One metric over time |
 | `Court` | A lineup on the floor |

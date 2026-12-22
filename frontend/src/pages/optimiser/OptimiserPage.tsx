@@ -20,7 +20,7 @@ import { show, type formats } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Failure, Loading } from "../../components/states";
 import { Table } from "../../components/Table";
-import { gamesLabel, wins } from "../../components/WinRange";
+import { gamesLabel, wins } from "../../components/Record";
 import { useUrlState } from "../../urlState";
 import { useBuilds, useMembers } from "../builds/queries";
 import { positions } from "../import/gameDraft";

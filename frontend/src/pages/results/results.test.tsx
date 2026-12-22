@@ -106,7 +106,7 @@ test("wins stand beside losses, and only enough games give a difference", async 
   table = await screen.findByRole("region", { name: "Wins and losses" });
   row = within(table).getByRole("row", { name: /^Turnovers/ });
   expect(row.textContent).toContain("No games yet");
-  expect(row.textContent).toContain("Too few games to compare");
+  expect(table.textContent).not.toContain("Difference");
 });
 
 test("quarters show their sample, leads their record, and lost leads their game", async () => {
@@ -119,7 +119,7 @@ test("quarters show their sample, leads their record, and lost leads their game"
   });
   const last = within(table).getByRole("row", { name: /Q4/ });
   expect(last.textContent).toContain("−2.0");
-  expect(last.textContent).toContain("6 games");
+  expect(screen.getByText("6 games")).toBeTruthy();
   expect(document.body.textContent).toContain(
     "Left out: 1 game that ended early, 2 games without quarter scores.",
   );
@@ -172,7 +172,7 @@ test("close games show the record and the chosen metric of each player", async (
     name: "Players in close games",
   });
   expect(players.textContent).toContain("22.0");
-  expect(players.textContent).toContain("Too few games to compare");
+  expect(players.textContent).not.toContain("Difference");
   expect(
     screen.getByRole("region", { name: "Record in close games" }).textContent,
   ).toContain("1–1");

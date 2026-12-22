@@ -3,7 +3,7 @@ import { recordColumns } from "../../components/analytics";
 import { MetricValue, show } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table } from "../../components/Table";
-import { gamesLabel } from "../../components/WinRange";
+import { gamesLabel } from "../../components/Record";
 
 type Row = { label: string; summary: Summary };
 
@@ -36,9 +36,13 @@ export function ScoringBalance() {
                   key: "margin",
                   label: "Margin",
                   numeric: true,
-                  cell: ({ summary: { metrics } }) =>
+                  cell: ({ summary: { metrics, record } }) =>
                     metrics.margin && (
-                      <MetricValue metric={metrics.margin} format="signed" />
+                      <MetricValue
+                        games={record.games}
+                        metric={metrics.margin}
+                        format="signed"
+                      />
                     ),
                 },
                 ...recordColumns<Row>((r) => r.summary.record),

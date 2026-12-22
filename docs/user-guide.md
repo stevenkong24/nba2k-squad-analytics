@@ -53,8 +53,8 @@ Nothing is deleted. The game's history shows each change with its old and new va
 
 ## 5. Read the statistics
 
-- **The number of games stands beside every value.** Fewer than 5 games is *Too few games*: shown, but never ranked or recommended.
-  5 to 14 games is *Low* reliability, 15 to 29 *Moderate*, and 30 or more *High*. With low reliability, expect numbers to move a lot.
+- **The number of games stands once, with the record.** A value that some of those games lack says so, such as "in 6 of 8 games". Fewer than 5 games
+  is shown, but never ranked or recommended.
 - **Click a column header** under *Performance* to sort by it, and again to turn the order. Ranks stay as they are.
 - **Game Score** sums up a box score in one number, in points: scoring, rebounds, assists, steals and blocks add; misses, turnovers and
   fouls subtract.
@@ -81,9 +81,7 @@ Nothing is deleted. The game's history shows each change with its old and new va
 - **How it went**, on a game's page, tells the game in a few sentences from its quarter scores and names the best line.
 - **Records** holds the hall of fame and hall of shame (the three best and worst single games for each statistic), each player's
   double-doubles, triple-doubles and 30 and 40 point games, awards for each month (5 games needed), running totals with the next milestone, and every game line. Click a column there to find team highs and lows.
-- **Adjusted win rate** decides the order of lists. It pulls short records towards your squad's average, so 2–0 doesn't beat 30–15.
-- The **bar** behind a win rate is the range in which the true win rate probably lies. Two long bars that overlap mean that
-  nobody knows yet which one is better.
+- **Lists by win rate** let a short record count for less, so 2–0 doesn't beat 30–15.
 - **Not recorded** is not zero. Averages use only games in which the value is known.
 - **(est.)** marks a number that rests on an assumption.
 - **With and without a teammate** shows what happened together, not what caused it.

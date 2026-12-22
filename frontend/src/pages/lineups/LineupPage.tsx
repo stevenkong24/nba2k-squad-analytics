@@ -15,7 +15,7 @@ import { Court } from "../../components/Court";
 import { MetricValue, show } from "../../components/MetricValue";
 import { Failure, Loading } from "../../components/states";
 import { Table } from "../../components/Table";
-import { Evidence } from "../../components/WinRange";
+import { RecordLine } from "../../components/Record";
 import { metric, teamMetrics } from "../../metrics";
 
 type Member = LineupDetail["member_summaries"][number];
@@ -57,7 +57,7 @@ export function LineupPage() {
             })}
           />
           <div>
-            <Evidence record={l.record} />
+            <RecordLine record={l.record} />
             <p className="mt-3 max-w-prose text-quiet">
               {size === 4
                 ? "Four of your players are named here. The fifth is usually the AI player, whose statistics are left out of these numbers, but whose play still affects the result."
@@ -69,7 +69,11 @@ export function LineupPage() {
       </div>
       <section>
         <h2 className="mb-2 text-section">Team averages</h2>
-        <MetricList values={l.metrics} keys={teamMetrics} />
+        <MetricList
+          values={l.metrics}
+          games={l.record.games}
+          keys={teamMetrics}
+        />
       </section>
       <section>
         <h2 className="text-section">Each member in these games</h2>
@@ -101,6 +105,7 @@ export function LineupPage() {
                 cell: (m: Member) =>
                   m.metrics[key] && (
                     <MetricValue
+                      games={l.record.games}
                       metric={m.metrics[key]}
                       format={metric(key).format}
                     />

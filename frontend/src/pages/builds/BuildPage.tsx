@@ -21,7 +21,7 @@ import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Failure, Loading } from "../../components/states";
 import { Table } from "../../components/Table";
-import { Evidence } from "../../components/WinRange";
+import { orderNote, RecordLine } from "../../components/Record";
 import { buildMetrics, defenceMetrics, metric } from "../../metrics";
 import { readOnly } from "../../published/mode";
 import { Screenshots } from "../import/review";
@@ -86,9 +86,10 @@ export function BuildPage() {
             </p>
           ) : (
             <div className="grid grid-cols-1 gap-6">
-              <Evidence record={data.record} />
+              <RecordLine record={data.record} />
               <MetricList
                 values={data.metrics}
+                games={data.record.games}
                 keys={buildMetrics}
                 notes={{ matchup_plus_minus: matchupLabel(data.matchups) }}
               />
@@ -121,8 +122,7 @@ function Compatibility({
     <section>
       <h2 className="text-section">Teammates' builds</h2>
       <p className="max-w-prose text-note text-quiet">
-        How this build did next to each other build, by adjusted win rate. Pairs
-        with fewer than 5 games are last and have no rank.
+        How this build did next to each other build. {orderNote}
       </p>
       {(data.compatibility ?? []).length === 0 ? (
         <p className="py-3 text-quiet">No games with another build.</p>
@@ -180,6 +180,7 @@ function Defence({ buildId }: { buildId: string }) {
                   <dd>
                     {item.metrics[key] && (
                       <MetricValue
+                        games={item.games}
                         metric={item.metrics[key]}
                         format={metric(key).format}
                       />

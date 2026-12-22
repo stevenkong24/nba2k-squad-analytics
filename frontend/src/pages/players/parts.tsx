@@ -20,7 +20,7 @@ import { Filters } from "../../components/Filters";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table, type Column } from "../../components/Table";
-import { adjustedNote, gamesLabel } from "../../components/WinRange";
+import { orderNote, gamesLabel } from "../../components/Record";
 import { metric, playerMetrics } from "../../metrics";
 
 /** Whom matchup numbers rest on. Shown beside every one of them. */
@@ -59,6 +59,7 @@ export function Positions({ positions }: { positions: Person["positions"] }) {
             cell: (p: Person["positions"][number]) =>
               p.metrics[key] && (
                 <MetricValue
+                  games={p.record.games}
                   metric={p.metrics[key]}
                   format={metric(key).format}
                 />
@@ -72,12 +73,10 @@ export function Positions({ positions }: { positions: Person["positions"] }) {
 
 const rankable = ["win_rate", ...playerMetrics];
 
-/** What the columns of a record sort by. The likely range has no single value. */
+/** What the columns of a record sort by. */
 const recordValues: Record<string, (e: Entry) => number | null> = {
   record: (e) => e.record.wins,
   win_rate: (e) => e.record.win_rate.value,
-  adjusted: (e) => e.record.adjusted_win_rate,
-  reliability: (e) => e.record.games,
 };
 
 /** Players or builds in order of the metric in the address. Those with too few games follow in their own table. */
@@ -132,14 +131,18 @@ export function Ranking({
       value: (e: Entry) => e.metrics[key]?.value,
       cell: (e: Entry) =>
         e.metrics[key] && (
-          <MetricValue metric={e.metrics[key]} format={metric(key).format} />
+          <MetricValue
+            games={e.record.games}
+            metric={e.metrics[key]}
+            format={metric(key).format}
+          />
         ),
     })),
   ];
   return (
     <Section
       title="Performance"
-      note={name === "win_rate" ? adjustedNote : undefined}
+      note={name === "win_rate" ? orderNote : undefined}
       query={query}
     >
       {({ data, names }) => {

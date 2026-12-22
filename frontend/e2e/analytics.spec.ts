@@ -51,7 +51,7 @@ test("every analytics page works on real games, on a desktop and a phone", async
   ).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Consistency of Points" }),
-  ).toContainText("7 games");
+  ).toContainText("7");
   await look(page, "players");
   await page.goto(`${home}/builds?position=PG`);
   await expect(
@@ -136,10 +136,10 @@ test("every analytics page works on real games, on a desktop and a phone", async
   ).toContainText("In losses (2 games)");
   await expect(
     page.getByRole("region", { name: "Players in close games" }),
-  ).toContainText("3 games");
+  ).toContainText("20.0");
   await expect(
     page.getByRole("region", { name: "Players by game of the session" }),
-  ).toContainText("4 games"); // the fourth to the seventh
+  ).toContainText("Fourth and later");
   await expect(
     page.getByRole("region", { name: "Results by scoring balance" }),
   ).toBeVisible();

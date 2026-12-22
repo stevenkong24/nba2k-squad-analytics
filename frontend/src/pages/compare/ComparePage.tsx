@@ -22,14 +22,7 @@ import { Button } from "../../components/Button";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table, type Column } from "../../components/Table";
-import {
-  Adjusted,
-  adjustedNote,
-  gamesLabel,
-  WinRange,
-  wins,
-  WinScale,
-} from "../../components/WinRange";
+import { gamesLabel, wins } from "../../components/Record";
 import { metric, playerMetrics, teamMetrics } from "../../metrics";
 import { useUrlState } from "../../urlState";
 import { edition, useAttributes, useBuilds } from "../builds/queries";
@@ -162,7 +155,7 @@ export function ComparePage() {
           Choose two to four to see them side by side.
         </p>
       ) : (
-        <Section title="Side by side" note={adjustedNote} query={report}>
+        <Section title="Side by side" query={report}>
           {(r) => <SideBySide kind={kind} report={r} />}
         </Section>
       )}
@@ -183,20 +176,15 @@ function SideBySide({
   const rows: Row[] = [
     { key: "record", label: "Won–lost", cell: (i) => wins(i.record) },
     {
-      key: "adjusted",
-      label: "Adjusted win rate",
-      cell: (i) => (
-        <span className="inline-block w-full">
-          <Adjusted record={i.record} />
-          <WinScale />
-          <WinRange record={i.record} />
-        </span>
-      ),
-    },
-    {
       key: "win_rate",
       label: "Win rate",
-      cell: (i) => <MetricValue metric={i.record.win_rate} format="percent" />,
+      cell: (i) => (
+        <MetricValue
+          games={i.record.games}
+          metric={i.record.win_rate}
+          format="percent"
+        />
+      ),
     },
     ...keys.map((key): Row => {
       const top = best(items, key);
@@ -208,7 +196,11 @@ function SideBySide({
           return (
             m && (
               <>
-                <MetricValue metric={m} format={metric(key).format} />
+                <MetricValue
+                  games={i.record.games}
+                  metric={m}
+                  format={metric(key).format}
+                />
                 {top !== null && m.value === top && (
                   <span className="block text-note font-semibold text-accent">
                     Best

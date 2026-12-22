@@ -6,10 +6,9 @@ import {
   type Spread,
 } from "../../api/analytics";
 import { PlayerLink } from "../../components/analytics";
-import { Reliability, show } from "../../components/MetricValue";
+import { show } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table } from "../../components/Table";
-import { gamesLabel } from "../../components/WinRange";
 
 type Row = { id: string; spread: Spread };
 
@@ -122,13 +121,10 @@ function Spreads({
                 : `${s[key]} of ${s.sample_size}`,
         })),
         {
-          key: "evidence",
-          label: "Evidence",
-          cell: ({ spread: s }) => (
-            <span className="whitespace-nowrap">
-              {gamesLabel(s.sample_size)}, <Reliability tier={s.reliability} />
-            </span>
-          ),
+          key: "games",
+          label: "Games",
+          numeric: true,
+          cell: ({ spread: s }) => s.sample_size,
         },
       ]}
     />

@@ -19,7 +19,7 @@ import { DateRange } from "../../components/DateRange";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table } from "../../components/Table";
-import { gamesLabel } from "../../components/WinRange";
+import { gamesLabel } from "../../components/Record";
 import { metric, teamMetrics } from "../../metrics";
 
 /** What the squad's wins and losses have in common. */
@@ -69,7 +69,10 @@ export function ResultsPage() {
                 No games with quarter scores yet.
               </p>
             ) : (
-              <ByQuarter data={data} />
+              <>
+                <p className="text-quiet">{gamesLabel(data.games)}</p>
+                <ByQuarter data={data} />
+              </>
             )}
             <LeftOut data={data} />
           </>
@@ -105,7 +108,13 @@ function WinsAndLosses({ data }: { data: Outcomes }) {
     cell: (name: string) => {
       const value = data[key].metrics[name];
       return (
-        value && <MetricValue metric={value} format={metric(name).format} />
+        value && (
+          <MetricValue
+            games={data[key].record.games}
+            metric={value}
+            format={metric(name).format}
+          />
+        )
       );
     },
   });
@@ -118,14 +127,18 @@ function WinsAndLosses({ data }: { data: Outcomes }) {
         { key: "metric", label: "Metric", cell: (name) => metric(name).label },
         side("In wins", "won"),
         side("In losses", "lost"),
-        {
-          key: "difference",
-          label: "Difference",
-          numeric: true,
-          cell: (name) => (
-            <Difference value={data.difference[name]} name={name} />
-          ),
-        },
+        ...(Object.keys(data.difference).length > 0
+          ? [
+              {
+                key: "difference",
+                label: "Difference",
+                numeric: true,
+                cell: (name: string) => (
+                  <Difference value={data.difference[name]} name={name} />
+                ),
+              },
+            ]
+          : []),
       ]}
     />
   );
@@ -143,19 +156,29 @@ function ByQuarter({ data }: { data: Quarters }) {
           key: "margin",
           label: "Margin",
           numeric: true,
-          cell: (q) => <MetricValue metric={q.margin} format="signed" />,
+          cell: (q) => (
+            <MetricValue games={data.games} metric={q.margin} format="signed" />
+          ),
         },
         {
           key: "scored",
           label: "Scored",
           numeric: true,
-          cell: (q) => <MetricValue metric={q.scored} format="number" />,
+          cell: (q) => (
+            <MetricValue games={data.games} metric={q.scored} format="number" />
+          ),
         },
         {
           key: "conceded",
           label: "Conceded",
           numeric: true,
-          cell: (q) => <MetricValue metric={q.conceded} format="number" />,
+          cell: (q) => (
+            <MetricValue
+              games={data.games}
+              metric={q.conceded}
+              format="number"
+            />
+          ),
         },
         ...(
           [

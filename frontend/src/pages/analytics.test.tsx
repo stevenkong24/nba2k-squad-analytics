@@ -203,7 +203,7 @@ test("a lineup stands on the court from its first game, without a rank", async (
   });
   const court = await screen.findByRole("list", { name: /on the court/ });
   expect(court.textContent).toContain("Sniper");
-  expect(screen.getAllByText(/Only 1 game, so not ranked/)).toHaveLength(2);
+  expect(screen.getAllByText(/Won \d of 1 game/)).toHaveLength(2);
 });
 
 test("the overview names no leader before five games, and a failed part leaves the rest", async () => {
@@ -221,7 +221,7 @@ test("the overview names no leader before five games, and a failed part leaves t
   expect(await screen.findByText(/No lineup has a game yet/)).toBeTruthy();
   expect((await screen.findByRole("alert")).textContent).toContain("Trouble");
   expect(await screen.findByText(/2 screenshots wait/)).toBeTruthy();
-  expect(text()).toContain("Only 3 games, so not ranked");
+  expect(text()).toContain("of 3 games");
   expect(text()).toContain("don't add up");
 });
 
@@ -468,6 +468,7 @@ test("a build with games shows positions, compatibility and labelled matchups", 
   const pairs = screen.getByRole("region", { name: "Teammates' builds" });
   expect(pairs.textContent).toContain("Not ranked");
   expect(pairs.textContent).toContain("1–2");
+  expect(text()).not.toMatch(/Reliability|Adjusted|probably/);
 });
 
 test("lineups with few games are in their own group, and two can be compared", async () => {
@@ -485,7 +486,7 @@ test("lineups with few games are in their own group, and two can be compared", a
   const rest = screen.getByRole("region", { name: "Unranked lineups" });
   expect(ranked.textContent).toContain("PG Ayo (Sniper), C Bea (Lock)");
   expect(within(rest).queryByText("Rank")).toBeNull();
-  expect(text()).toContain("pulls a short record towards");
+  expect(text()).toContain("5 games are needed for a rank");
   screen.getAllByRole("checkbox").forEach((box) => fireEvent.click(box));
   expect(
     screen
@@ -516,7 +517,7 @@ test("a lineup explains the fifth teammate", async () => {
     await screen.findByText(/Who else was on the team differs/),
   ).toBeTruthy();
   expect(text()).toContain("Nobody else from the squad");
-  expect(text()).toContain("Only 2 games, so not ranked");
+  expect(text()).toContain("of 2 games");
 });
 
 test("nothing is called best on a small or missing sample, and fewer turnovers are better", () => {

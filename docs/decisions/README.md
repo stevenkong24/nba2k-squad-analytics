@@ -123,3 +123,10 @@ On 2026-12-22 the owner chose that teammates see months in the published copy, w
 build and defence pages ask for in each calendar month with dated games. A month is the publisher's: its answers are stored under its first and last day,
 so every reader sees the same numbers. Any other range in the address shows a message instead of the page.
 **Cost:** each month makes the file larger and publishing slower (#118 has the measurements), and other ranges and pages still need the app itself.
+
+## 22. Plain numbers in the interface
+
+On 2026-12-22 the owner found the likely range of the win rate, the adjusted rate and the games and reliability under every number unnecessary. The
+interface now shows records and averages as they are, and the number of games once. The API still returns all of it, because the order of lists,
+the rule of 5 games and the optimiser use it.
+**Cost:** a page no longer says how much a number could still move. Nothing with fewer than 5 games is ranked, as before.

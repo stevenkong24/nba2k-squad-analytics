@@ -9,7 +9,7 @@ import { Filters } from "../../components/Filters";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table } from "../../components/Table";
-import { gamesLabel } from "../../components/WinRange";
+import { gamesLabel } from "../../components/Record";
 import { metric, playerMetrics } from "../../metrics";
 
 const places = ["First", "Second", "Third", "Fourth and later"];
@@ -76,6 +76,7 @@ export function GameOfSession() {
                           )?.metrics[name];
                           return value ? (
                             <MetricValue
+                              games={i.team.record.games}
                               metric={value}
                               format={metric(name).format}
                             />

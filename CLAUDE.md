@@ -61,7 +61,7 @@ Docker Compose.
 - Lineup identity is player + build + position played for every member, independent of order.
 - Matchups are confirmed, assumed or unavailable. Never store or present an assumption as confirmed.
 - Never describe plus/minus as an individual defensive measure.
-- Every comparison shows its sample size. Fewer than 5 games is never ranked or recommended.
+- A page shows how many games its numbers rest on once, and a number that rests on fewer says so. Fewer than 5 games is never ranked or recommended.
 
 ## Database
 
@@ -89,7 +89,7 @@ Docker Compose.
 
 - Dark, dense sports-analytics style. No decorative charts, gradient filler or walls of cards.
 - Use only the tokens in `frontend/src/index.css`. Tailwind's own colours and text sizes are switched off.
-- Every view has loading, empty, error and success states, works by keyboard and shows sample sizes.
+- Every view has loading, empty, error and success states and works by keyboard.
 - Use the UI UX Pro Max skill for design decisions, and Frontend Design if it is installed.
 
 ## Testing

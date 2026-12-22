@@ -19,7 +19,7 @@ import { Filters } from "../../components/Filters";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table } from "../../components/Table";
-import { gamesLabel } from "../../components/WinRange";
+import { gamesLabel } from "../../components/Record";
 import { defenceMetrics, metric } from "../../metrics";
 import { useUrlState } from "../../urlState";
 import { positions } from "../import/gameDraft";
@@ -186,6 +186,7 @@ function Defenders({ data, names }: { data: MatchupReport; names: Names }) {
             cell: (d: Defence) =>
               d.metrics[key] && (
                 <MetricValue
+                  games={d.games}
                   metric={d.metrics[key]}
                   format={metric(key).format}
                 />
@@ -231,7 +232,11 @@ function Grid({ items, name }: { items: Defence[]; name: string }) {
             const m = d?.metrics[name];
             return d && m ? (
               <>
-                <MetricValue metric={m} format={metric(name).format} />
+                <MetricValue
+                  games={d.games}
+                  metric={m}
+                  format={metric(name).format}
+                />
                 <span className="block text-note text-quiet">
                   {d.coverage.confirmed} confirmed, {d.coverage.assumed} assumed
                 </span>

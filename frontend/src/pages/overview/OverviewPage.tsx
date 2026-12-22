@@ -34,14 +34,7 @@ import { Court } from "../../components/Court";
 import { Section } from "../../components/Section";
 import { Failure, Loading } from "../../components/states";
 import { Table } from "../../components/Table";
-import {
-  adjustedNote,
-  Evidence,
-  gamesLabel,
-  WinRange,
-  wins,
-  WinScale,
-} from "../../components/WinRange";
+import { RecordLine, gamesLabel, wins } from "../../components/Record";
 import { teamMetrics } from "../../metrics";
 
 export function OverviewPage() {
@@ -169,7 +162,7 @@ function Summary({ overview: o }: { overview: Overview }) {
     <>
       <div className="grid gap-x-12 gap-y-9 lg:grid-cols-[7fr_5fr]">
         <section aria-label="Record">
-          <Evidence record={o.record} />
+          <RecordLine record={o.record} />
           <p className="mt-3 text-quiet">
             <SquadLink to="games">{gamesLabel(o.record.games)}</SquadLink>,{" "}
             {wins(o.record)}
@@ -202,7 +195,11 @@ function Summary({ overview: o }: { overview: Overview }) {
       </div>
       <section>
         <h2 className="mb-2 text-section">Team averages</h2>
-        <MetricList values={o.metrics} keys={teamMetrics} />
+        <MetricList
+          values={o.metrics}
+          games={o.record.games}
+          keys={teamMetrics}
+        />
       </section>
     </>
   );
@@ -329,7 +326,7 @@ function Lineups() {
   });
   const [chosen, setChosen] = useState<string>();
   return (
-    <Section title="Pick a lineup" note={adjustedNote} query={query}>
+    <Section title="Pick a lineup" query={query}>
       {({ data, names }) => {
         const first = data.items[0];
         if (!first)
@@ -346,9 +343,6 @@ function Lineups() {
               members={courtMembers(current, names)}
             />
             <div>
-              <div className="px-3">
-                <WinScale />
-              </div>
               <fieldset>
                 <legend className="sr-only">Lineup</legend>
                 {data.items.map((l) => (
@@ -380,9 +374,6 @@ function Lineups() {
                         {wins(l.record)}
                       </span>
                     </span>
-                    <span className="mt-1.5 block">
-                      <WinRange record={l.record} />
-                    </span>
                   </label>
                 ))}
               </fieldset>
@@ -390,7 +381,7 @@ function Lineups() {
                 aria-live="polite"
                 className="mt-4 border-t border-line px-3 pt-4"
               >
-                <Evidence record={current.record} />
+                <RecordLine record={current.record} />
                 <SquadLink to={`lineups/${current.id}`}>
                   Open this lineup
                 </SquadLink>

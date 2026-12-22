@@ -63,7 +63,7 @@ erDiagram
 | 10 | Every correction is audited with before, after and reason | Same transaction as the change |
 | 11 | Any change to verified data invalidates derived analytics | Trigger on `squads.data_revision` |
 | 12 | Assumed matchups are never stored or shown as confirmed | Check constraint; derived at read time |
-| 13 | Comparative statistics always carry a sample size | API response types |
+| 13 | Comparative statistics always carry a sample size; the interface shows it once, and again where a value has fewer games | API response types; `MetricValue` |
 
 ## Lineup identity
 
