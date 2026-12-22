@@ -25,6 +25,7 @@ import {
   recordLabel,
   recordValue,
 } from "../records/RecordsPage";
+import { AwardList } from "../records/Awards";
 import { sessionTitle, times } from "./parts";
 
 /** The recap of one evening. It says what happened, on too few games to say more. */
@@ -61,6 +62,12 @@ export function SessionPage() {
           <Highlights data={data} names={names} />
         </Part>
       </div>
+      <Part
+        title="Awards"
+        note="For what happened in this session, however few games it had."
+      >
+        <AwardList awards={data.awards} names={names} />
+      </Part>
       <Part title="Players">
         <Players data={data} names={names} />
       </Part>

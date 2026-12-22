@@ -119,6 +119,18 @@ A recap uses the same formulas, on few games. It describes what happened and ran
 value. The best and worst lines are the highest and lowest Game Score, shared when equal. Records are the places its games
 hold now among all games, not on that evening. A lineup is everybody of the squad who played a game together.
 
+### Awards
+
+| Award | Highest |
+|---|---|
+| Player | Mean Game Score |
+| Top scorer | Points per game |
+| Best matchup | Mean matchup plus/minus. It says in how many games the matchup was assumed, and is not an individual defensive measure |
+| Most improved | Mean Game Score minus the mean of all of the player's earlier dated games, of which it takes 5. Only when it rose |
+
+A session gives them for what happened, however few the games. A calendar month, in the reader's time zone, needs 5 games with the value in that
+month. Equal values share an award, and nobody gets one without a value.
+
 ### Game of the session
 
 Games are split by their place in the session: first, second, third, and fourth or later. The team and player formulas are applied to each group.

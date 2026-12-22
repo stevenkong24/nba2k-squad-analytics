@@ -59,6 +59,7 @@ export function open(path: string, answers: Record<string, () => unknown>) {
         },
       }),
       "GET /squads/s/analytics/careers": () => noReport,
+      "GET /squads/s/analytics/awards": () => noReport,
       "GET /squads/s/analytics/players": () => noReport,
       "GET /squads/s/analytics/builds": () => noReport,
       "GET /squads/s/analytics/ratings": () => noReport,

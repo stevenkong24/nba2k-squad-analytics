@@ -20,6 +20,7 @@ import { Section } from "../../components/Section";
 import { Table, type Column } from "../../components/Table";
 import { metric } from "../../metrics";
 import { useUrlState } from "../../urlState";
+import { MonthlyAwards } from "./Awards";
 import { CareerTotals } from "./CareerTotals";
 import { logColumns, signed } from "../builds/GameLog";
 
@@ -206,6 +207,7 @@ export function RecordsPage() {
           )
         }
       </Section>
+      <MonthlyAwards />
       <CareerTotals />
       <Section
         title="Every game line"

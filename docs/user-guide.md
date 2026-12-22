@@ -72,11 +72,11 @@ Nothing is deleted. The game's history shows each change with its old and new va
 - **Results** compares your averages in wins and in losses, your record when one player carries the scoring, and everybody's numbers in close games and in the others and in the first, second and later games of an evening, and shows when you win and lose: points for each quarter, your record when leading or trailing at half-time and after
   three quarters, and the games you came back in or let slip.
 - **Consistency**, on *Players*, shows whether somebody plays about the same every night or swings between big and poor games.
-- **Sessions**, a button on *Games*, recaps an evening: its games, everybody's totals and averages, the best and worst line and any records.
+- **Sessions**, a button on *Games*, recaps an evening: its games, everybody's totals and averages, awards, the best and worst line and any records.
   Games less than 4 hours apart belong together, also past midnight.
 - **How it went**, on a game's page, tells the game in a few sentences from its quarter scores and names the best line.
 - **Records** holds the hall of fame and hall of shame (the three best and worst single games for each statistic), each player's
-  double-doubles, triple-doubles and 30 and 40 point games, running totals with the next milestone, and every game line. Click a column there to find team highs and lows.
+  double-doubles, triple-doubles and 30 and 40 point games, awards for each month (5 games needed), running totals with the next milestone, and every game line. Click a column there to find team highs and lows.
 - **Adjusted win rate** decides the order of lists. It pulls short records towards your squad's average, so 2–0 doesn't beat 30–15.
 - The **bar** behind a win rate is the range in which the true win rate probably lies. Two long bars that overlap mean that
   nobody knows yet which one is better.

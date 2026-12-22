@@ -565,6 +565,13 @@ func TestSessionReports(t *testing.T) {
 		len(at(one, "lineups", 0, "members").([]any)) != 4 {
 		t.Errorf("session %v", one)
 	}
+	if got := c.report("/awards?tz=America/New_York"); len(at(got, "items").([]any)) != 1 || at(got, "items", 0, "month") != "2026-12" || at(got, "items", 0, "games") != 3.0 ||
+		len(at(got, "items", 0, "awards").([]any)) != 0 { // three games are too few
+		t.Errorf("awards %v", got)
+	}
+	if got := fields(c.do("GET", "/squads/"+c.squad+"/analytics/awards?tz=Nowhere", "", 422)); got != "tz" {
+		t.Errorf("a wrong zone: %s", got)
+	}
 	// A voided game leaves its session, which is now known by the next one.
 	c.do("POST", "/squads/"+c.squad+"/games/"+ids[0]+"/void", `{"reason":"x"}`, 200)
 	c.do("GET", "/squads/"+c.squad+"/analytics/sessions/"+ids[0], "", 404)
