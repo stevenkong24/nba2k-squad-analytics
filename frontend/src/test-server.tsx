@@ -60,7 +60,14 @@ export function open(path: string, answers: Record<string, () => unknown>) {
       }),
       "GET /squads/s/analytics/goals": () => ({
         names: { players: {}, builds: {} },
-        data: { items: [], guest_games: 0, ended_early_games: 0 },
+        data: {
+          items: [],
+          needed: 5,
+          wins: 0,
+          losses: 0,
+          guest_games: 0,
+          ended_early_games: 0,
+        },
       }),
       "GET /squads/s/analytics/careers": () => noReport,
       "GET /squads/s/analytics/awards": () => noReport,

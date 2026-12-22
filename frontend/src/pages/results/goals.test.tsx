@@ -35,6 +35,7 @@ const goals = () => ({
         metric: "fg_pct",
         direction: "at_least",
         target: 0.45,
+        automatic: false,
         met: { value: 0.5, sample_size: 2, reliability: "insufficient" },
         when_met: record(1, 1),
         when_missed: record(0, 1),
@@ -46,6 +47,9 @@ const goals = () => ({
         ],
       },
     ],
+    needed: 5,
+    wins: 5,
+    losses: 4,
     guest_games: 0,
     ended_early_games: 0,
   },
@@ -95,7 +99,7 @@ test("a wrong number stays in the form, and so does what the server refuses", as
         title: "The squad already has this goal",
       }),
   });
-  await screen.findByText(/No goals yet/);
+  await screen.findByText(/Automatic goals start/);
   fireEvent.click(screen.getByRole("button", { name: "Add goal" }));
   const dialog = within(screen.getByRole("dialog"));
   const add = () =>
@@ -125,4 +129,40 @@ test("percentages are typed as people say them", () => {
   expect(target("rebound_margin", "−3")).toBe(-3);
   for (const wrong of ["", "ten", "1e3"])
     expect(() => target("steals", wrong)).toThrow();
+});
+
+test("an automatic goal is marked and can be replaced by an own one", async () => {
+  const sent = open("/results", {
+    "GET /squads/s/analytics/goals": () => {
+      const answer = goals();
+      return {
+        ...answer,
+        data: {
+          ...answer.data,
+          items: answer.data.items.map((g) => ({ ...g, automatic: true })),
+        },
+      };
+    },
+  });
+  const row = await screen.findByRole("row", { name: /Automatic/ });
+  expect(screen.queryByText(/Automatic goals start/)).toBeNull();
+  expect(within(row).queryByRole("button", { name: /^Archive/ })).toBeNull();
+  fireEvent.click(within(row).getByRole("button", { name: /^Set your own/ }));
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Add goal",
+    }),
+  );
+  await screen.findByText("The goal was added.");
+  expect(sent.find((s) => s.request.startsWith("POST"))).toEqual({
+    request: "POST /squads/s/goals",
+    body: { metric: "fg_pct", direction: "at_least", target: 0.45 },
+  });
+});
+
+test("missing wins or losses are counted", async () => {
+  open("/results", { "GET /squads/s/analytics/goals": goals });
+  expect(
+    await screen.findByText(/start at 5 wins and 5 losses. You have 5 and 4/),
+  ).toBeTruthy();
 });

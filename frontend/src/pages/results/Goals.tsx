@@ -49,7 +49,8 @@ export function toGoal({
   };
 }
 
-type Open = { kind: "add" } | { kind: "change" | "archive"; goal: Goal };
+type Open =
+  { kind: "add"; goal?: Goal } | { kind: "change" | "archive"; goal: Goal };
 
 /** What the squad wants to reach in each game, and whether it does. */
 export function SquadGoals() {
@@ -80,23 +81,30 @@ export function SquadGoals() {
     <div>
       <Section
         title="Goals"
-        note="How often you reach what you aim for in a game, and your record when you do and when you don't. That shows what happened together, not what caused it."
+        note="Automatic goals are what you reach in at least half of your wins and clearly less often in losses. They follow your games, so they can move after each one. All of this shows what happened together, not what caused it."
         query={query}
       >
-        {({ data }) =>
-          data.items.length === 0 ? (
-            <p className="py-3 text-quiet">
-              No goals yet.
-              {!readOnly && " An example is at most 9 turnovers."}
-            </p>
-          ) : (
-            <>
+        {({ data }) => (
+          <>
+            <Waiting data={data} />
+            {data.items.length > 0 && (
               <Table
                 label="Goals"
                 rows={data.items}
                 rowKey={(g) => g.id}
                 columns={[
-                  { key: "goal", label: "Goal", cell: goalLabel },
+                  {
+                    key: "goal",
+                    label: "Goal",
+                    cell: (g) => (
+                      <>
+                        {goalLabel(g)}
+                        <span className="block text-note font-normal text-quiet">
+                          {g.automatic ? "Automatic" : "Set by you"}
+                        </span>
+                      </>
+                    ),
+                  },
                   {
                     key: "met",
                     label: "Met",
@@ -162,27 +170,39 @@ export function SquadGoals() {
                         {
                           key: "edit",
                           label: "Edit",
-                          cell: (goal: Goal) => (
-                            <span className="flex gap-3">
-                              {(["change", "archive"] as const).map((kind) => (
-                                <Button
-                                  key={kind}
-                                  aria-label={`${kind === "change" ? "Change" : "Archive"} ${goalLabel(goal)}`}
-                                  onClick={() => start({ kind, goal })}
-                                >
-                                  {kind === "change" ? "Change" : "Archive"}
-                                </Button>
-                              ))}
-                            </span>
-                          ),
+                          cell: (goal: Goals["items"][number]) =>
+                            goal.automatic ? (
+                              <Button
+                                aria-label={`Set your own instead of ${goalLabel(goal)}`}
+                                onClick={() => start({ kind: "add", goal })}
+                              >
+                                Set your own
+                              </Button>
+                            ) : (
+                              <span className="flex gap-3">
+                                {(["change", "archive"] as const).map(
+                                  (kind) => (
+                                    <Button
+                                      key={kind}
+                                      aria-label={`${kind === "change" ? "Change" : "Archive"} ${goalLabel(goal)}`}
+                                      onClick={() => start({ kind, goal })}
+                                    >
+                                      {kind === "change" ? "Change" : "Archive"}
+                                    </Button>
+                                  ),
+                                )}
+                              </span>
+                            ),
                         },
                       ]),
                 ]}
               />
+            )}
+            {data.items.length > 0 && (
               <Notes guests={data.guest_games} early={data.ended_early_games} />
-            </>
-          )
-        }
+            )}
+          </>
+        )}
       </Section>
       {!readOnly && (
         <Button className="mt-3" onClick={() => start({ kind: "add" })}>
@@ -196,6 +216,7 @@ export function SquadGoals() {
         <GoalDialog
           title="Add a goal"
           submit="Add goal"
+          goal={open.goal}
           onClose={close}
           save={(body) => send("", "POST", body, "The goal was added.")}
         />
@@ -238,6 +259,19 @@ export function SquadGoals() {
   );
 }
 
+/** Why there are no automatic goals. */
+function Waiting({ data }: { data: Goals }) {
+  if (data.items.some((g) => g.automatic)) return null;
+  const waiting = data.wins < data.needed || data.losses < data.needed;
+  return (
+    <p className="py-3 text-quiet">
+      {waiting
+        ? `Automatic goals start at ${data.needed} wins and ${data.needed} losses. You have ${data.wins} and ${data.losses}.`
+        : "No statistic without a goal of your own separates your wins from your losses clearly enough for an automatic one."}
+    </p>
+  );
+}
+
 function GoalDialog({
   title,
   submit,
@@ -247,7 +281,7 @@ function GoalDialog({
 }: {
   title: string;
   submit: string;
-  goal?: Goal;
+  goal?: Goal | undefined;
   onClose: () => void;
   save: (body: object) => Promise<unknown>;
 }) {
