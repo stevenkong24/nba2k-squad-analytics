@@ -69,7 +69,7 @@ Nothing is deleted. The game's history shows each change with its old and new va
 - **Dates**, on a player's or build's page and on *Defence*, limit every number there to games played between two days, or to
   this week or month. Games whose screenshot had no date are left out, and a range counts its own games, so a build with 3
   games that week is not ranked. The published copy shows all games only.
-- **Results** shows when you win and lose: points for each quarter, your record when leading or trailing at half-time and after
+- **Results** compares your averages in wins and in losses, and shows when you win and lose: points for each quarter, your record when leading or trailing at half-time and after
   three quarters, and the games you came back in or let slip.
 - **How it went**, on a game's page, tells the game in a few sentences from its quarter scores and names the best line.
 - **Records** holds the hall of fame and hall of shame (the three best and worst single games for each statistic), each player's

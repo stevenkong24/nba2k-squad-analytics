@@ -60,6 +60,9 @@ func registerAnalytics(mux *routes, svc *reports.Service) {
 	handle("/lines", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
 		return svc.Lines(r.Context(), squadID, scope)
 	})
+	handle("/outcomes", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
+		return svc.Outcomes(r.Context(), squadID, scope)
+	})
 	handle("/quarters", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
 		return svc.Quarters(r.Context(), squadID, scope)
 	})

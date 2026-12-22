@@ -11,6 +11,7 @@ import {
 import { api, type Game, type List, type Squad } from "../../api/client";
 import {
   BuildLink,
+  Difference,
   MetricList,
   PlayerLink,
   recordColumns,
@@ -21,7 +22,7 @@ import {
 } from "../../components/analytics";
 import { DateRange, useDated } from "../../components/DateRange";
 import { Filters } from "../../components/Filters";
-import { MetricValue, show } from "../../components/MetricValue";
+import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Failure, Loading, Notice } from "../../components/states";
 import { Table } from "../../components/Table";
@@ -131,15 +132,9 @@ export function Teammates({ path, keys }: { path: string; keys: string[] }) {
   const query = useReport<{ items: Together[] }>(path, {
     by: byBuild ? "build" : "player",
   });
-  const difference = (t: Together, key: string) => {
-    const value = t.difference[key];
-    const { format } = metric(key);
-    return value === undefined ? (
-      <span className="text-quiet">Too few games to compare</span>
-    ) : (
-      show(value, format === "percent" ? "points" : "signed")
-    );
-  };
+  const difference = (t: Together, key: string) => (
+    <Difference value={t.difference[key]} name={key} />
+  );
   return (
     <Section
       title="With and without each teammate"

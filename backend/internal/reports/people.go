@@ -103,6 +103,13 @@ func (s *Service) Lines(ctx context.Context, squadID pgtype.UUID, scope Scope) (
 	}})
 }
 
+// Outcomes compares the squad's wins with its losses.
+func (s *Service) Outcomes(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "outcomes", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
+		return analytics.NewOutcomes(src.games, src.winRate), nil
+	}})
+}
+
 // Quarters says in which quarters games are won and lost.
 func (s *Service) Quarters(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
 	return s.run(ctx, squadID, request{kind: "quarters", scope: scope, compute: func(_ context.Context, src *source) (any, error) {

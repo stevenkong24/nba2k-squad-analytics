@@ -74,6 +74,8 @@ func (s *Service) again(ctx context.Context, row db.AnalyticsSnapshot) (Report, 
 		return s.Overview(ctx, row.SquadID, Scope{})
 	case "ratings":
 		return s.Ratings(ctx, row.SquadID, Scope{})
+	case "outcomes":
+		return s.Outcomes(ctx, row.SquadID, Scope{})
 	case "quarters":
 		return s.Quarters(ctx, row.SquadID, Scope{})
 	case "lines":

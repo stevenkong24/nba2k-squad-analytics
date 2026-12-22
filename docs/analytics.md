@@ -58,6 +58,12 @@ The final score is never adjusted. Result, win rate, scoring margin and points c
 An unregistered person in the fifth slot is not subtracted, so those results include someone the lineup does not name.
 The interface says so.
 
+## Wins and losses
+
+The team formulas on the games won and, apart, on the games lost, so a ratio is a sum over a sum within its side. A difference is wins minus
+losses, and needs 5 games with that metric on both sides. Win rate, margin, points scored and points conceded follow from the result,
+so they have no difference. This is an association: a team that is ahead also plays differently.
+
 ## Quarters
 
 Points, points conceded and margin are per-game values for quarters 1 to 4, from games that recorded the quarter for both teams.

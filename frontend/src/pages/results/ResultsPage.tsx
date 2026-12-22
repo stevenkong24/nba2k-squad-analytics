@@ -1,18 +1,26 @@
 import {
   useReport,
   type GameResult,
+  type Outcomes,
   type Quarters,
   type WinRecord,
 } from "../../api/analytics";
-import { GameLinks, recordColumns } from "../../components/analytics";
+import {
+  Difference,
+  GameLinks,
+  Notes,
+  recordColumns,
+} from "../../components/analytics";
 import { DateRange } from "../../components/DateRange";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table } from "../../components/Table";
 import { gamesLabel } from "../../components/WinRange";
+import { metric, teamMetrics } from "../../metrics";
 
 /** What the squad's wins and losses have in common. */
 export function ResultsPage() {
+  const outcomes = useReport<Outcomes>("outcomes");
   const quarters = useReport<Quarters>("quarters");
   return (
     <div className="grid grid-cols-1 gap-9 py-6">
@@ -20,11 +28,27 @@ export function ResultsPage() {
       <div>
         <h1 className="text-title">Results</h1>
         <p className="mt-1 mb-4 max-w-prose text-quiet">
-          When games are won and lost. This shows what happened together, not
-          what caused it.
+          How wins differ from losses, and when games are won and lost. This
+          shows what happened together, not what caused it.
         </p>
         <DateRange />
       </div>
+      <Section
+        title="Wins and losses"
+        note="The team's averages in games you won and in games you lost, without the AI teammate. A difference needs 5 games on both sides."
+        query={outcomes}
+      >
+        {({ data }) =>
+          data.won.record.games + data.lost.record.games === 0 ? (
+            <p className="py-3 text-quiet">No games yet.</p>
+          ) : (
+            <>
+              <WinsAndLosses data={data} />
+              <Notes guests={data.guest_games} early={data.ended_early_games} />
+            </>
+          )
+        }
+      </Section>
       <Section
         title="By quarter"
         note="Points for each quarter, without overtime. They include the AI teammate's points, because the screen doesn't show those by quarter."
@@ -57,6 +81,45 @@ export function ResultsPage() {
         }
       </Section>
     </div>
+  );
+}
+
+/** Points and margin follow from the result itself, so they explain nothing here. */
+const compared = teamMetrics.filter(
+  (key) => !["margin", "points_scored", "points_conceded"].includes(key),
+);
+
+function WinsAndLosses({ data }: { data: Outcomes }) {
+  const side = (label: string, key: "won" | "lost") => ({
+    key,
+    label: `${label} (${gamesLabel(data[key].record.games)})`,
+    numeric: true,
+    cell: (name: string) => {
+      const value = data[key].metrics[name];
+      return (
+        value && <MetricValue metric={value} format={metric(name).format} />
+      );
+    },
+  });
+  return (
+    <Table
+      label="Wins and losses"
+      rows={compared}
+      rowKey={(name) => name}
+      columns={[
+        { key: "metric", label: "Metric", cell: (name) => metric(name).label },
+        side("In wins", "won"),
+        side("In losses", "lost"),
+        {
+          key: "difference",
+          label: "Difference",
+          numeric: true,
+          cell: (name) => (
+            <Difference value={data.difference[name]} name={name} />
+          ),
+        },
+      ]}
+    />
   );
 }
 

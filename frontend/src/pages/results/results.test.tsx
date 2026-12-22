@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import type { Quarters } from "../../api/analytics";
@@ -64,8 +64,56 @@ const report = (data: unknown) => () => ({
   data,
 });
 
+const outcomes = (won: number, lost: number) => ({
+  won: {
+    record: record(won, won),
+    metrics: { turnovers: m(won ? 8 : null, won), fg_pct: m(0.5, won) },
+  },
+  lost: {
+    record: record(0, lost),
+    metrics: { turnovers: m(lost ? 11 : null, lost), fg_pct: m(0.4, lost) },
+  },
+  difference:
+    won >= 5 && lost >= 5 ? { turnovers: -3, fg_pct: 0.1 } : ({} as object),
+  guest_games: 0,
+  ended_early_games: 1,
+});
+
+/** What the page asks for, before the first game. */
+const none = {
+  "GET /squads/s/analytics/quarters": report(quarters(0)),
+  "GET /squads/s/analytics/outcomes": report(outcomes(0, 0)),
+};
+
+test("wins stand beside losses, and only enough games give a difference", async () => {
+  open("/results", {
+    ...none,
+    "GET /squads/s/analytics/outcomes": report(outcomes(5, 6)),
+  });
+  let table = await screen.findByRole("region", { name: "Wins and losses" });
+  expect(table.textContent).toContain("In losses (6 games)");
+  let row = within(table).getByRole("row", { name: /^Turnovers/ });
+  expect(row.textContent).toContain("8.0");
+  expect(row.textContent).toContain("−3.0");
+  expect(table.textContent).toContain("+10.0 points");
+  expect(table.textContent).not.toContain("Points scored");
+  expect(screen.getByText("1 game ended early.")).toBeTruthy();
+  cleanup();
+  open("/results", {
+    ...none,
+    "GET /squads/s/analytics/outcomes": report(outcomes(5, 0)),
+  });
+  table = await screen.findByRole("region", { name: "Wins and losses" });
+  row = within(table).getByRole("row", { name: /^Turnovers/ });
+  expect(row.textContent).toContain("No games yet");
+  expect(row.textContent).toContain("Too few games to compare");
+});
+
 test("quarters show their sample, leads their record, and lost leads their game", async () => {
-  open("/results", { "GET /squads/s/analytics/quarters": report(quarters(6)) });
+  open("/results", {
+    ...none,
+    "GET /squads/s/analytics/quarters": report(quarters(6)),
+  });
   const table = await screen.findByRole("region", {
     name: "Points by quarter",
   });
@@ -85,14 +133,16 @@ test("quarters show their sample, leads their record, and lost leads their game"
 });
 
 test("without quarter scores the page says so", async () => {
-  open("/results", { "GET /squads/s/analytics/quarters": report(quarters(0)) });
+  open("/results", none);
   expect(
     await screen.findAllByText("No games with quarter scores yet."),
   ).toHaveLength(2);
+  expect(await screen.findByText("No games yet.")).toBeTruthy();
 });
 
 test("a failure offers another try", async () => {
   open("/results", {
+    ...none,
     "GET /squads/s/analytics/quarters": () => problem(500, { title: "Broken" }),
   });
   expect(

@@ -262,6 +262,20 @@ export function Trend({
   );
 }
 
+/** How far two groups of games differ in one metric. The API leaves it out when either group is too small. */
+export const Difference = ({
+  value,
+  name,
+}: {
+  value: number | undefined;
+  name: string;
+}) =>
+  value === undefined ? (
+    <span className="text-quiet">Too few games to compare</span>
+  ) : (
+    show(value, metric(name).format === "percent" ? "points" : "signed")
+  );
+
 /** When a game was played, or when it was added if its screenshot's name had no time. */
 export const played = (playedAt: string | null, addedAt: string) => {
   const short = (at: string) =>

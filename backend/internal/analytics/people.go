@@ -74,13 +74,8 @@ func WithAndWithout(list []Appearance, key func(Member) string, squadWinRate flo
 				without = append(without, a)
 			}
 		}
-		t := Together{g.key, PlayerSummary(with, squadWinRate), PlayerSummary(without, squadWinRate), map[string]float64{}}
-		for name, m := range t.With.Metrics {
-			other := t.Without.Metrics[name]
-			if m.Value != nil && other.Value != nil && m.Reliability != Insufficient && other.Reliability != Insufficient {
-				t.Difference[name] = *m.Value - *other.Value
-			}
-		}
+		t := Together{g.key, PlayerSummary(with, squadWinRate), PlayerSummary(without, squadWinRate), nil}
+		t.Difference = difference(t.With.Metrics, t.Without.Metrics)
 		out = append(out, t)
 	}
 	return out

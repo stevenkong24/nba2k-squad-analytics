@@ -85,6 +85,15 @@ export type Overview = Summary & {
   conflict_game_ids: string[];
 };
 
+/** The squad's wins beside its losses. */
+export type Outcomes = {
+  won: Summary;
+  lost: Summary;
+  difference: Record<string, number>;
+  guest_games: number;
+  ended_early_games: number;
+};
+
 /** When games are won and lost. */
 export type Quarters = {
   games: number;

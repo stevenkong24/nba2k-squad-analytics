@@ -512,6 +512,9 @@ func TestQuartersReport(t *testing.T) {
 		at(got, "checkpoints", 0, "trailing", "wins") != 1.0 || at(got, "checkpoints", 0, "comebacks", 0, "game_id") != id {
 		t.Errorf("quarters %v", got)
 	}
+	if o := c.report("/outcomes"); won(o, "won") != "1/1" || won(o, "lost") != "0/1" || len(at(o, "difference").(map[string]any)) != 0 {
+		t.Errorf("outcomes %v", o)
+	}
 	if s := c.report("/games/" + id + "/story"); at(s, "sentences", 0) != "Trailed 20–30 at half-time." {
 		t.Errorf("story %v", s)
 	}
