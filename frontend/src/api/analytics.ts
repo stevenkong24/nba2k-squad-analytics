@@ -85,6 +85,22 @@ export type Overview = Summary & {
   conflict_game_ids: string[];
 };
 
+/** How much one statistic differs from game to game. The last four are null with fewer than 5 games. */
+export type Spread = {
+  sample_size: number;
+  reliability: Metric["reliability"];
+  low: number | null;
+  median: number | null;
+  high: number | null;
+  lower_quartile: number | null;
+  upper_quartile: number | null;
+  big_games: number | null;
+  poor_games: number | null;
+};
+export type Consistency = {
+  items: { player_id: string; points: Spread; game_score: Spread }[];
+};
+
 /** The squad's wins beside its losses. */
 export type Outcomes = {
   won: Summary;

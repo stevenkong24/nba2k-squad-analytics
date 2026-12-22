@@ -160,6 +160,9 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await expect(
     page.getByRole("region", { name: "Ranked players" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Consistency of Points" }),
+  ).toContainText("7 games");
   await look(page, "players");
   await page.goto(`${home}/builds?position=PG`);
   await expect(

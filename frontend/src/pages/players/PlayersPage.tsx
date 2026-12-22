@@ -17,6 +17,7 @@ import { Table, type Column } from "../../components/Table";
 import { readOnly } from "../../published/mode";
 import { useUrlState } from "../../urlState";
 import { Ranking } from "./parts";
+import { Steadiness } from "./Steadiness";
 import { AddPlayer, currentTag, EditPlayer, join } from "./PlayerDialogs";
 
 const squadSize = 4; // the fifth slot is the AI player
@@ -226,6 +227,10 @@ export function PlayersPage() {
 
       <div className="mt-10">
         <Ranking kind="players" />
+      </div>
+
+      <div className="mt-10">
+        <Steadiness />
       </div>
 
       {others.length > 0 && (

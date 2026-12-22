@@ -33,6 +33,16 @@ Game Score is John Hollinger's formula, except that every rebound weighs 0.4, be
 because the game shows only their sum. A game counts only when all of these values are recorded.
 The 0.44 factor comes from real basketball and has not been checked against NBA 2K.
 
+## Consistency
+
+For a player's points and Game Score: the lowest and highest game, the median, and the middle half of the games, between the 25th and
+75th percentile. A percentile between two games is interpolated. Quartiles need 5 games, and so do these counts:
+
+- A **big game** is 5 or more above the player's own median, and a **poor game** 5 or more below it.
+
+The distance is a judgement, and the same for everyone, so a steady player has few of both. Steady is not the same as good. Players are not
+ranked by it, and a game whose value is missing is left out.
+
 ## Team and lineup formulas
 
 | Metric | Formula |

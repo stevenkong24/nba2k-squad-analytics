@@ -524,3 +524,28 @@ func TestQuartersReport(t *testing.T) {
 		t.Errorf("without the voided game %v", got)
 	}
 }
+
+func TestConsistencyReport(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	for i := range int16(5) {
+		in := c.input(60+i, 50)
+		*in.Participants[0].Stats.Pts = 10 * i
+		c.record(in)
+	}
+	items := at(c.report("/consistency"), "items").([]any)
+	if len(items) != 4 {
+		t.Fatalf("%d players", len(items))
+	}
+	for _, item := range items {
+		if at(item, "player_id") != c.players[0] {
+			continue
+		}
+		if p := at(item, "points"); at(p, "median") != 20.0 || at(p, "lower_quartile") != 10.0 || at(p, "big_games") != 2.0 || at(p, "reliability") != "low" {
+			t.Errorf("points %v", p)
+		}
+		if g := at(item, "game_score"); at(g, "sample_size") != 0.0 || at(g, "median") != nil { // the rest of the line is not recorded
+			t.Errorf("game score %v", g)
+		}
+	}
+}

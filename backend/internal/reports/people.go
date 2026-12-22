@@ -103,6 +103,13 @@ func (s *Service) Lines(ctx context.Context, squadID pgtype.UUID, scope Scope) (
 	}})
 }
 
+// Consistency says how much each player's games differ.
+func (s *Service) Consistency(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "consistency", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
+		return map[string]any{"items": analytics.ConsistencyOf(src.games)}, nil
+	}})
+}
+
 // Outcomes compares the squad's wins with its losses.
 func (s *Service) Outcomes(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
 	return s.run(ctx, squadID, request{kind: "outcomes", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
