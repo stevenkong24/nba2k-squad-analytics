@@ -58,6 +58,7 @@ Nothing is deleted. The game's history shows each change with its old and new va
 - **Tabs** split the long pages, and your dates and filters stay when you change tab. *Players* has Performance, Consistency and Roster; *Builds* has
   Performance, Rating, Shooting and All builds. A player's page has Averages (with the trend), Builds and positions, Teammates and Latest games.
   A build's page has Averages, Game log, Matchups (with positions played), Teammates and Attributes.
+  *Defence* has Defenders, By position and Trend. *Records* has Best and worst, Milestones (with running totals), Awards and Every game line.
 - **Click a column header** under *Performance* to sort by it, and again to turn the order. Ranks stay as they are.
 - **Game Score** sums up a box score in one number, in points: scoring, rebounds, assists, steals and blocks add; misses, turnovers and
   fouls subtract.

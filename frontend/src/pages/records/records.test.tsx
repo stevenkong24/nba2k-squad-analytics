@@ -107,6 +107,9 @@ const report = {
   data: lines,
 };
 
+const tab = (name: string) =>
+  fireEvent.click(screen.getByRole("link", { name }));
+
 test("records name the best and worst games, and every line sorts and filters", async () => {
   open("/records", { "GET /squads/s/analytics/lines": () => report });
   const fame = await screen.findByRole("region", { name: "Hall of fame" });
@@ -122,10 +125,13 @@ test("records name the best and worst games, and every line sorts and filters", 
   const shame = screen.getByRole("region", { name: "Hall of shame" });
   expect(within(shame).queryByText("Turnovers")).toBeNull(); // nobody has one
   expect(shame.textContent).toContain("25.0%");
+  tab("Milestones");
   expect(
     screen.getByRole("region", { name: "Milestones" }).textContent,
   ).toContain("1");
+  expect(screen.queryByRole("region", { name: "Hall of fame" })).toBeNull();
 
+  tab("Every game line");
   const all = screen.getByRole("region", { name: "Every game line" });
   const points = () =>
     within(all)
@@ -173,12 +179,12 @@ test("running totals name the next milestone, unless dates limit them", async ()
       },
     }),
   };
-  open("/records", careers);
+  open("/records?view=milestones", careers);
   let table = await screen.findByRole("region", { name: "Running totals" });
   expect(table.textContent).toContain("23812 short of 2501 game not recorded");
   expect(table.textContent).toContain("Not recorded");
   cleanup();
-  open("/records?from=2026-12-01", careers);
+  open("/records?view=milestones&from=2026-12-01", careers);
   table = await screen.findByRole("region", { name: "Running totals" });
   expect(table.textContent).toContain("238");
   expect(table.textContent).not.toContain("short of");
@@ -211,7 +217,7 @@ test("a month names its award winners, shares ties and says when there are none"
       },
     }),
   };
-  open("/records", answers);
+  open("/records?view=awards", answers);
   const awards = await screen.findByRole("region", { name: "Awards by month" });
   expect(within(awards).getByText("January 2027")).toBeTruthy();
   expect(awards.textContent).toContain("Nobody has 5 complete games");
@@ -219,4 +225,11 @@ test("a month names its award winners, shares ties and says when there are none"
   expect(player?.textContent).toContain("Ayo");
   expect(player?.textContent).toContain("Bea");
   expect(player?.textContent).toContain("Game Score 18.4 in 8 games");
+  cleanup();
+  open("/records?view=awards&from=2026-12-01", answers);
+  expect(await screen.findByText(/Awards are for whole months/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "All games" }));
+  expect(
+    await screen.findByRole("region", { name: "Awards by month" }),
+  ).toBeTruthy();
 });
