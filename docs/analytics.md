@@ -74,6 +74,12 @@ The team formulas on the games won and, apart, on the games lost, so a ratio is 
 losses, and needs 5 games with that metric on both sides. Win rate, margin, points scored and points conceded follow from the result,
 so they have no difference. This is an association: a team that is ahead also plays differently.
 
+## Scoring balance
+
+A game's balance is the top scorer's share of the points of our four registered players. From 40% it is **top-heavy**, and below that
+**balanced**. An even share of four is 25%, so 40% is a judgement: clearly more than one's part. Games in which fewer than four registered players took part, one's
+points are missing, or nobody scored are left out and counted. This is an association: a player may also score more because the others are cold.
+
 ## Close games
 
 A close game ended within 5 points, about two possessions; the limit is a judgement. The team and player formulas are applied to close games and,

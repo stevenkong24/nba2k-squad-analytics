@@ -111,3 +111,42 @@ func SessionOrderOf(games []*Game, squadWinRate float64) SessionOrder {
 	}
 	return out
 }
+
+// topHeavyShare is the top scorer's share of our players' points from which a game is top-heavy. An even share of
+// four is 25%, so this is a judgement: clearly more than one's part.
+const topHeavyShare = 0.4
+
+// Balance compares games in which one player carried the scoring with the others. It shows an association.
+type Balance struct {
+	Limit    float64 `json:"limit"`
+	Balanced Summary `json:"balanced"`
+	TopHeavy Summary `json:"top_heavy"`
+	// LeftOut games lack a player's points or one of the four players, so shares cannot be compared.
+	LeftOut int `json:"left_out_games"`
+}
+
+// BalanceOf splits games by the top scorer's share of the registered players' points.
+func BalanceOf(games []*Game, squadWinRate float64) Balance {
+	out := Balance{Limit: topHeavyShare}
+	var balanced, heavy []*Game
+	for _, g := range games {
+		top, total, complete := 0, 0, len(g.Members) == squadSize
+		for _, m := range g.Members {
+			if m.Line.Pts == nil {
+				complete = false
+				break
+			}
+			top, total = max(top, *m.Line.Pts), total+*m.Line.Pts
+		}
+		switch {
+		case !complete || total == 0:
+			out.LeftOut++
+		case float64(top) >= topHeavyShare*float64(total):
+			heavy = append(heavy, g)
+		default:
+			balanced = append(balanced, g)
+		}
+	}
+	out.Balanced, out.TopHeavy = TeamSummary(balanced, squadWinRate), TeamSummary(heavy, squadWinRate)
+	return out
+}

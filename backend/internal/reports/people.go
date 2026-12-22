@@ -124,6 +124,13 @@ func (s *Service) SessionOrder(ctx context.Context, squadID pgtype.UUID, scope S
 	}})
 }
 
+// Balance compares balanced with top-heavy scoring.
+func (s *Service) Balance(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "balance", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
+		return analytics.BalanceOf(src.games, src.winRate), nil
+	}})
+}
+
 // Consistency says how much each player's games differ.
 func (s *Service) Consistency(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
 	return s.run(ctx, squadID, request{kind: "consistency", scope: scope, compute: func(_ context.Context, src *source) (any, error) {

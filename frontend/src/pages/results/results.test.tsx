@@ -229,3 +229,26 @@ test("the games of a session stand in order with the chosen player metric", asyn
   );
   expect(screen.getByText("Left out: 1 game without a date.")).toBeTruthy();
 });
+
+test("balanced and top-heavy games stand side by side with their margin", async () => {
+  open("/results", {
+    ...none,
+    "GET /squads/s/analytics/balance": report({
+      limit: 0.4,
+      balanced: { record: record(4, 5), metrics: { margin: m(9, 5) } },
+      top_heavy: { record: record(0, 0), metrics: { margin: m(null, 0) } },
+      left_out_games: 2,
+    }),
+  });
+  const table = await screen.findByRole("region", {
+    name: "Results by scoring balance",
+  });
+  const row = within(table).getByRole("row", { name: /Balanced/ });
+  expect(row.textContent).toContain("4–1");
+  expect(row.textContent).toContain("+9.0");
+  expect(
+    within(table).getByRole("row", { name: /Top-heavy/ }).textContent,
+  ).toContain("No games yet");
+  expect(screen.getByText(/40.0% or more/)).toBeTruthy();
+  expect(screen.getByText(/^Left out: 2 games/)).toBeTruthy();
+});

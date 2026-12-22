@@ -13,6 +13,7 @@ import {
 } from "../../components/analytics";
 import { CloseGames } from "./CloseGames";
 import { GameOfSession } from "./GameOfSession";
+import { ScoringBalance } from "./ScoringBalance";
 import { DateRange } from "../../components/DateRange";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
@@ -51,6 +52,7 @@ export function ResultsPage() {
           )
         }
       </Section>
+      <ScoringBalance />
       <CloseGames />
       <GameOfSession />
       <Section

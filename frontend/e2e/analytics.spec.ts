@@ -246,6 +246,9 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await expect(
     page.getByRole("region", { name: "Players by game of the session" }),
   ).toContainText("4 games"); // the fourth to the seventh
+  await expect(
+    page.getByRole("region", { name: "Results by scoring balance" }),
+  ).toBeVisible();
   await look(page, "results");
 
   await page.goto(`${home}/optimiser`);

@@ -67,3 +67,31 @@ func TestSessionOrder(t *testing.T) {
 		t.Errorf("no games %+v", none)
 	}
 }
+
+func TestBalance(t *testing.T) {
+	game := func(ours int, points ...int) *Game {
+		g := scored(ours, 50)
+		for _, p := range points {
+			g.Members = append(g.Members, member("", "", "", Line{Pts: n(p)}))
+		}
+		return g
+	}
+	missing := game(60, 10, 10, 10, 10)
+	missing.Members[2].Line.Pts = nil
+	got := BalanceOf([]*Game{
+		game(60, 40, 20, 20, 20), // exactly the limit
+		game(45, 39, 21, 20, 20),
+		game(70, 15, 15, 15, 15), // a tie for the lead
+		game(40, 0, 0, 0, 0),
+		game(60, 20, 20, 20),
+		missing,
+	}, 0.5)
+	if got.TopHeavy.Record.Games != 1 || got.TopHeavy.Record.Wins != 1 || got.Balanced.Record.Games != 2 || got.Balanced.Record.Wins != 1 || got.LeftOut != 3 {
+		t.Errorf("balance %+v %+v, %d left out", got.TopHeavy.Record, got.Balanced.Record, got.LeftOut)
+	}
+	check(t, "margin", got.Balanced.Metrics["margin"], 7.5, 2)
+	if got.Balanced.Record.WinRate.Reliability != Insufficient {
+		t.Error("two games were called reliable")
+	}
+	checkNone(t, "no games", BalanceOf(nil, 0.5).TopHeavy.Metrics["margin"], NoGames, 0)
+}

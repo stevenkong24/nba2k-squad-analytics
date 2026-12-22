@@ -159,6 +159,14 @@ export type SessionOrder = {
   undated_games: number;
 };
 
+/** Games in which one player carried the scoring beside the others. */
+export type Balance = {
+  limit: number;
+  balanced: Summary;
+  top_heavy: Summary;
+  left_out_games: number;
+};
+
 export type Session = {
   id: string;
   start: string;

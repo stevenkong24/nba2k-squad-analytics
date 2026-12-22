@@ -588,4 +588,7 @@ func TestSituationReports(t *testing.T) {
 		len(at(got, "items", 0, "players").([]any)) != 4 {
 		t.Errorf("session order %v", got)
 	}
+	if got := c.report("/balance"); won(got, "top_heavy") != "1/2" || at(got, "left_out_games") != 0.0 { // 0, 1, 2 and 3 points
+		t.Errorf("balance %v", got)
+	}
 }
