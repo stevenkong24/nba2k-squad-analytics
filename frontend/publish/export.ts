@@ -2,8 +2,18 @@
 // Run by scripts/publish.sh with API, SITE_PASSWORD and OUT set.
 import { writeFile } from "node:fs/promises";
 
-import { defenceMetrics, playerMetrics, teamMetrics } from "../src/metrics.ts";
-import { canon, seal, type Bundle } from "../src/published/bundle.ts";
+import {
+  buildMetrics,
+  defenceMetrics,
+  playerMetrics,
+  teamMetrics,
+} from "../src/metrics.ts";
+import {
+  canon,
+  seal,
+  type Bundle,
+  type PublishedMonth,
+} from "../src/published/bundle.ts";
 
 const { API, SITE_PASSWORD, OUT } = process.env;
 if (!API || !SITE_PASSWORD || !OUT)
@@ -17,6 +27,7 @@ type Report = {
 
 const bundle: Bundle = {
   published_at: new Date().toISOString(),
+  months: {},
   pool: [],
   reports: {},
   answers: {},
@@ -63,15 +74,30 @@ async function keep<T = unknown>(path: string) {
 async function keepList(path: string, key = path) {
   const list = await whole<Items>(path, (a) => a);
   bundle.answers[canon(key)] = list;
-  return list.items;
+  return list;
 }
 
-async function keepReport(path: string, paged = false) {
+/** Local midnight at the start of a YYYY-MM-DD day, plus some days, in the time zone of whoever publishes. */
+function midnight(day: string, plus = 0) {
+  const [y = 0, m = 1, d = 1] = day.split("-").map(Number);
+  return new Date(y, m - 1, d + plus).toISOString();
+}
+
+/** With a month, the API is asked for its moments and the answer is stored under its days. */
+async function keepReport(
+  path: string,
+  { paged = false, month }: { paged?: boolean; month?: PublishedMonth } = {},
+) {
+  const within = (from: string, to: string) =>
+    `${path}${path.includes("?") ? "&" : "?"}from=${from}&to=${to}`;
+  const ask = month
+    ? within(midnight(month.from), midnight(month.to, 1))
+    : path;
   const { names, data } = paged
-    ? await whole<Report>(path, (a) => a.data)
-    : await get<Report>(path);
+    ? await whole<Report>(ask, (a) => a.data)
+    : await get<Report>(ask);
   const { items, ...rest } = data;
-  bundle.reports[canon(path)] = {
+  bundle.reports[canon(month ? within(month.from, month.to) : path)] = {
     names: pooled(names),
     ...(paged && items
       ? {
@@ -83,19 +109,19 @@ async function keepReport(path: string, paged = false) {
         }
       : { data }),
   };
-  return items ?? [];
+  return data;
 }
 
-const ids = (items: Record<string, unknown>[], key = "id") =>
+const ids = ({ items = [] }: Partial<Items>, key = "id") =>
   items.map((i) => i[key] as string);
 
 const players = ids(await keepList("/players?include_archived=true"));
 const editions = new Set(["nba2k27"]); // the edition of the pages
 const builds: string[] = [];
 for (const player of players)
-  for (const b of await keepList(
-    `/players/${player}/builds?include_archived=true`,
-  )) {
+  for (const b of (
+    await keepList(`/players/${player}/builds?include_archived=true`)
+  ).items) {
     builds.push(b.id as string);
     editions.add(b.edition as string);
   }
@@ -110,22 +136,24 @@ for (const squad of ids(await keepList("/squads"))) {
     subject: string,
     id: string,
     metrics: string[],
-    more = "",
+    { more = "", month }: { more?: string; month?: PublishedMonth } = {},
   ) => {
     for (const metric of metrics)
       for (const bucket of ["game", `week&tz=${zone}`])
         await keepReport(
           `${reports}/trends?subject=${subject}&id=${id}&metric=${metric}&bucket=${bucket}${more}`,
+          month && { month },
         );
   };
 
   await keepList(`${home}/members`);
   // The published copy says nothing about screenshots that wait.
   bundle.answers[`${home}/ingestions?status=open`] = { items: [], total: 0 };
-  for (const game of await keepList(
+  const games = await keepList(
     `${home}/games?include_voided=true`,
     `${home}/games`,
-  )) {
+  );
+  for (const game of games.items) {
     const id = game.id as string;
     for (const part of ["", "/history", "/assignments"])
       await keep(`${home}/games/${id}${part}`);
@@ -135,7 +163,18 @@ for (const squad of ids(await keepList("/squads"))) {
 
   for (const id of ids(await keepReport(`${reports}/sessions`)))
     await keepReport(`${reports}/sessions/${id}`);
-  await keepReport(`${reports}/awards?tz=${zone}`);
+  const { items: monthly = [] } = await keepReport(
+    `${reports}/awards?tz=${zone}`,
+  );
+  const months = monthly.map((m) => {
+    const [y = 0, n = 1] = (m.month as string).split("-").map(Number);
+    return {
+      from: `${m.month}-01`,
+      to: `${m.month}-${new Date(y, n, 0).getDate()}`,
+      games: m.games as number,
+    };
+  });
+  bundle.months[squad] = months;
   await keepReport(`${reports}/overview`);
   await keepReport(`${reports}/ratings`);
   await keepReport(`${reports}/lines`);
@@ -149,23 +188,17 @@ for (const squad of ids(await keepList("/squads"))) {
   await keepReport(`${reports}/closeness`);
   await trends("squad", "", teamMetrics);
 
-  for (const kind of ["player", "build"]) {
-    let found: string[] = [];
+  const people = new Map<string, string[]>();
+  for (const kind of ["player", "build"])
     for (const metric of ["win_rate", ...playerMetrics])
-      found = ids(
-        await keepReport(`${reports}/${kind}s?metric=${metric}`, true),
+      people.set(
+        kind,
+        ids(
+          await keepReport(`${reports}/${kind}s?metric=${metric}`, {
+            paged: true,
+          }),
+        ),
       );
-    for (const id of found) {
-      await keepReport(`${reports}/${kind}s/${id}`);
-      for (const by of ["player", "build"])
-        await keepReport(`${reports}/${kind}s/${id}/teammates?by=${by}`);
-      await trends(kind, id, playerMetrics);
-      if (kind === "build") {
-        await keepReport(`${reports}/matchups?by=build&build_id=${id}`);
-        await keepReport(`${reports}/builds/${id}/games`);
-      }
-    }
-  }
 
   for (const size of [2, 3, 4])
     for (const group of [
@@ -178,7 +211,7 @@ for (const squad of ids(await keepList("/squads"))) {
         for (const least of ["", "5", "10", "20"]) {
           const found = await keepReport(
             `${reports}/${group}size=${size}&metric=${metric}&min_games=${least}`,
-            true,
+            { paged: true },
           );
           if (group !== "lineups?" || metric !== "win_rate" || least) continue;
           for (const id of ids(found)) {
@@ -187,11 +220,41 @@ for (const squad of ids(await keepList("/squads"))) {
           }
         }
 
-  for (const only of ["", "&classification=confirmed"]) {
-    await keepReport(`${reports}/matchups?by=position${only}`);
-    const defenders = await keepReport(`${reports}/matchups?${only}`);
-    for (const id of ids(defenders, "player_id"))
-      await trends("defender", id, defenceMetrics, only);
+  // The pages that offer months: a player, a build and Defence.
+  for (const month of [undefined, ...months]) {
+    const within = month && { month };
+    for (const [kind, found] of people)
+      for (const id of found) {
+        const { record } = await keepReport(
+          `${reports}/${kind}s/${id}`,
+          within,
+        );
+        if (month && (record as { games: number }).games === 0) continue; // the page asks nothing else
+        for (const by of ["player", "build"])
+          await keepReport(
+            `${reports}/${kind}s/${id}/teammates?by=${by}`,
+            within,
+          );
+        await trends(
+          kind,
+          id,
+          kind === "build" ? buildMetrics : playerMetrics,
+          within,
+        );
+        if (kind === "build") {
+          await keepReport(
+            `${reports}/matchups?by=build&build_id=${id}`,
+            within,
+          );
+          await keepReport(`${reports}/builds/${id}/games`, within);
+        }
+      }
+    for (const more of ["", "&classification=confirmed"]) {
+      await keepReport(`${reports}/matchups?by=position${more}`, within);
+      const defenders = await keepReport(`${reports}/matchups?${more}`, within);
+      for (const id of ids(defenders, "player_id"))
+        await trends("defender", id, defenceMetrics, { more, ...within });
+    }
   }
 }
 

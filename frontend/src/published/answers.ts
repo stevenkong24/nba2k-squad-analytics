@@ -12,6 +12,8 @@ export const load = (opened: Bundle) => {
 
 export const publishedAt = () => bundle?.published_at;
 
+export const monthsOf = (squadId: string) => bundle?.months[squadId] ?? [];
+
 const absent = () =>
   new ApiError(
     "not_published",

@@ -7,8 +7,13 @@ export type Packed = {
   ranked?: [row: number, rank: number | null][];
 };
 
+/** A calendar month with dated games, in the publisher's time zone. Its reports are stored under its first and last day. */
+export type PublishedMonth = { from: string; to: string; games: number };
+
 export type Bundle = {
   published_at: string;
+  /** By squad, newest first. */
+  months: Record<string, PublishedMonth[]>;
   pool: unknown[];
   reports: Record<string, Packed>;
   /** Every other answer, as the API gave it. Lists are whole. */
