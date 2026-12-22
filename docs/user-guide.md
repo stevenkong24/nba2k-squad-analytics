@@ -70,8 +70,11 @@ Nothing is deleted. The game's history shows each change with its old and new va
   this week or month. Games whose screenshot had no date are left out, and a range counts its own games, so a build with 3
   games that week is not ranked. The published copy offers whole months on those pages
   instead, and all games everywhere else.
-- **Results** compares your averages in wins and in losses, your record when one player carries the scoring, and everybody's numbers in close games and in the others and in the first, second and later games of an evening, and shows when you win and lose: points for each quarter, your record when leading or trailing at half-time and after
-  three quarters, and the games you came back in or let slip.
+- **Results** has three tabs. **What wins** charts your averages in wins (filled dot) against losses (ring): the further apart, the bigger the
+  difference. With 5 wins and 5 losses the biggest difference comes first. The other statistics are under *Show all statistics as a table*, and
+  below is your record when one player carries the scoring. **Game flow** shows points for each quarter, your record when leading or trailing
+  at half-time and after three quarters, the games you came back in or let slip, and everybody's numbers in close games and in the first,
+  second and later games of an evening. **Goals** is described next.
 - **Goals**, on *Results*, track what you aim for in each game, such as at most 9 turnovers: how often you reach it, your last ten games, and your
   record when you do and when you don't. Up to three are **automatic**: what you do in at least
   half of your wins and clearly less often in losses. They start at 5 wins and 5 losses and can move after each game. Press **Add goal** or **Set your own** to choose one yourself. A game without that number counts neither way.
