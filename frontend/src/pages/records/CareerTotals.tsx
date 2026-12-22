@@ -3,7 +3,7 @@ import { PlayerLink } from "../../components/analytics";
 import { useDated } from "../../components/DateRange";
 import { Section } from "../../components/Section";
 import { Table, type Column } from "../../components/Table";
-import { gamesLabel } from "../../components/WinRange";
+import { gamesLabel } from "../../components/Record";
 import { metric } from "../../metrics";
 
 type Row = Careers["items"][number];

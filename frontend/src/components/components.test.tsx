@@ -21,27 +21,21 @@ const metric = (changes: Partial<Metric>): Metric => ({
 });
 
 test.each<[string, Partial<Metric>, "number" | "percent" | "signed", string]>([
-  ["a percentage", {}, "percent", "54.1%12 games, Reliability: Low"],
-  ["zero", { value: 0 }, "number", "0.012 games, Reliability: Low"],
-  ["a gain", { value: 3 }, "signed", "+3.012 games, Reliability: Low"],
-  ["a loss", { value: -4.25 }, "signed", "−4.312 games, Reliability: Low"],
+  ["a percentage", {}, "percent", "54.1%"],
+  ["zero", { value: 0 }, "number", "0.0"],
+  ["a gain", { value: 3 }, "signed", "+3.0"],
+  ["a loss", { value: -4.25 }, "signed", "−4.3"],
   [
     "an estimate",
     { estimate: true, reliability: "moderate" },
     "percent",
-    "54.1% (est.)12 games, Reliability: Moderate",
+    "54.1% (est.)",
   ],
   [
-    "one game",
+    "a value that only some games have",
     { sample_size: 1, reliability: "insufficient" },
     "percent",
-    "54.1%1 game, Reliability: Too few games",
-  ],
-  [
-    "enough games",
-    { sample_size: 30, reliability: "high" },
-    "percent",
-    "54.1%30 games, Reliability: High",
+    "54.1%in 1 of 12 games",
   ],
   [
     "nothing recorded",
@@ -59,7 +53,7 @@ test.each<[string, Partial<Metric>, "number" | "percent" | "signed", string]>([
     "no attempts",
     { value: null, sample_size: 2, unavailable_reason: "no_attempts" },
     "percent",
-    "No attempts in 2 games",
+    "No attempts",
   ],
   [
     "an unknown reason",
@@ -69,7 +63,7 @@ test.each<[string, Partial<Metric>, "number" | "percent" | "signed", string]>([
   ],
 ])("a metric shows %s", (_, changes, format, text) => {
   const { container } = render(
-    <MetricValue metric={metric(changes)} format={format} />,
+    <MetricValue metric={metric(changes)} format={format} games={12} />,
   );
   expect(container.textContent).toBe(text);
 });

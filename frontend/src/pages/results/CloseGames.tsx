@@ -14,7 +14,7 @@ import { Filters } from "../../components/Filters";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table } from "../../components/Table";
-import { gamesLabel } from "../../components/WinRange";
+import { gamesLabel } from "../../components/Record";
 import { metric, playerMetrics } from "../../metrics";
 
 /** Whether the squad and its players do better when a game is tight. The player metric is in the address. */
@@ -24,7 +24,7 @@ export function CloseGames() {
   return (
     <Section
       title="Close games"
-      note={`Games that ended within ${query.data?.data.limit ?? 5} points, and the others.`}
+      note={`Games that ended within ${query.data?.data.limit ?? 5} points, and the others. A difference needs 5 games on both sides.`}
       query={query}
     >
       {({ data, names }) =>
@@ -75,6 +75,7 @@ export function CloseGames() {
                       return (
                         value && (
                           <MetricValue
+                            games={data.team[key].record.games}
                             metric={value}
                             format={metric(name).format}
                           />
@@ -82,14 +83,21 @@ export function CloseGames() {
                       );
                     },
                   })),
-                  {
-                    key: "difference",
-                    label: "Difference",
-                    numeric: true,
-                    cell: (p) => (
-                      <Difference value={p.difference[name]} name={name} />
-                    ),
-                  },
+                  ...(data.players.some((p) => name in p.difference)
+                    ? [
+                        {
+                          key: "difference",
+                          label: "Difference",
+                          numeric: true,
+                          cell: (p: CloseSplit) => (
+                            <Difference
+                              value={p.difference[name]}
+                              name={name}
+                            />
+                          ),
+                        },
+                      ]
+                    : []),
                 ]}
               />
             </div>

@@ -4,6 +4,7 @@ import type { Point } from "../api/analytics";
 import type { Metric } from "../api/client";
 import { metric as definition } from "../metrics";
 import { MetricValue, show } from "./MetricValue";
+import { gamesLabel } from "./Record";
 import { Table } from "./Table";
 
 /** Round steps that cover the values and always include zero, so no axis is ever cut off. */
@@ -70,7 +71,7 @@ export function TrendChart({
   const say = (m: Metric) =>
     m.value === null
       ? "no value"
-      : `${show(m.value, format)}, ${m.sample_size} ${m.sample_size === 1 ? "game" : "games"}`;
+      : `${show(m.value, format)}, ${gamesLabel(m.sample_size)}`;
   const move = (e: React.PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     const part = ((e.clientX - box.left) / box.width) * 100;
@@ -86,7 +87,7 @@ export function TrendChart({
         {weekly
           ? " in each week"
           : ": the line covers up to ten games, small dots are single games"}
-        . Hollow marks rest on fewer than 5 games.
+        .
       </figcaption>
       <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
         <div
@@ -162,7 +163,7 @@ export function TrendChart({
                 <span
                   key={i}
                   aria-hidden="true"
-                  className={`absolute size-2 -translate-1/2 rounded-full border-2 border-series-1 ${m.reliability === "insufficient" ? "bg-ground" : "bg-series-1"}`}
+                  className="absolute size-2 -translate-1/2 rounded-full bg-series-1"
                   style={{ left: `${x(i)}%`, top: `${y(m.value)}%` }}
                 />
               ),
@@ -197,16 +198,22 @@ export function TrendChart({
           <p className="min-w-36 font-semibold">{when(current)}</p>
           <div>
             <span className="text-note text-quiet">
-              {weekly ? "This week" : "This game"}
+              {weekly
+                ? `This week, ${gamesLabel(current.metric.sample_size)}`
+                : "This game"}
             </span>
             <br />
-            <MetricValue metric={current.metric} format={format} />
+            <MetricValue metric={current.metric} format={format} games={null} />
           </div>
           {current.rolling && (
             <div>
               <span className="text-note text-quiet">Up to ten games</span>
               <br />
-              <MetricValue metric={current.rolling} format={format} />
+              <MetricValue
+                metric={current.rolling}
+                format={format}
+                games={null}
+              />
             </div>
           )}
         </div>
@@ -229,10 +236,19 @@ export function TrendChart({
               key: "value",
               label: weekly ? "This week" : "This game",
               numeric: true,
-              cell: (p) => <MetricValue metric={p.metric} format={format} />,
+              cell: (p) => (
+                <MetricValue metric={p.metric} format={format} games={null} />
+              ),
             },
             ...(weekly
-              ? []
+              ? [
+                  {
+                    key: "games",
+                    label: "Games",
+                    numeric: true,
+                    cell: (p: Point) => p.metric.sample_size,
+                  },
+                ]
               : [
                   {
                     key: "rolling",
@@ -240,7 +256,11 @@ export function TrendChart({
                     numeric: true,
                     cell: (p: Point) =>
                       p.rolling && (
-                        <MetricValue metric={p.rolling} format={format} />
+                        <MetricValue
+                          metric={p.rolling}
+                          format={format}
+                          games={null}
+                        />
                       ),
                   },
                 ]),

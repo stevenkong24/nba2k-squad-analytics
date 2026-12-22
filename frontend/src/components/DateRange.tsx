@@ -6,7 +6,7 @@ import { readOnly } from "../published/mode";
 import { useUrlState } from "../urlState";
 import { Button } from "./Button";
 import { selectLook } from "./select";
-import { gamesLabel } from "./WinRange";
+import { gamesLabel } from "./Record";
 
 /** A day as the address writes it, in the browser's time zone. */
 const day = (d: Date) =>

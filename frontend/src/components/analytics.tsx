@@ -19,11 +19,11 @@ import { readOnly } from "../published/mode";
 import { useUrlState } from "../urlState";
 import type { CourtMember } from "./Court";
 import { Filters } from "./Filters";
-import { MetricValue, Reliability, show } from "./MetricValue";
+import { MetricValue, show } from "./MetricValue";
 import { Section } from "./Section";
 import type { Column } from "./Table";
 import { TrendChart } from "./TrendChart";
-import { Adjusted, gamesLabel, WinRange, wins } from "./WinRange";
+import { gamesLabel, wins } from "./Record";
 
 export const linkLook =
   "inline-flex min-h-11 items-center text-accent underline underline-offset-4";
@@ -75,11 +75,8 @@ export const placeLabel = (names: Names, p: Place) =>
     .filter(Boolean)
     .join(" ");
 
-/** The columns that show a record and how far to trust it. */
-export function recordColumns<T>(
-  record: (row: T) => WinRecord,
-  range = true,
-): Column<T>[] {
+/** The columns that show a record. Won–lost also says how many games there are. */
+export function recordColumns<T>(record: (row: T) => WinRecord): Column<T>[] {
   return [
     {
       key: "record",
@@ -100,49 +97,19 @@ export function recordColumns<T>(
         );
       },
     },
-    {
-      key: "adjusted",
-      label: "Adjusted",
-      numeric: true,
-      cell: (row) => <Adjusted record={record(row)} />,
-    },
-    ...(range
-      ? [
-          {
-            key: "range",
-            label: "Likely range, 0 to 100%",
-            cell: (row: T) => {
-              const { interval } = record(row);
-              return interval ? (
-                <>
-                  <span className="sr-only">
-                    {show(interval.low, "percent")} to{" "}
-                    {show(interval.high, "percent")}
-                  </span>
-                  <WinRange record={record(row)} />
-                </>
-              ) : (
-                ""
-              );
-            },
-          },
-        ]
-      : []),
-    {
-      key: "reliability",
-      label: "Evidence",
-      cell: (row) => <Reliability tier={record(row).win_rate.reliability} />,
-    },
   ];
 }
 
 /** Every metric of one subject. Its name opens its trend, which is further down the page. */
 export function MetricList({
   values,
+  games,
   keys,
   notes = {},
 }: {
   values: Metrics;
+  /** How many games the subject has. */
+  games: number;
   keys: string[];
   notes?: Record<string, ReactNode>;
 }) {
@@ -170,7 +137,11 @@ export function MetricList({
             </dt>
             <dd>
               {value ? (
-                <MetricValue metric={value} format={metric(key).format} />
+                <MetricValue
+                  metric={value}
+                  format={metric(key).format}
+                  games={games}
+                />
               ) : (
                 <span className="text-quiet">Not available</span>
               )}

@@ -20,7 +20,7 @@ import { Filters } from "../../components/Filters";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table, type Column } from "../../components/Table";
-import { adjustedNote } from "../../components/WinRange";
+import { orderNote } from "../../components/Record";
 import { metric, teamMetrics } from "../../metrics";
 import { useUrlState } from "../../urlState";
 import { useBuilds, useMembers } from "../builds/queries";
@@ -94,6 +94,7 @@ export function LineupsPage() {
           cell: (l: LineupEntry) =>
             l.metrics[key] && (
               <MetricValue
+                games={l.record.games}
                 metric={l.metrics[key]}
                 format={metric(key).format}
               />
@@ -204,7 +205,11 @@ export function LineupsPage() {
         ]}
       />
       <div className="mt-6">
-        <Section title="Ranked" note={adjustedNote} query={query}>
+        <Section
+          title="Ranked"
+          note={name === "win_rate" ? orderNote : undefined}
+          query={query}
+        >
           {({ data, names }) => {
             const ranked = data.items.filter((l) => l.rank !== null);
             const rest = data.items.filter((l) => l.rank === null);

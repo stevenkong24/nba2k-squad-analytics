@@ -17,7 +17,7 @@ import {
 import { show } from "../../components/MetricValue";
 import { Failure, Loading } from "../../components/states";
 import { Table, type Column } from "../../components/Table";
-import { gamesLabel } from "../../components/WinRange";
+import { gamesLabel } from "../../components/Record";
 import { metric } from "../../metrics";
 import { logColumns } from "../builds/GameLog";
 import {

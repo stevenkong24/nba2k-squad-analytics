@@ -3,7 +3,7 @@ import { SquadLink } from "../../components/analytics";
 import { DateRange, useDated } from "../../components/DateRange";
 import { Failure, Loading } from "../../components/states";
 import { Table } from "../../components/Table";
-import { gamesLabel } from "../../components/WinRange";
+import { gamesLabel } from "../../components/Record";
 import { sessionTitle, times } from "./parts";
 
 /** Every evening the squad played, newest first. */

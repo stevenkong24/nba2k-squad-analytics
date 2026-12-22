@@ -62,7 +62,7 @@ test("a player's usual range shows its sample, and few games or none are named a
   expect(ayo?.textContent).toContain("2 of 8");
   expect(ayo?.textContent).toContain("0 of 8");
   expect(bea?.textContent).toContain("Too few games");
-  expect(bea?.textContent).toContain("4 games");
+  expect(bea?.textContent).toMatch(/4$/);
   const scores = screen.getByRole("region", {
     name: "Consistency of Game Score",
   });

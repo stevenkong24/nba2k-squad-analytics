@@ -8,7 +8,7 @@ import { PlayerLink } from "../../components/analytics";
 import { useDated } from "../../components/DateRange";
 import { show } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
-import { gamesLabel } from "../../components/WinRange";
+import { gamesLabel } from "../../components/Record";
 
 type Winner = Award["winners"][number];
 

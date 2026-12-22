@@ -8,10 +8,10 @@ import { Notes, SquadLink } from "../../components/analytics";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Form, SelectField, TextField } from "../../components/Form";
-import { MetricValue, Reliability, show } from "../../components/MetricValue";
+import { MetricValue, show } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table } from "../../components/Table";
-import { gamesLabel, wins } from "../../components/WinRange";
+import { gamesLabel, wins } from "../../components/Record";
 import { metric, teamMetrics } from "../../metrics";
 import { readOnly } from "../../published/mode";
 
@@ -111,7 +111,11 @@ export function SquadGoals() {
                     numeric: true,
                     cell: (g) => (
                       <>
-                        <MetricValue metric={g.met} format="percent" />
+                        <MetricValue
+                          games={null}
+                          metric={g.met}
+                          format="percent"
+                        />
                         {g.missing_games > 0 && (
                           <span className="block text-note text-quiet">
                             {gamesLabel(g.missing_games)} without a value
@@ -129,15 +133,7 @@ export function SquadGoals() {
                     key,
                     label,
                     numeric: true,
-                    cell: (g: Goals["items"][number]) => (
-                      <>
-                        {wins(g[key])}
-                        <span className="block text-note text-quiet">
-                          {gamesLabel(g[key].games)},{" "}
-                          <Reliability tier={g[key].win_rate.reliability} />
-                        </span>
-                      </>
-                    ),
+                    cell: (g: Goals["items"][number]) => wins(g[key]),
                   })),
                   {
                     key: "last",

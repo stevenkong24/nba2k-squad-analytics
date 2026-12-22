@@ -114,7 +114,7 @@ test("the published copy has the API's numbers for each month, in any time zone"
   await expect(reader.getByRole("slider")).toBeVisible();
   await look(reader, "published-player");
   await month.selectOption("November 2026 (1 game)");
-  await expect(reader.getByText(/^Only 1 game, so not ranked/)).toBeVisible();
+  await expect(reader.getByText(/^Won 1 of 1 game/)).toBeVisible();
 
   await visit(`builds/${builds[0]}?from=2026-12-01&to=2026-12-31`);
   await expect(reader.getByText("Won 3 of 5 games")).toBeVisible();

@@ -187,8 +187,8 @@ beside the total, which is then the least it can be; without any recorded value 
 | 30+ | High | Ranked |
 
 Rankings sort by **adjusted win rate**: `(wins + 10 × squad win rate) / (games + 10)`. This pulls small samples towards
-the squad's average, so a 2–0 lineup cannot outrank a 30–15 one. The raw win rate, the record and a 95% Wilson interval
-are always shown beside it. A metric's
+the squad's average, so a 2–0 lineup cannot outrank a 30–15 one. The API also returns a 95% Wilson interval.
+The interface shows the raw win rate and record, and says that short records count for less. A metric's
 tier comes from its own sample size. Tier limits and the weight of 10 are starting choices, kept in
 `analytics/reliability.go`.
 

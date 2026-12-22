@@ -26,7 +26,7 @@ import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Failure, Loading, Notice } from "../../components/states";
 import { Table } from "../../components/Table";
-import { Evidence, gamesLabel, wins } from "../../components/WinRange";
+import { RecordLine, gamesLabel, wins } from "../../components/Record";
 import { metric, playerMetrics } from "../../metrics";
 import { useUrlState } from "../../urlState";
 import { Result } from "../games/parts";
@@ -80,12 +80,13 @@ export function PlayerPage() {
         <div className="mb-3">
           <DateRange />
         </div>
-        <Evidence record={data.record} />
+        <RecordLine record={data.record} />
       </div>
       <section>
         <h2 className="mb-2 text-section">Career averages</h2>
         <MetricList
           values={data.metrics}
+          games={data.record.games}
           keys={playerMetrics}
           notes={{ matchup_plus_minus: matchupLabel(data.matchups) }}
         />
@@ -109,7 +110,11 @@ export function PlayerPage() {
               numeric: true,
               cell: (e) =>
                 e.metrics.points && (
-                  <MetricValue metric={e.metrics.points} format="number" />
+                  <MetricValue
+                    metric={e.metrics.points}
+                    format="number"
+                    games={e.record.games}
+                  />
                 ),
             },
           ]}
@@ -201,6 +206,7 @@ export function Teammates({ path, keys }: { path: string; keys: string[] }) {
                   cell: (t) =>
                     t.with.metrics[name] && (
                       <MetricValue
+                        games={t.with.record.games}
                         metric={t.with.metrics[name]}
                         format={format}
                       />
@@ -213,6 +219,7 @@ export function Teammates({ path, keys }: { path: string; keys: string[] }) {
                   cell: (t) =>
                     t.without.metrics[name] && (
                       <MetricValue
+                        games={t.without.record.games}
                         metric={t.without.metrics[name]}
                         format={format}
                       />

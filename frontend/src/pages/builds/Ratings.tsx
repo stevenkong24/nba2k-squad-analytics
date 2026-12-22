@@ -3,7 +3,7 @@ import { BuildLink } from "../../components/analytics";
 import { show } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table, type Column } from "../../components/Table";
-import { gamesLabel, wins } from "../../components/WinRange";
+import { gamesLabel, wins } from "../../components/Record";
 import { metric } from "../../metrics";
 
 const parts: Record<
