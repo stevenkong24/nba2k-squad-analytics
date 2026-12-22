@@ -11,7 +11,10 @@ import type { Squad } from "../api/client";
 import { publishedAt } from "../published/answers";
 import { readOnly } from "../published/mode";
 import { sections } from "../sections";
+import { Button } from "./Button";
+import { useUnpublishedDates } from "./DateRange";
 import { Notice } from "./states";
+import { useUrlState } from "../urlState";
 
 function SectionLinks({ squad }: { squad: Squad }) {
   return sections.map(({ path, label }) => (
@@ -27,11 +30,28 @@ function SectionLinks({ squad }: { squad: Squad }) {
   ));
 }
 
+/** Stands in for the page, so numbers for all games are never taken for those dates. */
+function UnpublishedDates() {
+  const [, set] = useUrlState();
+  return (
+    <Notice title="These dates aren't in the published copy">
+      <p>
+        Players, builds and Defence have whole months here, and every other page
+        has all games only. Look other dates up in the app itself.
+      </p>
+      <Button className="mt-4" onClick={() => set({ from: "", to: "" })}>
+        Show all games
+      </Button>
+    </Notice>
+  );
+}
+
 /** Header and navigation around every page of one squad. */
 export function Shell({ squads }: { squads: Squad[] }) {
   const { squadId } = useParams();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const unpublished = useUnpublishedDates();
   const squad = squads.find((s) => s.id === squadId);
   if (!squad)
     return (
@@ -86,7 +106,7 @@ export function Shell({ squads }: { squads: Squad[] }) {
         </nav>
       </header>
       <main id="content" tabIndex={-1} className="outline-none">
-        <Outlet context={squad} />
+        {unpublished ? <UnpublishedDates /> : <Outlet context={squad} />}
       </main>
       {readOnly && (
         <footer className="border-t border-line pt-3 text-note text-quiet">

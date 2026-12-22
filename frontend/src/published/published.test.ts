@@ -21,6 +21,7 @@ const game = (id: string, result: string, voided_at: string | null) => ({
 
 const bundle = {
   published_at: "2026-12-20T00:00:00Z",
+  months: {},
   pool: [
     { players: {}, builds: { big: { player_id: "ayo" } } },
     row("a", [place("ayo", "big", "C"), place("bea", "guard", "PG")]),

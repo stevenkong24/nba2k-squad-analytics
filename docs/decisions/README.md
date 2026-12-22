@@ -111,6 +111,15 @@ so the migration that fills in old games and confirming a new one use the same r
 
 ## 20. Date ranges only in the local app
 
+Superseded by decision 21.
+
 On 2026-12-20 the owner chose that a range of dates filters every report in the local app, and the published copy shows all
 games only. A range changes every number, and the published copy holds only answers recorded when it was published.
 **Cost:** teammates cannot see a week or a month on the published copy. Recording each month there would make it possible.
+
+## 21. Whole months in the published copy
+
+On 2026-12-22 the owner chose that teammates see months in the published copy, which supersedes decision 20. Publishing also records what the player,
+build and defence pages ask for in each calendar month with dated games. A month is the publisher's: its answers are stored under its first and last day,
+so every reader sees the same numbers. Any other range in the address shows a message instead of the page.
+**Cost:** each month makes the file larger and publishing slower (#118 has the measurements), and other ranges and pages still need the app itself.
