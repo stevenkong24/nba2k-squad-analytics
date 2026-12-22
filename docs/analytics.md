@@ -97,6 +97,16 @@ quarters that did not last, overtime, and the best line by Game Score. A sentenc
 the most one-sided quarter also when two share the margin. Quarters that do not add up to the score are not used. A game that ended
 early only says so. Nothing explains why a game went as it did.
 
+## Sessions
+
+A session is a run of games in which no game was played more than 4 hours after the one before, by the time in the screenshot's name. So playing past
+midnight stays one session. The gap is a judgement: longer than a break, shorter than a night. Games without a time belong to no session
+and are counted. Sessions are worked out from the games on each read. Any of its games identifies a session, and its `id` is that of the first.
+
+A recap uses the same formulas, on few games. It describes what happened and ranks nobody. A player's total is `null` when one of the games lacks that
+value. The best and worst lines are the highest and lowest Game Score, shared when equal. Records are the places its games
+hold now among all games, not on that evening. A lineup is everybody of the squad who played a game together.
+
 ## Records and milestones
 
 Records are single games, not averages, so they have no sample size and no reliability tier. A game whose value is not recorded

@@ -132,8 +132,7 @@ func AllLines(list []Appearance) Lines {
 			})
 			for i := range r.Entries {
 				r.Entries[i].Place = i + 1
-				// Game Scores are sums of decimals, so equal ones can differ in the last bit.
-				if i > 0 && math.Abs(r.Entries[i].Value-r.Entries[i-1].Value) < 1e-9 {
+				if i > 0 && sameValue(r.Entries[i].Value, r.Entries[i-1].Value) {
 					r.Entries[i].Place = r.Entries[i-1].Place
 				}
 				if r.Entries[i].Place > recordPlaces {
@@ -166,6 +165,9 @@ func AllLines(list []Appearance) Lines {
 	}
 	return out
 }
+
+// sameValue compares Game Scores, which are sums of decimals, so equal ones can differ in the last bit.
+func sameValue(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
 
 // milestonesOf names what a line reached. An unrecorded value counts for nothing, so a milestone is never assumed.
 func milestonesOf(l Line) []string {

@@ -103,6 +103,13 @@ func (s *Service) Lines(ctx context.Context, squadID pgtype.UUID, scope Scope) (
 	}})
 }
 
+// Sessions lists runs of games without a long break.
+func (s *Service) Sessions(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "sessions", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
+		return analytics.SessionsOf(src.games), nil
+	}})
+}
+
 // Consistency says how much each player's games differ.
 func (s *Service) Consistency(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
 	return s.run(ctx, squadID, request{kind: "consistency", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
@@ -121,6 +128,21 @@ func (s *Service) Outcomes(ctx context.Context, squadID pgtype.UUID, scope Scope
 func (s *Service) Quarters(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
 	return s.run(ctx, squadID, request{kind: "quarters", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
 		return analytics.NewQuarters(src.games, src.winRate), nil
+	}})
+}
+
+// Session recaps the session that a game belongs to.
+func (s *Service) Session(ctx context.Context, squadID pgtype.UUID, gameID string, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "session", scope: scope, once: true, compute: func(ctx context.Context, src *source) (any, error) {
+		lineups, err := src.lineups(ctx, 0)
+		if err != nil {
+			return nil, err
+		}
+		out, ok := analytics.SessionOf(src.games, lineups, gameID, src.winRate)
+		if !ok {
+			return nil, missing("session")
+		}
+		return out, nil
 	}})
 }
 

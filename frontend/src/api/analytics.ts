@@ -136,6 +136,33 @@ export type Quarters = {
   not_recorded_games: number;
 };
 
+export type Session = {
+  id: string;
+  start: string;
+  end: string;
+  games: number;
+  wins: number;
+  losses: number;
+};
+export type Sessions = { items: Session[]; undated_games: number };
+
+type Entrant = Lines["records"][number]["entries"][number];
+/** The recap of one evening. */
+export type SessionDetail = Session & {
+  results: GameResult[];
+  players: {
+    player_id: string;
+    games: number;
+    totals: Stats;
+    metrics: Metrics;
+  }[];
+  lines: GameLine[];
+  best: Entrant[];
+  worst: Entrant[];
+  records: (Entrant & { key: string; kind: "fame" | "shame" })[];
+  lineups: { id: string; members: Place[]; games: number; wins: number }[];
+};
+
 /** How one game went, in words. */
 export type Story = {
   sentences: string[];

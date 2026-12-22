@@ -43,11 +43,14 @@ export function GamesPage() {
       <title>Games – NBA 2K Squad Analytics</title>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-title">Games</h1>
-        {!readOnly && (
-          <LinkButton look="main" to={`${home}/import`}>
-            Add from screenshot
-          </LinkButton>
-        )}
+        <div className="flex flex-wrap gap-3">
+          <LinkButton to={`${home}/sessions`}>Sessions</LinkButton>
+          {!readOnly && (
+            <LinkButton look="main" to={`${home}/import`}>
+              Add from screenshot
+            </LinkButton>
+          )}
+        </div>
       </div>
       <Filters
         filters={[

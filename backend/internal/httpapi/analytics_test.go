@@ -549,3 +549,27 @@ func TestConsistencyReport(t *testing.T) {
 		}
 	}
 }
+
+func TestSessionReports(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	ids := []string{c.record(c.input(60, 50)), c.record(c.input(61, 50)), c.record(c.input(40, 50)), c.record(c.input(62, 50))}
+	for i, when := range []string{"2026-12-01T23:00:00Z", "2026-12-02T01:00:00Z", "2026-12-08T01:00:00Z"} {
+		c.exec("UPDATE games SET played_at = $1 WHERE id = $2", when, ids[i])
+	}
+	list := c.report("/sessions")
+	if len(at(list, "items").([]any)) != 2 || at(list, "items", 1, "games") != 2.0 || at(list, "items", 1, "id") != ids[0] || at(list, "undated_games") != 1.0 {
+		t.Errorf("sessions %v", list)
+	}
+	if one := c.report("/sessions/" + ids[1]); at(one, "id") != ids[0] || len(at(one, "players").([]any)) != 4 || at(one, "lineups", 0, "games") != 2.0 ||
+		len(at(one, "lineups", 0, "members").([]any)) != 4 {
+		t.Errorf("session %v", one)
+	}
+	// A voided game leaves its session, which is now known by the next one.
+	c.do("POST", "/squads/"+c.squad+"/games/"+ids[0]+"/void", `{"reason":"x"}`, 200)
+	c.do("GET", "/squads/"+c.squad+"/analytics/sessions/"+ids[0], "", 404)
+	c.do("GET", "/squads/"+c.squad+"/analytics/sessions/"+ids[3], "", 404) // undated
+	if one := c.report("/sessions/" + ids[1]); at(one, "id") != ids[1] || at(one, "games") != 1.0 {
+		t.Errorf("after voiding %v", one)
+	}
+}

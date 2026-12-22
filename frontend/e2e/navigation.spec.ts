@@ -56,6 +56,7 @@ test("an empty squad has a usable page in every section, and settings rename it"
     "lineups",
     "defence",
     "results",
+    "sessions",
     "compare",
     "optimiser",
     "import",

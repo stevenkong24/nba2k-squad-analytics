@@ -59,7 +59,11 @@ async function season(page: Page, games: number) {
         multipart: {
           kind: "game",
           edition: "nba2k27",
-          images: { name: "box.png", mimeType: "image/png", buffer },
+          images: {
+            name: `2026_12_20-0${i}_00_00.png`,
+            mimeType: "image/png",
+            buffer,
+          },
         },
       }),
     );
@@ -216,6 +220,18 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await expect(page.getByText(/^Of 28 matchups, 1 confirmed/)).toBeVisible();
   await expect(page.getByRole("slider")).toBeVisible();
   await look(page, "defence");
+
+  await page.goto(`${home}/games`);
+  await page.getByRole("link", { name: "Sessions" }).click();
+  await look(page, "sessions");
+  await page
+    .getByRole("region", { name: "Sessions" })
+    .getByRole("link")
+    .click(); // seven games, an hour apart
+  await expect(
+    page.getByRole("region", { name: "Averages in this session" }),
+  ).toBeVisible();
+  await look(page, "session");
 
   await page.goto(`${home}/results`);
   await expect(

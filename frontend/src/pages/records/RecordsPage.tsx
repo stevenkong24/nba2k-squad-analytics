@@ -22,14 +22,17 @@ import { metric } from "../../metrics";
 import { useUrlState } from "../../urlState";
 import { logColumns, signed } from "../builds/GameLog";
 
-const recordLabels: Record<string, string> = {
+const recordNames: Record<string, string> = {
   missed_shots: "Missed shots",
   fg_pct: "Field goal % (10+ attempts)",
   three_made: "Three-pointers made",
   fgm: "Field goals made",
 };
 
-const value = (key: string, v: number) =>
+export const recordLabel = (key: string) =>
+  recordNames[key] ?? metric(key).label;
+
+export const recordValue = (key: string, v: number) =>
   key === "fg_pct"
     ? show(v, "percent")
     : key === "game_score"
@@ -38,7 +41,7 @@ const value = (key: string, v: number) =>
         ? signed(v)
         : String(v);
 
-const milestoneLabels: Record<Milestone, string> = {
+export const milestoneLabels: Record<Milestone, string> = {
   triple_double: "Triple-double",
   double_double: "Double-double",
   "40_points": "40 points",
@@ -65,7 +68,7 @@ function Hall({
     {
       key: "record",
       label: "Record",
-      cell: (r) => recordLabels[r.key] ?? metric(r.key).label,
+      cell: (r) => recordLabel(r.key),
     },
     ...[1, 2, 3].map((place): Column<Row> => ({
       key: `place${place}`,
@@ -82,7 +85,7 @@ function Hall({
         return (
           <span className="inline-block">
             <span className="text-section font-semibold tabular-nums">
-              {value(r.key, first.value)}
+              {recordValue(r.key, first.value)}
             </span>
             {held.length > 1 && (
               <span className="text-note text-quiet">

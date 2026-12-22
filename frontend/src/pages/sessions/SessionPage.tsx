@@ -1,0 +1,295 @@
+import type { ReactNode } from "react";
+import { useParams } from "react-router";
+
+import {
+  buildName,
+  useReport,
+  type Names,
+  type SessionDetail,
+} from "../../api/analytics";
+import {
+  GameLinks,
+  placeLabel,
+  PlayerLink,
+  SquadLink,
+} from "../../components/analytics";
+import { show } from "../../components/MetricValue";
+import { Failure, Loading } from "../../components/states";
+import { Table, type Column } from "../../components/Table";
+import { gamesLabel } from "../../components/WinRange";
+import { metric } from "../../metrics";
+import { logColumns } from "../builds/GameLog";
+import {
+  milestoneLabels,
+  recordLabel,
+  recordValue,
+} from "../records/RecordsPage";
+import { sessionTitle, times } from "./parts";
+
+/** The recap of one evening. It says what happened, on too few games to say more. */
+export function SessionPage() {
+  const { sessionId = "" } = useParams();
+  const query = useReport<SessionDetail>(`sessions/${sessionId}`);
+  if (!query.data)
+    return (
+      <>
+        <title>Session – NBA 2K Squad Analytics</title>
+        {query.error ? (
+          <Failure error={query.error} onRetry={() => void query.refetch()} />
+        ) : (
+          <Loading what="the session" />
+        )}
+      </>
+    );
+  const { data, names } = query.data;
+  return (
+    <div className="grid grid-cols-1 gap-9 py-6">
+      <title>{`${sessionTitle(data)} – NBA 2K Squad Analytics`}</title>
+      <div>
+        <h1 className="text-title">{sessionTitle(data)}</h1>
+        <p className="text-quiet">
+          {gamesLabel(data.games)}, {data.wins}–{data.losses}. {times(data)}.
+          What happened in one session is too little to judge anybody by.
+        </p>
+      </div>
+      <div className="grid gap-x-12 gap-y-9 lg:grid-cols-2">
+        <Part title="Games">
+          <GameLinks games={data.results} />
+        </Part>
+        <Part title="Best and worst line">
+          <Highlights data={data} names={names} />
+        </Part>
+      </div>
+      <Part title="Players">
+        <Players data={data} names={names} />
+      </Part>
+      <Part
+        title="Records"
+        note="Where this session's games stand now among all of the squad's games."
+      >
+        <Records data={data} names={names} />
+      </Part>
+      <Part title="Lineups">
+        {data.lineups.length === 0 ? (
+          <p className="text-quiet">No two of you played together.</p>
+        ) : (
+          <Table
+            label="Lineups"
+            rows={data.lineups}
+            rowKey={(l) => l.id}
+            columns={[
+              {
+                key: "lineup",
+                label: "Lineup",
+                cell: (l) => (
+                  <SquadLink to={`lineups/${l.id}`}>
+                    {l.members.map((m) => placeLabel(names, m)).join(", ")}
+                  </SquadLink>
+                ),
+              },
+              {
+                key: "games",
+                label: "Games",
+                numeric: true,
+                cell: (l) => l.games,
+              },
+              {
+                key: "record",
+                label: "Won–lost",
+                numeric: true,
+                cell: (l) => `${l.wins}–${l.games - l.wins}`,
+              },
+            ]}
+          />
+        )}
+      </Part>
+      <Part title="Every line">
+        {data.lines.length === 0 ? (
+          <p className="text-quiet">Nobody of the squad played.</p>
+        ) : (
+          <Table
+            label="Every line"
+            rows={data.lines}
+            rowKey={(l) => `${l.game_id}:${l.player_id}`}
+            columns={[
+              ...logColumns.slice(0, 1),
+              {
+                key: "player",
+                label: "Player",
+                cell: (l) => (
+                  <>
+                    <PlayerLink names={names} id={l.player_id} />
+                    <span className="block text-note text-quiet">
+                      {buildName(names, l.build_id)}
+                    </span>
+                  </>
+                ),
+              },
+              ...logColumns.slice(1),
+              {
+                key: "milestones",
+                label: "Milestones",
+                cell: (l) =>
+                  l.milestones.map((m) => milestoneLabels[m]).join(", ") || (
+                    <span className="text-quiet">—</span>
+                  ),
+              },
+            ]}
+          />
+        )}
+      </Part>
+    </div>
+  );
+}
+
+type Props = { data: SessionDetail; names: Names };
+
+function Part({
+  title,
+  note,
+  children,
+}: {
+  title: string;
+  note?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="min-w-0">
+      <h2 className="text-section">{title}</h2>
+      {note && <p className="max-w-prose text-note text-quiet">{note}</p>}
+      <div className="mt-2">{children}</div>
+    </section>
+  );
+}
+
+function Highlights({ data, names }: Props) {
+  if (data.best.length === 0)
+    return <p className="text-quiet">No complete box scores.</p>;
+  const lines = (label: string, entries: SessionDetail["best"]) =>
+    entries.map((e) => (
+      <li
+        key={`${label}${e.game_id}${e.player_id}`}
+        className="flex flex-wrap items-center gap-x-3 border-t border-line"
+      >
+        <span className="text-quiet">{label}</span>
+        <PlayerLink names={names} id={e.player_id} />
+        <span className="tabular-nums">
+          Game Score {show(e.value, "number")}
+        </span>
+        <SquadLink to={`games/${e.game_id}`}>See the game</SquadLink>
+      </li>
+    ));
+  return (
+    <ul>
+      {lines("Best", data.best)}
+      {lines("Worst", data.worst)}
+    </ul>
+  );
+}
+
+function Players({ data, names }: Props) {
+  type Row = SessionDetail["players"][number];
+  if (data.players.length === 0)
+    return <p className="text-quiet">Nobody of the squad played.</p>;
+  const average = (key: string): Column<Row> => ({
+    key,
+    label: metric(key).label,
+    numeric: true,
+    cell: (p) => {
+      const value = p.metrics[key]?.value ?? null;
+      return value === null ? null : show(value, metric(key).format);
+    },
+  });
+  /** The average with the total under it. */
+  const both = (key: string, total: "pts" | "reb" | "ast"): Column<Row> => ({
+    ...average(key),
+    cell: (p) => {
+      const value = p.metrics[key]?.value ?? null;
+      return value === null ? null : (
+        <>
+          {show(value, "number")}
+          {p.totals[total] !== null && (
+            <span className="block text-note text-quiet">
+              {p.totals[total]} in total
+            </span>
+          )}
+        </>
+      );
+    },
+  });
+  return (
+    <Table
+      label="Averages in this session"
+      rows={data.players}
+      rowKey={(p) => p.player_id}
+      columns={[
+        {
+          key: "player",
+          label: "Player",
+          cell: (p) => <PlayerLink names={names} id={p.player_id} />,
+        },
+        { key: "games", label: "Games", numeric: true, cell: (p) => p.games },
+        both("points", "pts"),
+        both("rebounds", "reb"),
+        both("assists", "ast"),
+        ...[
+          "steals",
+          "blocks",
+          "turnovers",
+          "fg_pct",
+          "three_pct",
+          "game_score",
+        ].map(average),
+      ]}
+    />
+  );
+}
+
+const places = ["1st", "2nd", "3rd"];
+
+function Records({ data, names }: Props) {
+  if (data.records.length === 0)
+    return <p className="text-quiet">None of the top three.</p>;
+  return (
+    <Table
+      label="Records"
+      rows={data.records}
+      rowKey={(r) => `${r.kind}${r.key}${r.game_id}${r.player_id}`}
+      columns={[
+        {
+          key: "record",
+          label: "Record",
+          cell: (r) => recordLabel(r.key),
+        },
+        {
+          key: "hall",
+          label: "Hall",
+          cell: (r) => (r.kind === "fame" ? "Fame" : "Shame"),
+        },
+        {
+          key: "place",
+          label: "Place",
+          cell: (r) => places[r.place - 1] ?? r.place,
+        },
+        {
+          key: "value",
+          label: "Value",
+          numeric: true,
+          cell: (r) => recordValue(r.key, r.value),
+        },
+        {
+          key: "player",
+          label: "Player",
+          cell: (r) => <PlayerLink names={names} id={r.player_id} />,
+        },
+        {
+          key: "game",
+          label: "Game",
+          cell: (r) => (
+            <SquadLink to={`games/${r.game_id}`}>See the game</SquadLink>
+          ),
+        },
+      ]}
+    />
+  );
+}

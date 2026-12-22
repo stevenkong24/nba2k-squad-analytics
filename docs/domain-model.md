@@ -14,6 +14,7 @@
 | Ingestion | One attempt to import one build or one game from one or more screenshots. |
 | Extraction | One run of a vision provider for an ingestion. Immutable once finished. |
 | Draft | The human-edited working copy of an extraction. Not verified data. |
+| Session | A run of games with at most 4 hours between one and the next. Derived when read, never stored; an undated game belongs to none. |
 | Lineup | A set of 2, 3 or 4 registered teammates, each with build and position played. |
 
 Rec is five against five and the squad is four people. The fifth teammate is normally computer-controlled and appears as

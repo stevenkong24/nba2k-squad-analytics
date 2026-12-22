@@ -133,6 +133,8 @@ for (const squad of ids(await keepList("/squads"))) {
       await keepReport(`${reports}/games/${id}/story`);
   }
 
+  for (const id of ids(await keepReport(`${reports}/sessions`)))
+    await keepReport(`${reports}/sessions/${id}`);
   await keepReport(`${reports}/overview`);
   await keepReport(`${reports}/ratings`);
   await keepReport(`${reports}/lines`);

@@ -60,6 +60,9 @@ func registerAnalytics(mux *routes, svc *reports.Service) {
 	handle("/lines", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
 		return svc.Lines(r.Context(), squadID, scope)
 	})
+	handle("/sessions", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
+		return svc.Sessions(r.Context(), squadID, scope)
+	})
 	handle("/consistency", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
 		return svc.Consistency(r.Context(), squadID, scope)
 	})
@@ -68,6 +71,9 @@ func registerAnalytics(mux *routes, svc *reports.Service) {
 	})
 	handle("/quarters", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
 		return svc.Quarters(r.Context(), squadID, scope)
+	})
+	handle("/sessions/{id}", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
+		return svc.Session(r.Context(), squadID, r.PathValue("id"), scope)
 	})
 	handle("/games/{id}/story", func(r *http.Request, squadID pgtype.UUID, _ url.Values, scope reports.Scope) (reports.Report, error) {
 		return svc.Story(r.Context(), squadID, r.PathValue("id"), scope)

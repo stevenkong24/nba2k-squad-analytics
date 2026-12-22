@@ -72,6 +72,8 @@ Nothing is deleted. The game's history shows each change with its old and new va
 - **Results** compares your averages in wins and in losses, and shows when you win and lose: points for each quarter, your record when leading or trailing at half-time and after
   three quarters, and the games you came back in or let slip.
 - **Consistency**, on *Players*, shows whether somebody plays about the same every night or swings between big and poor games.
+- **Sessions**, a button on *Games*, recaps an evening: its games, everybody's totals and averages, the best and worst line and any records.
+  Games less than 4 hours apart belong together, also past midnight.
 - **How it went**, on a game's page, tells the game in a few sentences from its quarter scores and names the best line.
 - **Records** holds the hall of fame and hall of shame (the three best and worst single games for each statistic), each player's
   double-doubles, triple-doubles and 30 and 40 point games, and every game line. Click a column there to find team highs and lows.
