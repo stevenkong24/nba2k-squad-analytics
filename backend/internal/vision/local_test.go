@@ -477,3 +477,18 @@ func TestLocalReadsAPaleSlashUnderTheCursor(t *testing.T) {
 		t.Errorf("field goals %s/%s", show(r.Fgm), show(r.Fga))
 	}
 }
+
+// An AI player has no icon and pale text, so under the cursor the shading of the yellow row counts as ink from side to side.
+func TestWithoutIconKeepsAPaleNameUnderTheCursor(t *testing.T) {
+	t.Parallel()
+	gray := image.NewGray(image.Rect(0, 0, 233, 33))
+	for y := range 33 {
+		for x := range 233 {
+			gray.SetGray(x, y, color.Gray{Y: uint8(230 - y/3)}) //nolint:gosec // 220 to 230
+		}
+	}
+	draw.Draw(gray, image.Rect(5, 10, 80, 24), image.NewUniform(color.Gray{Y: 180}), image.Point{}, draw.Src)
+	if got, want := withoutIcon(gray, gray.Rect, 22).img.Rect, cut(gray, gray.Rect, enlarge).img.Rect; got != want {
+		t.Errorf("kept %v of %v", got, want)
+	}
+}

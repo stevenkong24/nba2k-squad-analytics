@@ -496,7 +496,7 @@ func withoutIcon(gray *image.Gray, box image.Rectangle, iconHeight int) cell {
 		if !blank || bottom == 0 {
 			continue
 		}
-		if bottom-top < iconHeight*enlarge {
+		if bottom-top < iconHeight*enlarge || x > w/2 { // too wide: the shading of the row, not an icon
 			break
 		}
 		box.Min.X += (x - margin) / enlarge
