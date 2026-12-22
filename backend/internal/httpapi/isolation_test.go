@@ -41,7 +41,7 @@ func (c court) reportPaths() []string {
 		"/overview", "/players", "/builds", "/players/" + player, "/builds/" + build, "/players/" + player + "/teammates",
 		"/builds/" + build + "/teammates", "/compare?type=player&ids=" + c.players[0] + "," + c.players[1],
 		"/trends?subject=player&id=" + player + "&metric=points", "/lineups", "/lineups?size=2&group=players",
-		"/combinations?size=2&by=build", "/lineups/" + lineup, "/matchups", "/quarters", "/outcomes", "/consistency", "/careers", "/balance", "/session_order", "/closeness", "/sessions",
+		"/combinations?size=2&by=build", "/lineups/" + lineup, "/matchups", "/quarters", "/outcomes", "/consistency", "/awards", "/careers", "/balance", "/session_order", "/closeness", "/sessions",
 	}
 }
 
@@ -113,6 +113,7 @@ func TestSquadIsolation(t *testing.T) {
 		"GET /squads/{squad_id}/analytics/session_order":          {"/analytics/session_order", "", 200},
 		"GET /squads/{squad_id}/analytics/balance":                {"/analytics/balance", "", 200},
 		"GET /squads/{squad_id}/analytics/careers":                {"/analytics/careers", "", 200},
+		"GET /squads/{squad_id}/analytics/awards":                 {"/analytics/awards", "", 200},
 		"GET /squads/{squad_id}/analytics/consistency":            {"/analytics/consistency", "", 200},
 		"GET /squads/{squad_id}/analytics/outcomes":               {"/analytics/outcomes", "", 200},
 		"GET /squads/{squad_id}/analytics/quarters":               {"/analytics/quarters", "", 200},
@@ -190,7 +191,7 @@ func (c court) answers(filter string, whole bool) map[string]any {
 		if !whole {
 			delete(got, "data_revision")
 		}
-		if !whole || strings.HasPrefix(path, "/compare") || strings.HasPrefix(path, "/trends") { // these have no snapshot
+		if !whole || strings.HasPrefix(path, "/compare") || strings.HasPrefix(path, "/trends") || path == "/awards" { // these have no snapshot
 			delete(got, "computed_at")
 		}
 		delete(got, "names") // other builds may exist

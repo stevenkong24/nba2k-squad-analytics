@@ -174,6 +174,25 @@ func (s *Service) Session(ctx context.Context, squadID pgtype.UUID, gameID strin
 	}})
 }
 
+// Awards names the best players of each month in a time zone.
+func (s *Service) Awards(ctx context.Context, squadID pgtype.UUID, tz string, scope Scope) (Report, error) {
+	zone, err := zoneOf(tz)
+	if err != nil {
+		return Report{}, err
+	}
+	return s.run(ctx, squadID, request{kind: "awards", scope: scope, once: true, compute: func(_ context.Context, src *source) (any, error) {
+		return map[string]any{"items": analytics.MonthsOf(src.games, zone)}, nil
+	}})
+}
+
+func zoneOf(name string) (*time.Location, error) {
+	zone, err := time.LoadLocation(name)
+	if err != nil || name == "Local" {
+		return nil, invalid("tz", "unknown_zone", "Must be a time zone such as Europe/Amsterdam")
+	}
+	return zone, nil
+}
+
 // Story tells how one game went. A voided game has none, because it does not count.
 func (s *Service) Story(ctx context.Context, squadID pgtype.UUID, id string, scope Scope) (Report, error) {
 	return s.run(ctx, squadID, request{kind: "story", scope: scope, once: true, compute: func(_ context.Context, src *source) (any, error) {
@@ -340,8 +359,8 @@ func (s *Service) Trend(ctx context.Context, squadID pgtype.UUID, t Trend, scope
 		t.Bucket = "game"
 	case "week":
 		var err error
-		if zone, err = time.LoadLocation(t.Zone); err != nil || t.Zone == "Local" {
-			return Report{}, invalid("tz", "unknown_zone", "Must be a time zone such as Europe/Amsterdam")
+		if zone, err = zoneOf(t.Zone); err != nil {
+			return Report{}, err
 		}
 	default:
 		return Report{}, invalid("bucket", "unknown_bucket", "Must be game or week")

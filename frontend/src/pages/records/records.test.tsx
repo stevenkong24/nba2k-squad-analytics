@@ -183,3 +183,40 @@ test("running totals name the next milestone, unless dates limit them", async ()
   expect(table.textContent).toContain("238");
   expect(table.textContent).not.toContain("short of");
 });
+
+test("a month names its award winners, shares ties and says when there are none", async () => {
+  const answers = {
+    "GET /squads/s/analytics/lines": () => report,
+    "GET /squads/s/analytics/awards": () => ({
+      ...report,
+      data: {
+        items: [
+          { month: "2027-01", games: 2, awards: [] },
+          {
+            month: "2026-12",
+            games: 8,
+            awards: [
+              {
+                key: "player",
+                winners: ["1", "2"].map((player_id) => ({
+                  player_id,
+                  value: 18.4,
+                  games: 8,
+                  assumed_games: 0,
+                })),
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  };
+  open("/records", answers);
+  const awards = await screen.findByRole("region", { name: "Awards by month" });
+  expect(within(awards).getByText("January 2027")).toBeTruthy();
+  expect(awards.textContent).toContain("Nobody has 5 complete games");
+  const player = within(awards).getByText("Player of the month").parentElement;
+  expect(player?.textContent).toContain("Ayo");
+  expect(player?.textContent).toContain("Bea");
+  expect(player?.textContent).toContain("Game Score 18.4 in 8 games");
+});

@@ -86,6 +86,12 @@ const detail: SessionDetail = {
   lines: [line],
   best: [entry],
   worst: [],
+  awards: [
+    {
+      key: "matchup",
+      winners: [{ player_id: "1", value: 7, games: 2, assumed_games: 1 }],
+    },
+  ],
   records: [{ ...entry, place: 2, key: "points", kind: "fame", value: 40 }],
   lineups: [
     {
@@ -138,6 +144,9 @@ test("a recap shows totals, the best line, records and lineups", async () => {
   expect(ayo.textContent).toContain("4.0"); // the average of the games that have it, without a total
   expect(ayo.textContent?.match(/in total/g)).toHaveLength(1);
   expect(screen.getByText("Game Score 21.4")).toBeTruthy();
+  expect(
+    screen.getByText("+7.0 a game in 2 games, 1 of them assumed"),
+  ).toBeTruthy();
   expect(screen.queryByText("Worst")).toBeNull();
   expect(screen.getByRole("region", { name: "Records" }).textContent).toContain(
     "PointsFame2nd: 40, Ayo",

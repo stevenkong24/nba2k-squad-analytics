@@ -54,6 +54,7 @@ type SessionDetail struct {
 	Best    []RecordEntry   `json:"best"`  // the highest Game Score, more than one when shared
 	Worst   []RecordEntry   `json:"worst"` // the lowest; empty when that is the same line
 	Records []SessionRecord `json:"records"`
+	Awards  []Award         `json:"awards"`
 	Lineups []SessionLineup `json:"lineups"` // everybody of the squad who played, for each game
 }
 
@@ -126,6 +127,13 @@ func SessionOf(games []*Game, lineups []Lineup, gameID string, squadWinRate floa
 				}
 			}
 		}
+		var earlier []*Game
+		for _, g := range games {
+			if g.PlayedAt != nil && g.PlayedAt.Before(s.Start) {
+				earlier = append(earlier, g)
+			}
+		}
+		out.Awards = awardsOf(s.list, earlier, 1)
 		out.Lineups = sessionLineups(s.list, lineups)
 		return out, true
 	}

@@ -191,6 +191,19 @@ export type Session = {
 };
 export type Sessions = { items: Session[]; undated_games: number };
 
+export type Award = {
+  key: "player" | "scorer" | "matchup" | "improved";
+  winners: {
+    player_id: string;
+    value: number;
+    games: number;
+    assumed_games: number;
+  }[];
+};
+export type Awards = {
+  items: { month: string; games: number; awards: Award[] }[];
+};
+
 type Entrant = Lines["records"][number]["entries"][number];
 /** The recap of one evening. */
 export type SessionDetail = Session & {
@@ -204,6 +217,7 @@ export type SessionDetail = Session & {
   lines: GameLine[];
   best: Entrant[];
   worst: Entrant[];
+  awards: Award[];
   records: (Entrant & { key: string; kind: "fame" | "shame" })[];
   lineups: { id: string; members: Place[]; games: number; wins: number }[];
 };

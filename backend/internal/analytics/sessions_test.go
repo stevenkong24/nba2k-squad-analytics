@@ -65,6 +65,9 @@ func TestSessionRecap(t *testing.T) {
 	if !second {
 		t.Errorf("records %+v", got.Records)
 	}
+	if w := winners(got.Awards); w["scorer"] != "a 15.0/2 " || w["improved"] != "" {
+		t.Errorf("awards %v", w)
+	}
 	if len(got.Lineups) != 1 || got.Lineups[0].ID != "ab" || got.Lineups[0].Games != 2 || got.Lineups[0].Wins != 1 {
 		t.Errorf("lineups %+v", got.Lineups)
 	}

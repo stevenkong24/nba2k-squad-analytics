@@ -135,6 +135,7 @@ for (const squad of ids(await keepList("/squads"))) {
 
   for (const id of ids(await keepReport(`${reports}/sessions`)))
     await keepReport(`${reports}/sessions/${id}`);
+  await keepReport(`${reports}/awards?tz=${zone}`);
   await keepReport(`${reports}/overview`);
   await keepReport(`${reports}/ratings`);
   await keepReport(`${reports}/lines`);
