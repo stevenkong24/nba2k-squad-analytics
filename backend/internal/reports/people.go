@@ -152,6 +152,21 @@ func (s *Service) Outcomes(ctx context.Context, squadID pgtype.UUID, scope Scope
 	}})
 }
 
+// Goals checks the squad's goals against its games. It is never kept, because changing a goal changes no game.
+func (s *Service) Goals(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "goals", scope: scope, once: true, compute: func(ctx context.Context, src *source) (any, error) {
+		rows, err := src.q.ListActiveGoals(ctx, squadID)
+		if err != nil {
+			return nil, fmt.Errorf("list goals: %w", err)
+		}
+		goals := make([]analytics.Goal, len(rows))
+		for i, r := range rows {
+			goals[i] = analytics.Goal{ID: r.ID.String(), Metric: r.Metric, Direction: r.Direction, Target: r.Target}
+		}
+		return analytics.GoalsOf(src.games, goals, src.winRate), nil
+	}})
+}
+
 // Quarters says in which quarters games are won and lost.
 func (s *Service) Quarters(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
 	return s.run(ctx, squadID, request{kind: "quarters", scope: scope, compute: func(_ context.Context, src *source) (any, error) {

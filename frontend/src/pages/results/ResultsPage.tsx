@@ -13,6 +13,7 @@ import {
 } from "../../components/analytics";
 import { CloseGames } from "./CloseGames";
 import { GameOfSession } from "./GameOfSession";
+import { SquadGoals } from "./Goals";
 import { ScoringBalance } from "./ScoringBalance";
 import { DateRange } from "../../components/DateRange";
 import { MetricValue } from "../../components/MetricValue";
@@ -36,6 +37,7 @@ export function ResultsPage() {
         </p>
         <DateRange />
       </div>
+      <SquadGoals />
       <Section
         title="Wins and losses"
         note="The team's averages in games you won and in games you lost, without the AI teammate. A difference needs 5 games on both sides."

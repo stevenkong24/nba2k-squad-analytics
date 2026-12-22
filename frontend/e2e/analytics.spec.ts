@@ -258,6 +258,15 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await expect(
     page.getByRole("region", { name: "Results by scoring balance" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Add goal" }).click();
+  await page.getByLabel("Statistic").selectOption("Points scored");
+  await page.getByLabel("Aim for").selectOption("At least");
+  await page.getByLabel("Number").fill("60");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("The goal was added.")).toBeVisible();
+  await expect(
+    page.getByRole("row", { name: /Points scored: at least 60/ }),
+  ).toContainText("5–0"); // every win, and the two losses were below it
   await look(page, "results");
 
   await page.goto(`${home}/optimiser`);

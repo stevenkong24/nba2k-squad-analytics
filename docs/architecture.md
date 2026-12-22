@@ -23,7 +23,7 @@ rebuilds derived data, `benchmark` measures reads, and `e2edb` empties the brows
 | Package | Owns | May import |
 |---|---|---|
 | `httpapi` | Routing, decoding, error format | Every domain package |
-| `squads`, `players`, `builds` | Roster, gamertags, builds, attributes | `db`, `audit` |
+| `squads`, `players`, `builds` | Roster, goals, gamertags, builds, attributes | `db`, `audit`; `squads` also `analytics`, for the metrics a goal may use |
 | `uploads` | Storing and serving original images | `db` |
 | `vision` | `Extractor` interface, the local reader and the fake one | Nothing internal |
 | `ingestion` | Ingestion state, worker, validation, matching, drafts, confirmation | `uploads`, `vision`, `players`, `builds`, `games` |

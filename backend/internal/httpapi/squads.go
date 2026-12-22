@@ -110,4 +110,38 @@ func registerSquads(mux *routes, svc *squads.Service) {
 		w.WriteHeader(http.StatusNoContent)
 		return nil
 	}))
+	mux.Handle("POST /api/v1/squads/{squad_id}/goals", handler(func(w http.ResponseWriter, r *http.Request) error {
+		squadID, err := pathID(r, "squad_id")
+		if err != nil {
+			return err
+		}
+		in, err := decode[squads.GoalChanges](w, r)
+		if err != nil {
+			return err
+		}
+		out, err := svc.AddGoal(r.Context(), squadID, in)
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, r, http.StatusCreated, out)
+	}))
+	mux.Handle("PATCH /api/v1/squads/{squad_id}/goals/{id}", handler(func(w http.ResponseWriter, r *http.Request) error {
+		squadID, err := pathID(r, "squad_id")
+		if err != nil {
+			return err
+		}
+		id, err := pathID(r, "id")
+		if err != nil {
+			return err
+		}
+		in, err := decode[squads.GoalChanges](w, r)
+		if err != nil {
+			return err
+		}
+		out, err := svc.UpdateGoal(r.Context(), squadID, id, in)
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, r, http.StatusOK, out)
+	}))
 }

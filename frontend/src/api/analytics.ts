@@ -167,6 +167,26 @@ export type Balance = {
   left_out_games: number;
 };
 
+export type Goal = {
+  id: string;
+  metric: string;
+  direction: "at_most" | "at_least";
+  /** A percentage is a fraction. */
+  target: number;
+};
+/** How often each goal was met. Games without a value count neither way. */
+export type Goals = {
+  items: (Goal & {
+    met: Metric;
+    when_met: WinRecord;
+    when_missed: WinRecord;
+    missing_games: number;
+    last: (GameResult & { value: number | null; met: boolean | null })[];
+  })[];
+  guest_games: number;
+  ended_early_games: number;
+};
+
 export type Careers = {
   items: {
     player_id: string;
