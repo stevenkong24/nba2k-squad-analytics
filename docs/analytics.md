@@ -82,6 +82,19 @@ neither way and is counted apart. The record is split into games in which the go
 Win rate and scoring margin cannot be goals, because they are the result itself. Changing a goal checks all games again. This is an
 association: reaching a goal and winning can both follow from playing a weaker opponent. Games that ended early count, and are named.
 
+### Automatic goals
+
+Worked out from wins and losses on each read and never stored. One statistic stands for each part of the game: eFG%, assists, turnovers,
+rebound margin, steals, blocks, fouls and the opponent's eFG%. For each:
+
+1. It needs 5 wins and 5 losses with a value. Games that ended early are left out here, because their counts are smaller.
+2. The target is the median of the wins, rounded to the easier whole number or percent, so at least half of the wins reach it. *At least* or *at most*
+   follows from which direction is better, so doing less of something good is never a goal.
+3. The gap is the share of wins that reach the target minus the share of losses that do. A gap below 25 percentage points is not used.
+
+The three largest gaps are shown. A goal that a person set replaces the automatic one for its statistic. A range of dates uses its own games. The limits are
+judgements. The target is chosen from the same games that it is then checked against, so its record looks better than new games will, and it can move after each game.
+
 ## Scoring balance
 
 A game's balance is the top scorer's share of the points of our four registered players. From 40% it is **top-heavy**, and below that

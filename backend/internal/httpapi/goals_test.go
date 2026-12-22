@@ -13,6 +13,9 @@ func TestGoals(t *testing.T) {
 	if got := at(c.report("/goals"), "items").([]any); len(got) != 0 {
 		t.Errorf("goals before any was set: %v", got)
 	}
+	if got := c.report("/goals"); at(got, "needed") != 5.0 || at(got, "wins") != 1.0 || at(got, "losses") != 1.0 {
+		t.Errorf("what automatic goals wait for: %v", got)
+	}
 	goal := c.do("POST", goals, `{"metric":"points_scored","direction":"at_least","target":60}`, 201)["id"].(string)
 	got := c.report("/goals")
 	if at(got, "items", 0, "met", "value") != 0.5 || at(got, "items", 0, "when_met", "wins") != 1.0 || at(got, "items", 0, "when_missed", "wins") != 0.0 ||
@@ -49,5 +52,27 @@ func TestGoals(t *testing.T) {
 	c.do("PATCH", goals+"/"+goal, `{"archived":false}`, 409) // the same goal was set again
 	if n := c.count("SELECT count(*) FROM audit_log WHERE entity_type = 'goal' AND squad_id = $1", c.squad); n != 4 {
 		t.Errorf("want 4 audit entries, got %d", n)
+	}
+}
+
+func TestAutomaticGoalIsReplacedByAnOwnOne(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	for i := range int16(5) { // the same score twice would be a repeated game
+		c.record(c.input(60+i, 50))
+		c.record(c.input(40+i, 50))
+	}
+	c.exec("DELETE FROM game_team_stats")
+	c.exec(`INSERT INTO game_team_stats (game_id, side, tov) SELECT id, 'ours', CASE result WHEN 'win' THEN 5 ELSE 12 END FROM games`)
+	c.exec("UPDATE player_game_stats SET tov = NULL")
+	c.exec("UPDATE player_game_stats s SET tov = 0 FROM game_participants p WHERE p.id = s.participant_id AND p.is_ai")
+	got := c.report("/goals")
+	if len(at(got, "items").([]any)) != 1 || at(got, "items", 0, "automatic") != true || at(got, "items", 0, "metric") != "turnovers" ||
+		at(got, "items", 0, "target") != 5.0 || at(got, "items", 0, "when_met", "wins") != 5.0 {
+		t.Fatalf("automatic goal %v", got)
+	}
+	c.do("POST", "/squads/"+c.squad+"/goals", `{"metric":"turnovers","direction":"at_most","target":9}`, 201)
+	if got := c.report("/goals"); len(at(got, "items").([]any)) != 1 || at(got, "items", 0, "automatic") != false {
+		t.Errorf("own goal %v", got)
 	}
 }

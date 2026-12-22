@@ -177,12 +177,18 @@ export type Goal = {
 /** How often each goal was met. Games without a value count neither way. */
 export type Goals = {
   items: (Goal & {
+    /** Worked out from wins and losses, not set by a person. */
+    automatic: boolean;
     met: Metric;
     when_met: WinRecord;
     when_missed: WinRecord;
     missing_games: number;
     last: (GameResult & { value: number | null; met: boolean | null })[];
   })[];
+  /** Automatic goals need this many wins and as many losses. */
+  needed: number;
+  wins: number;
+  losses: number;
   guest_games: number;
   ended_early_games: number;
 };
