@@ -37,28 +37,50 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await expect(page).toHaveURL(/bucket=week/);
   await expect(page.getByText("Week of").first()).toBeVisible();
   await look(page, "player");
+  const tab = async (name: string, shows: string) => {
+    await page.getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("region", { name: shows })).toBeVisible();
+    await expect(page.getByText(/^Loading/)).toHaveCount(0);
+  };
+  await tab("Builds and positions", "Positions played");
+  await look(page, "player-builds");
+  await tab("Teammates", "Teammates");
+  await look(page, "player-teammates");
+  await tab("Latest games", "Latest games");
+  await look(page, "player-games");
 
   await page.goto(`${home}/builds/${builds[0]}`);
-  await expect(page.getByText("Teammates' builds")).toBeVisible();
+  await expect(page.getByRole("slider")).toBeVisible();
+  await look(page, "build");
+  await tab("Game log", "Game log");
+  await look(page, "build-games");
+  await tab("Matchups", "Positions played");
+  await look(page, "build-matchups");
+  await tab("Teammates", "Teammates' builds");
+  await page.getByRole("link", { name: "Attributes" }).click();
   await expect(
     page.getByRole("heading", { name: "Body and attributes" }),
   ).toBeVisible();
-  await look(page, "build");
+  await look(page, "build-attributes");
 
   await page.goto(`${home}/players`);
   await expect(
     page.getByRole("region", { name: "Ranked players" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Consistency of Points" }),
-  ).toContainText("7");
   await look(page, "players");
+  await tab("Consistency", "Consistency of Points");
+  await look(page, "players-consistency");
+  await tab("Roster", "Squad players");
   await page.goto(`${home}/builds?position=PG`);
   await expect(
     page.getByRole("region", { name: "Ranked builds" }),
   ).toBeVisible();
-  await expect(page.getByText("Build rating")).toBeVisible();
   await look(page, "builds");
+  await tab("Rating", "Rated builds");
+  await tab("Shooting", "Shooting by build");
+  await tab("All builds", "Squad builds");
+  await expect(page).toHaveURL(/position=PG/); // the filter stays
+  await look(page, "builds-list");
 
   await page.goto(`${home}/lineups?size=3`);
   await expect(

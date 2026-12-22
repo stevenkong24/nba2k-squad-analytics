@@ -49,6 +49,10 @@ test("a build is added from a screenshot", async ({ page }, {
     page.getByRole("heading", { name: "The screenshot couldn't be read" }),
   ).toBeVisible();
   await look(page, "build-failed");
+  await expect(page.getByRole("link", { name: /upload/i })).toHaveAttribute(
+    "href",
+    `/squads/${squad.id}/builds/import`,
+  );
   await tabTo(page, page.getByRole("button", { name: "Read it again" }));
   await page.keyboard.press("Enter");
 
@@ -94,10 +98,12 @@ test("a build is added from a screenshot", async ({ page }, {
   await page.getByRole("button", { name: "Add build" }).click();
   await expect(page.getByText("Night Shift PG was added.")).toBeVisible();
   await page.getByRole("link", { name: "Night Shift PG" }).first().click();
+  await page.getByRole("link", { name: "Attributes" }).click();
   await expect(
     page.locator("dl > div").filter({ hasText: /^Steal84$/ }),
   ).toBeVisible();
   expect(await builds()).toHaveLength(1);
+  await page.goBack();
   await page.goBack();
   await page.goBack();
   await expect(page.getByText("This build was already added")).toBeVisible();

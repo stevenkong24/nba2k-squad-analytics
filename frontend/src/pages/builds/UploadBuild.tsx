@@ -17,7 +17,7 @@ export function UploadBuild() {
       <ImageForm
         kind="build"
         label="Screenshots of one build"
-        cancel={`/squads/${squad.id}/builds`}
+        cancel={`/squads/${squad.id}/builds?view=list`}
       />
     </div>
   );

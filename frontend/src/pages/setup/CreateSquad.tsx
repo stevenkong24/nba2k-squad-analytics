@@ -23,7 +23,7 @@ export function CreateSquad() {
             body: values,
           });
           // In this order: once the squad is in the list, the start page would open its overview.
-          await navigate(`/squads/${squad.id}/players`);
+          await navigate(`/squads/${squad.id}/players?view=roster`);
           await queries.invalidateQueries({ queryKey: ["squads"] });
         }}
       >

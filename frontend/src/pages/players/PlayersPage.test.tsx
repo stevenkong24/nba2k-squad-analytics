@@ -83,14 +83,14 @@ const taken = {
 };
 
 test("an empty squad says what to do next", async () => {
-  open("/squads/s/players", [], []);
+  open("/squads/s/players?view=roster", [], []);
   expect(await screen.findByText("Nobody is in this squad yet.")).toBeTruthy();
   expect(screen.getByText(/Add 4 more/)).toBeTruthy();
   expect(screen.queryByText("Not in this squad")).toBeNull();
 });
 
 test("a taken gamertag is shown on its field, and fixing it adds the player", async () => {
-  const sent = open("/squads/s/players", [], [], {
+  const sent = open("/squads/s/players?view=roster", [], [], {
     "POST /players": [
       taken,
       { status: 201, body: person("1", "Ayo", tag("Free")) },
@@ -131,8 +131,8 @@ test("trying again after only joining failed does not create the player twice", 
       { status: 201, body: {} },
     ],
   });
-  await screen.findByText("Nobody is in this squad yet.");
-  fireEvent.click(button("Add player"));
+  // Another tab is open, and adding somebody moves to the roster.
+  fireEvent.click(await screen.findByRole("button", { name: "Add player" }));
   const add = () =>
     fireEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", {
@@ -143,12 +143,15 @@ test("trying again after only joining failed does not create the player twice", 
   await screen.findByText("Server trouble");
   add();
   await screen.findByText("Ayo joined the squad.");
+  expect(
+    screen.getByRole("link", { name: "Roster" }).getAttribute("aria-current"),
+  ).toBe("page");
   expect(sent.filter((s) => s.startsWith("POST /players"))).toHaveLength(1);
 });
 
 test("editing sends the gamertag only when it changed, and shows former ones", async () => {
   const ayo = person("1", "Ayo", tag("Now"), tag("Before", false));
-  const sent = open("/squads/s/players", [ayo], ["1"], {
+  const sent = open("/squads/s/players?view=roster", [ayo], ["1"], {
     "POST /players/1/gamertags": [{ status: 200, body: ayo }],
     "PATCH /players/1": [
       { status: 200, body: ayo },
@@ -172,7 +175,7 @@ test("editing sends the gamertag only when it changed, and shows former ones", a
 test("players can leave, rejoin, be archived and be restored", async () => {
   const gone = { ...person("3", "Cruz", tag("C")), archived_at: "2026-01-01" };
   const sent = open(
-    "/squads/s/players?archived=true",
+    "/squads/s/players?view=roster&archived=true",
     [person("1", "Ayo", tag("A")), person("2", "Bex", tag("B")), gone],
     ["1"],
     {

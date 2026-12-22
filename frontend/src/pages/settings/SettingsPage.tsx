@@ -56,7 +56,7 @@ export function SettingsPage() {
                   body: values,
                 });
                 await refresh();
-                await navigate(`/squads/${created.id}/players`);
+                await navigate(`/squads/${created.id}/players?view=roster`);
               }}
             >
               <TextField name="name" label="Name of the new squad" />

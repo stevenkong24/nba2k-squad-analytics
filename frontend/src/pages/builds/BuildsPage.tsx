@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useLocation, useOutletContext } from "react-router";
 
 import type { Names } from "../../api/analytics";
@@ -8,6 +8,7 @@ import { Button, LinkButton } from "../../components/Button";
 import { Filters } from "../../components/Filters";
 import { Failure, Loading, Success } from "../../components/states";
 import { Table, type Column } from "../../components/Table";
+import { Tabs } from "../../components/Tabs";
 import { readOnly } from "../../published/mode";
 import { useUrlState } from "../../urlState";
 import { positions } from "../import/gameDraft";
@@ -147,6 +148,55 @@ export function BuildsPage() {
     },
   ];
 
+  const list =
+    rows.length > 0 ? (
+      <Table
+        label="Squad builds"
+        columns={columns.filter((c) => !readOnly || c.key !== "actions")}
+        rows={rows}
+        rowKey={(b) => b.id}
+      />
+    ) : (
+      <p className="border-t border-line py-6 text-quiet">
+        {params.has("player_id") || params.has("position")
+          ? "No builds match these filters."
+          : "Only archived builds."}
+      </p>
+    );
+  const filtered = (content: ReactNode) => (
+    <>
+      <Filters
+        filters={[
+          {
+            name: "player_id",
+            label: "Player",
+            any: "All players",
+            options: [
+              ...new Map(builds.data.map((b) => [b.player_id, b.player])),
+            ].map(([value, label]) => ({ value, label })),
+          },
+          {
+            name: "position",
+            label: "Build position",
+            any: "All positions",
+            options: positions.map((p) => ({ value: p, label: p })),
+          },
+          ...(builds.data.some((b) => b.archived_at)
+            ? [
+                {
+                  name: "archived",
+                  label: "Show",
+                  any: "Without archived builds",
+                  options: [{ value: "true", label: "With archived builds" }],
+                },
+              ]
+            : []),
+        ]}
+      />
+      {content}
+    </>
+  );
+
   return (
     <div className="py-6">
       {title}
@@ -164,36 +214,6 @@ export function BuildsPage() {
         )}
       </div>
       <Success>{done}</Success>
-      {builds.data.length > 0 && (
-        <Filters
-          filters={[
-            {
-              name: "player_id",
-              label: "Player",
-              any: "All players",
-              options: [
-                ...new Map(builds.data.map((b) => [b.player_id, b.player])),
-              ].map(([value, label]) => ({ value, label })),
-            },
-            {
-              name: "position",
-              label: "Build position",
-              any: "All positions",
-              options: positions.map((p) => ({ value: p, label: p })),
-            },
-            ...(builds.data.some((b) => b.archived_at)
-              ? [
-                  {
-                    name: "archived",
-                    label: "Show",
-                    any: "Without archived builds",
-                    options: [{ value: "true", label: "With archived builds" }],
-                  },
-                ]
-              : []),
-          ]}
-        />
-      )}
       {archive.error && (
         <p role="alert" className="text-danger">
           {archive.error instanceof ApiError
@@ -201,27 +221,36 @@ export function BuildsPage() {
             : "Something unexpected went wrong."}
         </p>
       )}
-      {rows.length > 0 ? (
-        <Table
-          label="Squad builds"
-          columns={columns.filter((c) => !readOnly || c.key !== "actions")}
-          rows={rows}
-          rowKey={(b) => b.id}
-        />
-      ) : (
+      {builds.data.length === 0 ? (
         <p className="border-t border-line py-6 text-quiet">
-          {builds.data.length > 0
-            ? params.has("player_id") || params.has("position")
-              ? "No builds match these filters."
-              : "Only archived builds."
-            : "No builds yet. Add one for each character your squad plays."}
+          No builds yet. Add one for each character your squad plays.
         </p>
+      ) : (
+        <div className="mt-6">
+          <Tabs
+            label="Builds"
+            keep={["player_id", "position", "archived", "metric"]}
+            tabs={[
+              {
+                view: "performance",
+                label: "Performance",
+                content: filtered(<Ranking kind="builds" keep={keep} />),
+              },
+              {
+                view: "rating",
+                label: "Rating",
+                content: filtered(<Ratings keep={keep} />),
+              },
+              {
+                view: "shooting",
+                label: "Shooting",
+                content: filtered(<Shooting keep={keep} />),
+              },
+              { view: "list", label: "All builds", content: filtered(list) },
+            ]}
+          />
+        </div>
       )}
-      <div className="mt-10 grid grid-cols-1 gap-10">
-        <Ratings keep={keep} />
-        <Ranking kind="builds" keep={keep} />
-        <Shooting keep={keep} />
-      </div>
     </div>
   );
 }

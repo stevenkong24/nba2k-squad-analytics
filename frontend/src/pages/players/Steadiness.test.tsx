@@ -46,7 +46,7 @@ const players = {
 };
 
 test("a player's usual range shows its sample, and few games or none are named as such", async () => {
-  open("/players", {
+  open("/players?view=consistency", {
     ...players,
     "GET /squads/s/analytics/consistency": () => ({
       names: { players: { "1": "Ayo", "2": "Bea" }, builds: {} },
@@ -73,7 +73,7 @@ test("a player's usual range shows its sample, and few games or none are named a
 });
 
 test("no games and a failure are told apart", async () => {
-  open("/players", {
+  open("/players?view=consistency", {
     ...players,
     "GET /squads/s/analytics/consistency": () =>
       problem(500, { title: "Broken" }),

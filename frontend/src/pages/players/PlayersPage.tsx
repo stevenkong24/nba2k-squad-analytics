@@ -14,6 +14,7 @@ import { Button } from "../../components/Button";
 import { Filters } from "../../components/Filters";
 import { Failure, Loading, Success } from "../../components/states";
 import { Table, type Column } from "../../components/Table";
+import { Tabs } from "../../components/Tabs";
 import { readOnly } from "../../published/mode";
 import { useUrlState } from "../../urlState";
 import { Ranking } from "./parts";
@@ -25,7 +26,7 @@ const squadSize = 4; // the fifth slot is the AI player
 export function PlayersPage() {
   const squad = useOutletContext<Squad>();
   const queries = useQueryClient();
-  const [params] = useUrlState();
+  const [params, set] = useUrlState();
   const [open, setOpen] = useState<string>();
   const [done, setDone] = useState("");
 
@@ -199,98 +200,128 @@ export function PlayersPage() {
         </p>
       )}
 
-      {roster.length > 0 ? (
-        <Table
-          label="Squad players"
-          rows={roster}
-          rowKey={(p) => p.id}
-          columns={columns((p) => (
-            <>
-              {edit(p)}
-              {act(
-                "Remove from squad",
-                p,
-                `${p.display_name} left the squad. Their games are kept.`,
-                () =>
-                  api(`/squads/${squad.id}/members/${p.id}`, {
-                    method: "DELETE",
-                  }),
-              )}
-            </>
-          ))}
+      <div className="mt-6">
+        <Tabs
+          label="Players"
+          keep={["metric", "archived"]}
+          tabs={[
+            {
+              view: "performance",
+              label: "Performance",
+              content: <Ranking kind="players" />,
+            },
+            {
+              view: "consistency",
+              label: "Consistency",
+              content: <Steadiness />,
+            },
+            {
+              view: "roster",
+              label: "Roster",
+              content: (
+                <>
+                  <div>
+                    {roster.length > 0 ? (
+                      <Table
+                        label="Squad players"
+                        rows={roster}
+                        rowKey={(p) => p.id}
+                        columns={columns((p) => (
+                          <>
+                            {edit(p)}
+                            {act(
+                              "Remove from squad",
+                              p,
+                              `${p.display_name} left the squad. Their games are kept.`,
+                              () =>
+                                api(`/squads/${squad.id}/members/${p.id}`, {
+                                  method: "DELETE",
+                                }),
+                            )}
+                          </>
+                        ))}
+                      />
+                    ) : (
+                      <p className="border-t border-line py-6 text-quiet">
+                        Nobody is in this squad yet.
+                      </p>
+                    )}
+                  </div>
+                  {others.length > 0 && (
+                    <section>
+                      <div className="mb-2 flex flex-wrap items-end justify-between gap-4">
+                        <h2 className="text-section">Not in this squad</h2>
+                        <Filters
+                          filters={[
+                            {
+                              name: "archived",
+                              label: "Show",
+                              any: "Without archived players",
+                              options: [
+                                {
+                                  value: "true",
+                                  label: "With archived players",
+                                },
+                              ],
+                            },
+                          ]}
+                        />
+                      </div>
+                      {others.some((p) => showArchived || !p.archived_at) ? (
+                        <Table
+                          label="Players not in this squad"
+                          rows={others.filter(
+                            (p) => showArchived || !p.archived_at,
+                          )}
+                          rowKey={(p) => p.id}
+                          columns={columns((p) =>
+                            p.archived_at ? (
+                              act(
+                                "Restore",
+                                p,
+                                `${p.display_name} was restored.`,
+                                archive(p, false),
+                              )
+                            ) : (
+                              <>
+                                {edit(p)}
+                                {act(
+                                  "Add to squad",
+                                  p,
+                                  `${p.display_name} joined the squad.`,
+                                  () => join(squad.id, p.id),
+                                )}
+                                {act(
+                                  "Archive",
+                                  p,
+                                  `${p.display_name} was archived.`,
+                                  archive(p, true),
+                                )}
+                              </>
+                            ),
+                          )}
+                        />
+                      ) : (
+                        <p className="text-quiet">Only archived players.</p>
+                      )}
+                    </section>
+                  )}
+                </>
+              ),
+            },
+          ]}
         />
-      ) : (
-        <p className="border-t border-line py-6 text-quiet">
-          Nobody is in this squad yet.
-        </p>
-      )}
-
-      <div className="mt-10">
-        <Ranking kind="players" />
       </div>
-
-      <div className="mt-10">
-        <Steadiness />
-      </div>
-
-      {others.length > 0 && (
-        <section className="mt-10">
-          <div className="mb-2 flex flex-wrap items-end justify-between gap-4">
-            <h2 className="text-section">Not in this squad</h2>
-            <Filters
-              filters={[
-                {
-                  name: "archived",
-                  label: "Show",
-                  any: "Without archived players",
-                  options: [{ value: "true", label: "With archived players" }],
-                },
-              ]}
-            />
-          </div>
-          {others.some((p) => showArchived || !p.archived_at) ? (
-            <Table
-              label="Players not in this squad"
-              rows={others.filter((p) => showArchived || !p.archived_at)}
-              rowKey={(p) => p.id}
-              columns={columns((p) =>
-                p.archived_at ? (
-                  act(
-                    "Restore",
-                    p,
-                    `${p.display_name} was restored.`,
-                    archive(p, false),
-                  )
-                ) : (
-                  <>
-                    {edit(p)}
-                    {act(
-                      "Add to squad",
-                      p,
-                      `${p.display_name} joined the squad.`,
-                      () => join(squad.id, p.id),
-                    )}
-                    {act(
-                      "Archive",
-                      p,
-                      `${p.display_name} was archived.`,
-                      archive(p, true),
-                    )}
-                  </>
-                ),
-              )}
-            />
-          ) : (
-            <p className="text-quiet">Only archived players.</p>
-          )}
-        </section>
-      )}
 
       {open === "add" && (
         <AddPlayer
           squadId={squad.id}
           onClose={() => setOpen(undefined)}
-          onSaved={saved}
+          onSaved={(message) => {
+            // Shows the new player, also when another tab was open.
+            if (params.get("view") !== "roster") set({ view: "roster" });
+            return saved(message);
+          }}
         />
       )}
       {editing && (

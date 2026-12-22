@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import type { ReactNode } from "react";
 
 import {
   useReport,
@@ -16,50 +16,31 @@ import { DateRange } from "../../components/DateRange";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table } from "../../components/Table";
+import { Tabs } from "../../components/Tabs";
 import { gamesLabel } from "../../components/Record";
-import { useUrlState } from "../../urlState";
 import { WinsAndLosses } from "./WinsAndLosses";
 
-const views = [
-  { view: "", label: "What wins", content: <WhatWins /> },
-  { view: "flow", label: "Game flow", content: <GameFlow /> },
-  { view: "goals", label: "Goals", content: <SquadGoals /> },
-];
-
-/** What the squad's wins and losses have in common. The tab is in the address. */
+/** What the squad's wins and losses have in common. */
 export function ResultsPage() {
-  const [params] = useUrlState();
-  const current = views.find((v) => v.view === params.get("view")) ?? views[0];
-  const to = (view: string) => {
-    const next = new URLSearchParams();
-    for (const key of ["from", "to"]) {
-      const value = params.get(key);
-      if (value) next.set(key, value);
-    }
-    if (view) next.set("view", view);
-    return `?${next}`;
-  };
+  const dated = (content: ReactNode) => (
+    <>
+      <DateRange />
+      {content}
+    </>
+  );
   return (
     <div className="grid grid-cols-1 gap-6 py-6">
       <title>Results – NBA 2K Squad Analytics</title>
       <h1 className="text-title">Results</h1>
-      <nav aria-label="Results" className="border-b border-line">
-        <ul className="flex gap-6">
-          {views.map(({ view, label }) => (
-            <li key={view}>
-              <Link
-                to={to(view)}
-                aria-current={view === current?.view ? "page" : undefined}
-                className="-mb-px flex min-h-11 items-center border-b-2 border-transparent text-quiet hover:text-ink aria-[current]:border-accent aria-[current]:font-semibold aria-[current]:text-accent"
-              >
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <DateRange />
-      <div className="grid grid-cols-1 gap-9">{current?.content}</div>
+      <Tabs
+        label="Results"
+        keep={["from", "to"]}
+        tabs={[
+          { view: "wins", label: "What wins", content: dated(<WhatWins />) },
+          { view: "flow", label: "Game flow", content: dated(<GameFlow />) },
+          { view: "goals", label: "Goals", content: dated(<SquadGoals />) },
+        ]}
+      />
     </div>
   );
 }
