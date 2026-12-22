@@ -58,6 +58,7 @@ Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default brow
 
 - Spacing uses Tailwind's 4-pixel steps. Table cells have 12 by 8 pixels of padding.
 - Navigation is one row across the top. It folds into a menu below 1024 pixels.
+- A long page is split into tabs: links in a `nav` with the tab in the address (`?view=`), as on *Results*.
 - Prefer tables. Do not put sections in cards. Corners are 2 pixels on marks and 4 on controls.
 - Controls are at least 44 pixels high.
 - Wide tables scroll inside their own focusable region; the page itself never scrolls sideways.
@@ -65,12 +66,14 @@ Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default brow
 
 ## Charts
 
-- A chart is only for change over time (`TrendChart`). Use a table for the rest.
+- A chart is only for change over time (`TrendChart`) and for wins against losses (`WinsAndLosses`, on *Results*). Use a table for the rest.
+- Wins against losses is a dot chart: a filled dot for wins, an outlined ring for losses, and both numbers written beside them. Percentages and
+  numbers per game have a scale each. The largest difference comes first once both sides have 5 games; before that the order is fixed.
 - Every axis includes zero, so none is ever cut off. Axes are labelled, and there is only one vertical axis.
 - A missing value lifts the pen. Never draw it as zero, and never join the points on either side of it.
 - The trend line covers up to ten games. Small grey dots are single games.
 - The value of the chosen point is written below the chart. Arrow keys, pointer and touch all move it.
-- "Show as a table" holds the same numbers.
+- "Show as a table" under a trend holds the same numbers.
 - Leave out a column of differences while none has 5 games on both sides.
 - "Best" in a comparison needs at least 5 games on every side, and a metric where more or less is clearly better.
 

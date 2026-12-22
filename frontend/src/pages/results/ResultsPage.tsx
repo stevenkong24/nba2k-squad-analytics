@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import {
   useReport,
   type GameResult,
@@ -5,12 +7,7 @@ import {
   type Quarters,
   type WinRecord,
 } from "../../api/analytics";
-import {
-  Difference,
-  GameLinks,
-  Notes,
-  recordColumns,
-} from "../../components/analytics";
+import { GameLinks, Notes, recordColumns } from "../../components/analytics";
 import { CloseGames } from "./CloseGames";
 import { GameOfSession } from "./GameOfSession";
 import { SquadGoals } from "./Goals";
@@ -20,27 +17,60 @@ import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table } from "../../components/Table";
 import { gamesLabel } from "../../components/Record";
-import { metric, teamMetrics } from "../../metrics";
+import { useUrlState } from "../../urlState";
+import { WinsAndLosses } from "./WinsAndLosses";
 
-/** What the squad's wins and losses have in common. */
+const views = [
+  { view: "", label: "What wins", content: <WhatWins /> },
+  { view: "flow", label: "Game flow", content: <GameFlow /> },
+  { view: "goals", label: "Goals", content: <SquadGoals /> },
+];
+
+/** What the squad's wins and losses have in common. The tab is in the address. */
 export function ResultsPage() {
-  const outcomes = useReport<Outcomes>("outcomes");
-  const quarters = useReport<Quarters>("quarters");
+  const [params] = useUrlState();
+  const current = views.find((v) => v.view === params.get("view")) ?? views[0];
+  const to = (view: string) => {
+    const next = new URLSearchParams();
+    for (const key of ["from", "to"]) {
+      const value = params.get(key);
+      if (value) next.set(key, value);
+    }
+    if (view) next.set("view", view);
+    return `?${next}`;
+  };
   return (
-    <div className="grid grid-cols-1 gap-9 py-6">
+    <div className="grid grid-cols-1 gap-6 py-6">
       <title>Results – NBA 2K Squad Analytics</title>
-      <div>
-        <h1 className="text-title">Results</h1>
-        <p className="mt-1 mb-4 max-w-prose text-quiet">
-          How wins differ from losses, and when games are won and lost. This
-          shows what happened together, not what caused it.
-        </p>
-        <DateRange />
-      </div>
-      <SquadGoals />
+      <h1 className="text-title">Results</h1>
+      <nav aria-label="Results" className="border-b border-line">
+        <ul className="flex gap-6">
+          {views.map(({ view, label }) => (
+            <li key={view}>
+              <Link
+                to={to(view)}
+                aria-current={view === current?.view ? "page" : undefined}
+                className="-mb-px flex min-h-11 items-center border-b-2 border-transparent text-quiet hover:text-ink aria-[current]:border-accent aria-[current]:font-semibold aria-[current]:text-accent"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <DateRange />
+      <div className="grid grid-cols-1 gap-9">{current?.content}</div>
+    </div>
+  );
+}
+
+function WhatWins() {
+  const outcomes = useReport<Outcomes>("outcomes");
+  return (
+    <>
       <Section
         title="Wins and losses"
-        note="The team's averages in games you won and in games you lost, without the AI teammate. A difference needs 5 games on both sides."
+        note="The team's averages, without the AI teammate. This shows what happened together, not what caused it."
         query={outcomes}
       >
         {({ data }) =>
@@ -55,8 +85,14 @@ export function ResultsPage() {
         }
       </Section>
       <ScoringBalance />
-      <CloseGames />
-      <GameOfSession />
+    </>
+  );
+}
+
+function GameFlow() {
+  const quarters = useReport<Quarters>("quarters");
+  return (
+    <>
       <Section
         title="By quarter"
         note="Points for each quarter, without overtime. They include the AI teammate's points, because the screen doesn't show those by quarter."
@@ -91,56 +127,9 @@ export function ResultsPage() {
           )
         }
       </Section>
-    </div>
-  );
-}
-
-/** Points and margin follow from the result itself, so they explain nothing here. */
-const compared = teamMetrics.filter(
-  (key) => !["margin", "points_scored", "points_conceded"].includes(key),
-);
-
-function WinsAndLosses({ data }: { data: Outcomes }) {
-  const side = (label: string, key: "won" | "lost") => ({
-    key,
-    label: `${label} (${gamesLabel(data[key].record.games)})`,
-    numeric: true,
-    cell: (name: string) => {
-      const value = data[key].metrics[name];
-      return (
-        value && (
-          <MetricValue
-            games={data[key].record.games}
-            metric={value}
-            format={metric(name).format}
-          />
-        )
-      );
-    },
-  });
-  return (
-    <Table
-      label="Wins and losses"
-      rows={compared}
-      rowKey={(name) => name}
-      columns={[
-        { key: "metric", label: "Metric", cell: (name) => metric(name).label },
-        side("In wins", "won"),
-        side("In losses", "lost"),
-        ...(Object.keys(data.difference).length > 0
-          ? [
-              {
-                key: "difference",
-                label: "Difference",
-                numeric: true,
-                cell: (name: string) => (
-                  <Difference value={data.difference[name]} name={name} />
-                ),
-              },
-            ]
-          : []),
-      ]}
-    />
+      <CloseGames />
+      <GameOfSession />
+    </>
   );
 }
 

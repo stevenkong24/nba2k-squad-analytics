@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import type { Quarters } from "../../api/analytics";
@@ -85,32 +85,66 @@ const none = {
   "GET /squads/s/analytics/outcomes": report(outcomes(0, 0)),
 };
 
-test("wins stand beside losses, and only enough games give a difference", async () => {
-  open("/results", {
-    ...none,
-    "GET /squads/s/analytics/outcomes": report(outcomes(5, 6)),
-  });
-  let table = await screen.findByRole("region", { name: "Wins and losses" });
+test("wins stand beside losses, largest difference first once there are enough games", async () => {
+  const page = async (won: number, lost: number) => {
+    cleanup();
+    open("/results", {
+      ...none,
+      "GET /squads/s/analytics/outcomes": report(outcomes(won, lost)),
+    });
+    const chart = await screen.findByRole("list", {
+      name: "Per game in wins and losses",
+    });
+    return {
+      lines: within(chart)
+        .getAllByRole("listitem")
+        .map((l) => l.textContent),
+      table: screen.getByRole("region", {
+        name: "All statistics in wins and losses",
+        hidden: true,
+      }),
+    };
+  };
+  let { lines, table } = await page(5, 6);
+  expect(lines[0]).toBe("Turnovers (less is better)In wins 8.0In losses 11.0");
+  expect(screen.getByText(/^6 losses/)).toBeTruthy();
   expect(table.textContent).toContain("In losses (6 games)");
-  let row = within(table).getByRole("row", { name: /^Turnovers/ });
-  expect(row.textContent).toContain("8.0");
-  expect(row.textContent).toContain("−3.0");
+  expect(table.textContent).toContain("−3.0");
   expect(table.textContent).toContain("+10.0 points");
   expect(table.textContent).not.toContain("Points scored");
   expect(screen.getByText("1 game ended early.")).toBeTruthy();
-  cleanup();
-  open("/results", {
-    ...none,
-    "GET /squads/s/analytics/outcomes": report(outcomes(5, 0)),
-  });
-  table = await screen.findByRole("region", { name: "Wins and losses" });
-  row = within(table).getByRole("row", { name: /^Turnovers/ });
-  expect(row.textContent).toContain("No games yet");
+
+  ({ lines } = await page(4, 4));
+  expect(lines[0]).toContain("Assists"); // the fixed order
+  expect(lines[0]).toContain("Not recorded");
+  expect(screen.queryByTestId("won-assists")).toBeNull(); // never drawn as zero
+  expect(
+    parseFloat(screen.getByTestId("won-turnovers").style.left),
+  ).toBeCloseTo(53.3, 1); // 8 on an axis from 0 to 15
+
+  ({ lines, table } = await page(5, 0));
+  expect(lines[1]).toContain("In losses No games yet");
   expect(table.textContent).not.toContain("Difference");
 });
 
+test("tabs keep the dates and show one part at a time", async () => {
+  open("/results?from=2026-12-01&view=flow", none);
+  const tabs = await screen.findByRole("navigation", { name: "Results" });
+  const link = (name: string) => within(tabs).getByRole("link", { name });
+  expect(link("Game flow").getAttribute("aria-current")).toBe("page");
+  expect(link("Goals").getAttribute("href")).toContain(
+    "?from=2026-12-01&view=goals",
+  );
+  expect(screen.queryByRole("heading", { name: "Wins and losses" })).toBeNull();
+  fireEvent.click(link("What wins"));
+  expect(
+    await screen.findByRole("heading", { name: "Wins and losses" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "By quarter" })).toBeNull();
+});
+
 test("quarters show their sample, leads their record, and lost leads their game", async () => {
-  open("/results", {
+  open("/results?view=flow", {
     ...none,
     "GET /squads/s/analytics/quarters": report(quarters(6)),
   });
@@ -133,15 +167,16 @@ test("quarters show their sample, leads their record, and lost leads their game"
 });
 
 test("without quarter scores the page says so", async () => {
-  open("/results", none);
+  open("/results?view=flow", none);
   expect(
     await screen.findAllByText("No games with quarter scores yet."),
   ).toHaveLength(2);
+  fireEvent.click(screen.getByRole("link", { name: "What wins" }));
   expect(await screen.findByText("No games yet.")).toBeTruthy();
 });
 
 test("a failure offers another try", async () => {
-  open("/results", {
+  open("/results?view=flow", {
     ...none,
     "GET /squads/s/analytics/quarters": () => problem(500, { title: "Broken" }),
   });
@@ -156,7 +191,7 @@ test("close games show the record and the chosen metric of each player", async (
     other: { record: record(3, 6), metrics: { points: m(15, 6) } },
     difference,
   });
-  open("/results", {
+  open("/results?view=flow", {
     ...none,
     "GET /squads/s/analytics/closeness": () => ({
       names: { players: { "1": "Ayo" }, builds: {} },
@@ -194,7 +229,7 @@ test("the games of a session stand in order with the chosen player metric", asyn
       },
     ],
   });
-  open("/results", {
+  open("/results?view=flow", {
     ...none,
     "GET /squads/s/analytics/session_order": () => ({
       names: { players: { "1": "Ayo", "2": "Bea" }, builds: {} },

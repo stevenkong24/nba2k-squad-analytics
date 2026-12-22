@@ -1,19 +1,10 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { open as openPage, problem } from "../../test-server";
+import { open, problem } from "../../test-server";
 import { toGoal } from "./Goals";
 
 afterEach(() => vi.unstubAllGlobals());
-
-const missing = () => problem(404, { type: "not_found", title: "Not here" });
-/** The page's other sections have their own tests. */
-const open = (path: string, answers: Record<string, () => unknown>) =>
-  openPage(path, {
-    "GET /squads/s/analytics/outcomes": missing,
-    "GET /squads/s/analytics/quarters": missing,
-    ...answers,
-  });
 
 const record = (won: number, games: number) => ({
   games,
@@ -56,7 +47,7 @@ const goals = () => ({
 });
 
 test("a goal shows its samples and says met, missed or not recorded", async () => {
-  open("/results", { "GET /squads/s/analytics/goals": goals });
+  open("/results?view=goals", { "GET /squads/s/analytics/goals": goals });
   const row = await screen.findByRole("row", {
     name: /Field goals: at least 45\.0%/,
   });
@@ -71,7 +62,9 @@ test("a goal shows its samples and says met, missed or not recorded", async () =
 });
 
 test("a goal is added, changed and archived", async () => {
-  const sent = open("/results", { "GET /squads/s/analytics/goals": goals });
+  const sent = open("/results?view=goals", {
+    "GET /squads/s/analytics/goals": goals,
+  });
   fireEvent.click(await screen.findByRole("button", { name: /^Change Field/ }));
   expect(screen.getByLabelText<HTMLInputElement>("Number").value).toBe("45");
   fireEvent.change(screen.getByLabelText("Number"), {
@@ -92,7 +85,7 @@ test("a goal is added, changed and archived", async () => {
 });
 
 test("a wrong number stays in the form, and so does what the server refuses", async () => {
-  open("/results", {
+  open("/results?view=goals", {
     "POST /squads/s/goals": () =>
       problem(409, {
         type: "invalid_state",
@@ -112,7 +105,7 @@ test("a wrong number stays in the form, and so does what the server refuses", as
 });
 
 test("a failure to load leaves the rest of the page", async () => {
-  open("/results", {
+  open("/results?view=goals", {
     "GET /squads/s/analytics/goals": () =>
       problem(404, { type: "not_found", title: "Broken" }),
   });
@@ -132,7 +125,7 @@ test("percentages are typed as people say them", () => {
 });
 
 test("an automatic goal is marked and can be replaced by an own one", async () => {
-  const sent = open("/results", {
+  const sent = open("/results?view=goals", {
     "GET /squads/s/analytics/goals": () => {
       const answer = goals();
       return {
@@ -161,7 +154,7 @@ test("an automatic goal is marked and can be replaced by an own one", async () =
 });
 
 test("missing wins or losses are counted", async () => {
-  open("/results", { "GET /squads/s/analytics/goals": goals });
+  open("/results?view=goals", { "GET /squads/s/analytics/goals": goals });
   expect(
     await screen.findByText(/start at 5 wins and 5 losses. You have 5 and 4/),
   ).toBeTruthy();

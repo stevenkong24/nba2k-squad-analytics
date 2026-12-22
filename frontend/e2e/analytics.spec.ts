@@ -128,21 +128,28 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await look(page, "records");
 
   await page.goto(`${home}/results`);
+  await expect(page.getByText("2 losses, number on the right")).toBeVisible();
+  await page.getByText("Show all statistics as a table").click();
+  await expect(
+    page.getByRole("region", { name: "All statistics in wins and losses" }),
+  ).toContainText("In losses (2 games)");
+  await expect(
+    page.getByRole("region", { name: "Results by scoring balance" }),
+  ).toBeVisible();
+  await page.getByText("Show all statistics as a table").click();
+  await look(page, "results");
+  await page.getByRole("link", { name: "Game flow" }).click();
   await expect(
     page.getByRole("row", { name: /Leading at half-time/ }),
   ).toContainText("5–2");
-  await expect(
-    page.getByRole("region", { name: "Wins and losses" }),
-  ).toContainText("In losses (2 games)");
   await expect(
     page.getByRole("region", { name: "Players in close games" }),
   ).toContainText("20.0");
   await expect(
     page.getByRole("region", { name: "Players by game of the session" }),
   ).toContainText("Fourth and later");
-  await expect(
-    page.getByRole("region", { name: "Results by scoring balance" }),
-  ).toBeVisible();
+  await look(page, "results-flow");
+  await page.getByRole("link", { name: "Goals" }).click();
   await page.getByRole("button", { name: "Add goal" }).click();
   await page.getByLabel("Statistic").selectOption("Points scored");
   await page.getByLabel("Aim for").selectOption("At least");
@@ -152,7 +159,7 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await expect(
     page.getByRole("row", { name: /Points scored: at least 60/ }),
   ).toContainText("5–0"); // every win, and the two losses were below it
-  await look(page, "results");
+  await look(page, "results-goals");
 
   await page.goto(`${home}/optimiser`);
   for (const [i, [name]] of people.entries())
