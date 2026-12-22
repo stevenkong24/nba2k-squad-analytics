@@ -101,7 +101,7 @@ test("a game is added from a screenshot", async ({ page }) => {
     .getByRole("link")
     .first()
     .click();
-  await expect(page.getByText(/^Won 1 of them/)).toBeVisible();
+  await expect(page.getByText(/^Won 1 of 1 game/)).toBeVisible();
   await expect(figure("Scoring margin")).toContainText("+7.0"); // 68 - 61
   await page.goto(game);
 
