@@ -125,8 +125,13 @@ test("every analytics page works on real games, on a desktop and a phone", async
   ).toBeDisabled();
   await page.goto(`${home}/defence?player_id=${players[0]}`);
   await expect(page.getByText(/^Of 28 matchups, 1 confirmed/)).toBeVisible();
-  await expect(page.getByRole("slider")).toBeVisible();
   await look(page, "defence");
+  await tab("By position", "Position against position");
+  await look(page, "defence-positions");
+  await page.getByRole("link", { name: "Trend", exact: true }).click();
+  await expect(page.getByRole("slider")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`player_id=${players[0]}`));
+  await look(page, "defence-trend");
 
   await page.goto(`${home}/games`);
   await page.getByRole("link", { name: "Sessions" }).click();
@@ -142,12 +147,21 @@ test("every analytics page works on real games, on a desktop and a phone", async
 
   await page.goto(`${home}/records`);
   await expect(
+    page.getByRole("region", { name: "Hall of fame" }),
+  ).toBeVisible();
+  await look(page, "records");
+  await tab("Milestones", "Running totals");
+  await expect(
     page.getByRole("region", { name: "Running totals" }),
   ).toContainText("short of 250");
+  await look(page, "records-milestones");
+  await tab("Awards", "Awards by month");
   await expect(
     page.getByRole("heading", { name: "December 2026" }),
   ).toBeVisible();
-  await look(page, "records");
+  await look(page, "records-awards");
+  await tab("Every game line", "Every game line");
+  await look(page, "records-lines");
 
   await page.goto(`${home}/results`);
   await expect(page.getByText("2 losses, number on the right")).toBeVisible();

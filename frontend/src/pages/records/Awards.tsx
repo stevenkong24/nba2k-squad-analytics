@@ -85,7 +85,7 @@ const monthName = (month: string) => {
   });
 };
 
-/** The best players of each calendar month. A range of dates would cut months short, so it hides them. */
+/** The best players of each calendar month. A range of dates would cut months short, so there are none then. */
 export function MonthlyAwards() {
   const dated = useDated();
   const query = useReport<Awards>(
@@ -93,7 +93,12 @@ export function MonthlyAwards() {
     { tz: Intl.DateTimeFormat().resolvedOptions().timeZone },
     !dated,
   );
-  if (dated) return null;
+  if (dated)
+    return (
+      <p className="text-quiet">
+        Awards are for whole months. Press All games to see them.
+      </p>
+    );
   return (
     <Section
       title="Awards by month"

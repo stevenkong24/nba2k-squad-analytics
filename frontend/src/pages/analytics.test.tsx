@@ -594,16 +594,31 @@ test("defence shows coverage, empty cells and the games that need an answer", as
     ),
     [`${base}trends`]: trend([1]),
   });
+  expect(
+    await screen.findByText(
+      /Of 8 matchups, 2 confirmed, 5 assumed, 1 unavailable/,
+    ),
+  ).toBeTruthy();
+  expect(text()).toContain("1 game still needs a matchup");
+  expect(text()).toContain("It does not isolate one defender");
+  tab("Defence", "By position");
   const grid = await screen.findByRole("region", {
     name: "Position against position",
   });
   expect(within(grid).getAllByText("No data")).toHaveLength(24);
   expect(grid.textContent).toContain("2 confirmed, 5 assumed");
-  expect(text()).toContain(
-    "Of 8 matchups, 2 confirmed, 5 assumed, 1 unavailable",
-  );
-  expect(text()).toContain("1 game still needs a matchup");
-  expect(
-    text().match(/It does not isolate one defender/g)?.length,
-  ).toBeGreaterThan(1);
+  expect(text()).toContain("It does not isolate one defender");
+  tab("Defence", "Trend");
+  expect(await screen.findByText(/Ayo as defender/)).toBeTruthy();
+  expect(text()).toContain("It does not isolate one defender");
+});
+
+test("every defence tab says when there are no matchups", async () => {
+  open("/defence?view=positions", {
+    [`${base}matchups`]: report(matchups([])),
+  });
+  expect(await screen.findByText("No matchups to show.")).toBeTruthy();
+  tab("Defence", "Trend");
+  expect(await screen.findByText("No matchups to show.")).toBeTruthy();
+  expect(screen.queryByRole("slider")).toBeNull();
 });
