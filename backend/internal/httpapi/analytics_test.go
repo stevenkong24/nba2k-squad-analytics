@@ -573,3 +573,14 @@ func TestSessionReports(t *testing.T) {
 		t.Errorf("after voiding %v", one)
 	}
 }
+
+func TestSituationReports(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	c.record(c.input(55, 50))
+	c.record(c.input(50, 56))
+	if got := c.report("/closeness"); won(got, "team", "close") != "1/1" || won(got, "team", "other") != "0/1" || len(at(got, "players").([]any)) != 4 ||
+		at(got, "players", 0, "close", "metrics", "points", "sample_size") != 1.0 {
+		t.Errorf("closeness %v", got)
+	}
+}

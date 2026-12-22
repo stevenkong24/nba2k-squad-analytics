@@ -240,6 +240,9 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await expect(
     page.getByRole("region", { name: "Wins and losses" }),
   ).toContainText("In losses (2 games)");
+  await expect(
+    page.getByRole("region", { name: "Players in close games" }),
+  ).toContainText("3 games");
   await look(page, "results");
 
   await page.goto(`${home}/optimiser`);

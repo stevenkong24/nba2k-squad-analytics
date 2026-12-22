@@ -33,7 +33,7 @@ type Consistency struct {
 // ConsistencyOf describes every player in the games, in a fixed order that is no ranking.
 func ConsistencyOf(games []*Game) []Consistency {
 	out := []Consistency{}
-	for _, g := range groupBy(Appearances(games, func(Member) bool { return true }), func(a Appearance) string { return a.Member.PlayerID }) {
+	for _, g := range byPlayer(games) {
 		var points, scores []float64
 		for _, a := range g.items {
 			if v, ok := values(a.Member.Line.Pts); ok {

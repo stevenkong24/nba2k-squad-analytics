@@ -136,6 +136,19 @@ export type Quarters = {
   not_recorded_games: number;
 };
 
+export type CloseSplit = {
+  close: Summary;
+  other: Summary;
+  difference: Record<string, number>;
+};
+/** Games decided by a few points beside the others. */
+export type Closeness = {
+  limit: number;
+  team: CloseSplit;
+  players: (CloseSplit & { player_id: string })[];
+  ended_early_games: number;
+};
+
 export type Session = {
   id: string;
   start: string;

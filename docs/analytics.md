@@ -74,6 +74,12 @@ The team formulas on the games won and, apart, on the games lost, so a ratio is 
 losses, and needs 5 games with that metric on both sides. Win rate, margin, points scored and points conceded follow from the result,
 so they have no difference. This is an association: a team that is ahead also plays differently.
 
+## Close games
+
+A close game ended within 5 points, about two possessions; the limit is a judgement. The team and player formulas are applied to close games and,
+apart, to all others. A difference is close minus other and needs 5 games on both sides; the scoring margin has none, because it makes the split.
+Games that ended early are on neither side, because their score was not final. This is an association.
+
 ## Quarters
 
 Points, points conceded and margin are per-game values for quarters 1 to 4, from games that recorded the quarter for both teams.

@@ -149,3 +149,35 @@ test("a failure offers another try", async () => {
     (await screen.findAllByRole("button", { name: "Try again" })).length,
   ).toBeGreaterThan(0);
 });
+
+test("close games show the record and the chosen metric of each player", async () => {
+  const split = (close: number, difference: object) => ({
+    close: { record: record(1, 2), metrics: { points: m(close, 2) } },
+    other: { record: record(3, 6), metrics: { points: m(15, 6) } },
+    difference,
+  });
+  open("/results", {
+    ...none,
+    "GET /squads/s/analytics/closeness": () => ({
+      names: { players: { "1": "Ayo" }, builds: {} },
+      data: {
+        limit: 5,
+        team: split(0, {}),
+        players: [{ player_id: "1", ...split(22, {}) }],
+        ended_early_games: 1,
+      },
+    }),
+  });
+  const players = await screen.findByRole("region", {
+    name: "Players in close games",
+  });
+  expect(players.textContent).toContain("22.0");
+  expect(players.textContent).toContain("Too few games to compare");
+  expect(
+    screen.getByRole("region", { name: "Record in close games" }).textContent,
+  ).toContain("1–1");
+  expect(
+    screen.getByRole("combobox", { name: "Compare players by" }),
+  ).toBeTruthy();
+  expect(screen.getByText("Left out: 1 game that ended early.")).toBeTruthy();
+});

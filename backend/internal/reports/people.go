@@ -110,6 +110,13 @@ func (s *Service) Sessions(ctx context.Context, squadID pgtype.UUID, scope Scope
 	}})
 }
 
+// Closeness compares close games with the others.
+func (s *Service) Closeness(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "closeness", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
+		return analytics.ClosenessOf(src.games, src.winRate), nil
+	}})
+}
+
 // Consistency says how much each player's games differ.
 func (s *Service) Consistency(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
 	return s.run(ctx, squadID, request{kind: "consistency", scope: scope, compute: func(_ context.Context, src *source) (any, error) {
