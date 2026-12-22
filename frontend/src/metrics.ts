@@ -127,6 +127,22 @@ export const playerMetrics = [
   "matchup_plus_minus",
 ];
 
+/** A build's page: the player metrics with made and attempted beside each shooting percentage. */
+export const buildMetrics = playerMetrics.flatMap((key) =>
+  key === "three_pct"
+    ? [
+        "three_made",
+        "three_attempts",
+        "three_pct",
+        "two_made",
+        "two_attempts",
+        "two_pct",
+      ]
+    : key === "ft_pct"
+      ? ["ftm", "fta", "ft_pct"]
+      : [key],
+);
+
 export const teamMetrics = [
   "margin",
   "points_scored",

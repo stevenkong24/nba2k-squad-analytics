@@ -4,7 +4,12 @@ import { expect, test } from "vitest";
 import type { Point } from "../api/analytics";
 import type { Metric } from "../api/client";
 import { scale } from "../components/TrendChart";
-import { playerMetrics, teamMetrics, defenceMetrics } from "../metrics";
+import {
+  buildMetrics,
+  playerMetrics,
+  teamMetrics,
+  defenceMetrics,
+} from "../metrics";
 import { open, problem } from "../test-server";
 import { best, differs } from "./compare/ComparePage";
 
@@ -88,7 +93,7 @@ const coverage = {
 const person = (games: number) => ({
   record: record(games, games),
   metrics: {
-    ...all(playerMetrics, games ? 12 : null, games),
+    ...all(buildMetrics, games ? 12 : null, games),
     usage_proxy: { ...m(0.3, games), estimate: true },
   },
   positions: [
@@ -417,6 +422,17 @@ test("a build with games shows positions, compatibility and labelled matchups", 
     ...attributes,
   });
   expect(await screen.findByText(/5 assumed, 1 unavailable/)).toBeTruthy();
+  const performance = screen.getByRole("heading", { name: "Performance" })
+    .parentElement as HTMLElement;
+  // Averages made and attempted beside each shooting percentage.
+  for (const label of [
+    "Three-pointers made",
+    "Two-point attempts",
+    "Two-pointers",
+    "Free throws made",
+    "Free throw attempts",
+  ])
+    expect(within(performance).getByText(label)).toBeTruthy();
   const log = await screen.findByRole("region", { name: "Game log" });
   const rows = within(log).getAllByRole("row");
   const cells = (i: number) =>

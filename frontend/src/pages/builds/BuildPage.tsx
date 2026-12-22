@@ -22,7 +22,7 @@ import { Section } from "../../components/Section";
 import { Failure, Loading } from "../../components/states";
 import { Table } from "../../components/Table";
 import { Evidence } from "../../components/WinRange";
-import { defenceMetrics, metric, playerMetrics } from "../../metrics";
+import { buildMetrics, defenceMetrics, metric } from "../../metrics";
 import { readOnly } from "../../published/mode";
 import { Screenshots } from "../import/review";
 import { matchupLabel, Positions } from "../players/parts";
@@ -89,7 +89,7 @@ export function BuildPage() {
               <Evidence record={data.record} />
               <MetricList
                 values={data.metrics}
-                keys={playerMetrics}
+                keys={buildMetrics}
                 notes={{ matchup_plus_minus: matchupLabel(data.matchups) }}
               />
             </div>
@@ -102,7 +102,7 @@ export function BuildPage() {
           <Positions positions={report.data.data.positions} />
           <Defence buildId={buildId} />
           <Compatibility report={report.data} />
-          <Trend subject="build" id={buildId} keys={playerMetrics} />
+          <Trend subject="build" id={buildId} keys={buildMetrics} />
         </>
       )}
       <Specifications build={b} />

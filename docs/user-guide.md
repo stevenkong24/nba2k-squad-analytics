@@ -62,6 +62,8 @@ Nothing is deleted. The game's history shows each change with its old and new va
   they scored (true shooting) 10%, win rate 10% and scoring margin 10%. 50 is your squad's average. It needs 5 games for a rank, overall and among builds of the same position.
 - **Shooting**, on *Builds*, is a Basketball Reference style table of makes, attempts and percentages per game. "in 4" after a value
   means it rests on only 4 of the build's games, because the others did not record it.
+- **Performance**, on a build's page, averages made and attempted three-pointers, two-pointers and free throws per game next
+  to each percentage.
 - **Game log**, on a build's page, lists every game it played, newest first, with the result, the box score, made, attempted and
   percentage for threes, twos and free throws, Game Score and whom it guarded. Click the date to open the game.
 - **Dates**, on a player's or build's page and on *Defence*, limit every number there to games played between two days, or to
