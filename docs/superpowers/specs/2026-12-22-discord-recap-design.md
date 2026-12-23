@@ -15,6 +15,7 @@ The message holds, in this order:
 1. Weekday, date and won–lost record.
 2. Every game's result and score, in the order played.
 3. A table with a row for each player: games, points, rebounds and assists per game, FG% and 3P%. It is narrow enough for a phone.
+   A second table has steals, blocks, turnovers, eFG% and true shooting, and is dropped before the awards when the text is too long.
 4. The session's awards: player, top scorer, best matchup plus/minus (with the number of assumed games) and most improved.
 5. Best line and toughest line, with points, rebounds, assists, steals, blocks, turnovers and shooting.
 6. The lineup with the most games, and its record.
