@@ -6,11 +6,32 @@ import { api, ApiError, type Ingestion, type Squad } from "../../api/client";
 import { Button, LinkButton } from "../../components/Button";
 import { edition } from "../builds/queries";
 
-const most = 4;
-const types = ["image/png", "image/jpeg", "image/webp"];
+export const most = 4;
+export const types = ["image/png", "image/jpeg", "image/webp"];
 
 type Picked = { id: number; file: File };
 let lastId = 0;
+
+export function sendImages(
+  squad: string,
+  kind: "build" | "game",
+  files: File[],
+) {
+  const form = new FormData();
+  form.set("kind", kind);
+  form.set("edition", edition);
+  for (const file of files) form.append("images", file);
+  return api<Ingestion>(`/squads/${squad}/ingestions`, {
+    method: "POST",
+    body: form,
+  });
+}
+
+/** What to say when an upload was refused. */
+export const refusal = (error: Error) =>
+  error instanceof ApiError
+    ? (error.fields[0]?.message ?? error.message)
+    : "Something unexpected went wrong.";
 
 /** Sends the screenshots of one build or game, then opens its review. */
 export function ImageForm({
@@ -28,16 +49,12 @@ export function ImageForm({
   const [picked, setPicked] = useState<Picked[]>([]);
   const [refused, setRefused] = useState<string[]>([]);
   const upload = useMutation({
-    mutationFn: () => {
-      const form = new FormData();
-      form.set("kind", kind);
-      form.set("edition", edition);
-      for (const { file } of picked) form.append("images", file);
-      return api<Ingestion>(`/squads/${squad.id}/ingestions`, {
-        method: "POST",
-        body: form,
-      });
-    },
+    mutationFn: () =>
+      sendImages(
+        squad.id,
+        kind,
+        picked.map((p) => p.file),
+      ),
     onSuccess: (ingestion) =>
       navigate(
         `/squads/${squad.id}/${kind === "build" ? "builds/import" : "import"}/${ingestion.id}`,
@@ -76,12 +93,7 @@ export function ImageForm({
   const problems = [...refused];
   if (picked.length > most)
     problems.push(`At most ${most} images. Remove ${picked.length - most}.`);
-  if (upload.error)
-    problems.push(
-      upload.error instanceof ApiError
-        ? (upload.error.fields[0]?.message ?? upload.error.message)
-        : "Something unexpected went wrong.",
-    );
+  if (upload.error) problems.push(refusal(upload.error));
 
   return (
     <form

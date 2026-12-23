@@ -143,3 +143,9 @@ the one that was shown.
 On 2026-12-23 the owner asked for a story of the season for the squad and each player, and named its end. One report holds every story, because the browser may not work out statistics
 and the published copy needs one request. The end is a constant: there is one season so far, and every recorded game belongs to it.
 **Cost:** the next season needs a code change and a start date. A "best teammate" is left out, because all four have played every game together.
+
+## 25. A short check for adding a game
+
+On 2026-12-23 the owner approved adding games from a panel on every page that asks only for doubtful and blank values, those with a finding, and builds. All 15
+values corrected while reviewing the first ten games had been marked doubtful by the reader. The full review stays for every unusual game and is always offered.
+**Cost:** a wrong value that the reader was sure of, and that breaks no rule, is easier to miss than on the full page.

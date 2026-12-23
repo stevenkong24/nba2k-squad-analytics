@@ -10,6 +10,7 @@ import {
 import type { Squad } from "../api/client";
 import { publishedAt } from "../published/answers";
 import { readOnly } from "../published/mode";
+import { QuickAdd } from "../pages/import/QuickAdd";
 import { sections } from "../sections";
 import { Button } from "./Button";
 import { useUnpublishedDates } from "./DateRange";
@@ -17,7 +18,9 @@ import { Notice } from "./states";
 import { useUrlState } from "../urlState";
 
 function SectionLinks({ squad }: { squad: Squad }) {
-  return sections.map(({ path, label }) => (
+  // Add game leads to Import, so the menu leaves it out.
+  const shown = sections.filter(({ path }) => path !== "import");
+  return shown.map(({ path, label }) => (
     <li key={path}>
       <NavLink
         to={`/squads/${squad.id}/${path}`}
@@ -71,7 +74,7 @@ export function Shell({ squads }: { squads: Squad[] }) {
       >
         Skip to content
       </a>
-      <header className="flex flex-wrap items-center justify-between gap-x-8 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
         {squads.length > 1 ? (
           <select
             aria-label="Squad"
@@ -104,6 +107,10 @@ export function Shell({ squads }: { squads: Squad[] }) {
             </ul>
           </details>
         </nav>
+        {/* The import pages have their own upload and their own Add game. */}
+        {!readOnly && !pathname.includes("/import") && (
+          <QuickAdd key={squad.id} squad={squad} />
+        )}
       </header>
       <main id="content" tabIndex={-1} className="outline-none">
         {unpublished ? <UnpublishedDates /> : <Outlet context={squad} />}

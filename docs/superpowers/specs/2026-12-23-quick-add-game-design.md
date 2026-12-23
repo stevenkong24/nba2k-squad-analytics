@@ -1,6 +1,6 @@
 # Quick Add game
 
-Status: waiting for the owner's approval. Issue #150. Part 1 of the redesign; the new Overview comes next.
+Status: approved by the owner on 2026-12-23. Issue #150. Part 1 of the redesign; the new Overview comes next.
 
 ## Why
 
@@ -87,6 +87,11 @@ The panel says why in one line and offers **Open the full review** instead of **
 - A build is chosen from position alone, or a player from anything but an exact gamertag.
 - A doubtful or blank value, a warning or a possible duplicate is passed over in silence.
 - Closing the panel, or opening the full page, loses the last thing typed.
+
+## Settled while building
+
+- The import pages don't show the header button, because they have their own upload and their own **Add game**.
+- A total that differs from its rows gets a box as well as the tick, so it can be compared and corrected in place.
 
 ## Tests
 

@@ -98,7 +98,8 @@ export function toTexts(draft: GameDraft) {
   return texts;
 }
 
-const isNumber = /^(our_score|opponent_score|quarters|team_stats)|\.stats\./;
+export const isNumber =
+  /^(our_score|opponent_score|quarters|team_stats)|\.stats\./;
 
 /** The reverse of toTexts. Empty becomes null and never zero. */
 export function toDraft(shape: GameDraft, texts: Record<string, string>) {

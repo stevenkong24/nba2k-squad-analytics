@@ -116,6 +116,9 @@ test("the published copy has the API's numbers for each month, in any time zone"
     reader.getByText("Only games played from 12/1/2026 to 12/31/2026"),
   ).toBeVisible();
   await expect(reader.getByRole("slider")).toBeVisible();
+  await expect(reader.getByRole("button", { name: /^Add game/ })).toHaveCount(
+    0,
+  );
   await look(reader, "published-player");
   await month.selectOption("November 2026 (1 game)");
   await expect(reader.getByText(/^Won 1 of 1 game/)).toBeVisible();
