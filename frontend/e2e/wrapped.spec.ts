@@ -8,6 +8,17 @@ test("the season is told card by card, for the squad and for a player", async ({
 }) => {
   test.setTimeout(120_000);
   const { squad } = await season(page, 7);
+  await page.clock.setFixedTime("2027-01-15T15:59:59Z");
+  const read = page.waitForResponse(/analytics\/wrapped/);
+  await page.goto(`/squads/${squad}`);
+  await read;
+  await expect(page.getByText("Won 5 of 7 games").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Season Wrapped" })).toHaveCount(
+    0,
+  );
+  await page.goto(`/squads/${squad}/wrapped`);
+  await expect(page.getByText(/opens when the season ends/)).toBeVisible();
+  await page.clock.setFixedTime("2027-01-15T16:00:00Z");
   await page.goto(`/squads/${squad}`);
   await page.getByRole("link", { name: "Season Wrapped" }).click();
   const tell = async (who: string, cards: number) => {
