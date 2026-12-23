@@ -581,6 +581,20 @@ func TestSessionReports(t *testing.T) {
 	}
 }
 
+func TestWrappedReport(t *testing.T) {
+	t.Parallel()
+	c := newCourt(t)
+	for i, day := range []string{"2026-12-01", "2027-01-15"} { // the second is played after the season
+		c.exec("UPDATE games SET played_at = $1::timestamptz WHERE id = $2", day+"T16:00:00Z", c.record(c.input([]int16{60, 61}[i], 50)))
+	}
+	c.record(c.input(62, 50))
+	got := c.report("/wrapped")
+	if at(got, "end") != "2027-01-15T16:00:00Z" || at(got, "undated_games") != 1.0 || at(got, "squad", "games") != 1.0 || at(got, "squad", "biggest_win", 0, "scored") != 60.0 ||
+		len(at(got, "players").([]any)) != 4 || at(got, "players", 0, "games") != 1.0 || at(got, "players", 0, "title") != nil {
+		t.Errorf("wrapped %v", got)
+	}
+}
+
 func TestSituationReports(t *testing.T) {
 	t.Parallel()
 	c := newCourt(t)

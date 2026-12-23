@@ -1,6 +1,6 @@
 # Season Wrapped
 
-Status: waiting for approval.
+Status: approved by the owner on 2026-12-23.
 
 ## Why
 
@@ -36,7 +36,7 @@ A card appears only when its numbers exist. Cards marked 5 need 5 games, as ever
 
 **Titles.** Bucket (points), Sniper (threes made), Floor General (assists), Glass Cleaner (rebounds), Pickpocket (steals), The Wall (blocks), Steady Hand
 (fewest turnovers). All per game. Whoever is furthest above the squad's average, relative to it, gets that title first; then the next, one title for each
-player. Titles are for fun and say which number they rest on. None uses matchup plus/minus.
+player. Somebody above average in nothing that is left is The Glue. Titles are for fun and say which number they rest on. None uses matchup plus/minus.
 
 **No best teammate.** All four played in every game so far, so everybody has the same record with everybody.
 

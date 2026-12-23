@@ -88,6 +88,9 @@ Nothing is deleted. The game's history shows each change with its old and new va
 - **Post to Discord**, on a session's page, shows the recap as a message and sends it to your channel when you press **Post**. Import and check every game of
   the evening first; the app doesn't remember what you posted, so posting again sends a second message. To set it up, open the channel's settings in Discord,
   then *Integrations* and *Webhooks*, copy a webhook's link, put it in `.env` as `DISCORD_WEBHOOK_URL=` and start the API again. Keep the link secret.
+- **Season Wrapped**, a button on *Overview*, tells the season on full-screen cards: one story for the squad and one for each player, which the last card leads to. Move with **Next**
+  and **Back**, the arrow keys or a swipe. It says "so far" until the season ends on January 15, 2027 at 9:00 AM MT; later games don't count in it. Games without a date are left out.
+  Titles such as *Sniper* are for fun: each goes to whoever stands out most. It is in the published copy too, so run `make publish` once the last game is in.
 - **How it went**, on a game's page, tells the game in a few sentences from its quarter scores and names the best line.
 - **Records** holds the hall of fame and hall of shame (the three best and worst single games for each statistic), each player's
   double-doubles, triple-doubles and 30 and 40 point games, awards for each month (5 games needed), running totals with the next milestone, and every game line. Click a column there to find team highs and lows.

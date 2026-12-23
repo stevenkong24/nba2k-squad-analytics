@@ -55,13 +55,20 @@ export function OverviewPage() {
       <title>Overview – NBA 2K Squad Analytics</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-title">Overview</h1>
-        {waiting > 0 && (
-          <SquadLink to="import">
-            {waiting === 1
-              ? "1 screenshot waits for your review"
-              : `${waiting} screenshots wait for your review`}
-          </SquadLink>
-        )}
+        <div className="flex flex-wrap items-center gap-4">
+          {waiting > 0 && (
+            <SquadLink to="import">
+              {waiting === 1
+                ? "1 screenshot waits for your review"
+                : `${waiting} screenshots wait for your review`}
+            </SquadLink>
+          )}
+          {(games ?? 0) > 0 && (
+            <LinkButton to={`/squads/${squad.id}/wrapped`}>
+              Season Wrapped
+            </LinkButton>
+          )}
+        </div>
       </div>
       {overview.data ? (
         games === 0 ? (

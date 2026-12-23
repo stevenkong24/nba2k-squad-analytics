@@ -31,6 +31,7 @@ import { ReviewGame } from "./pages/import/ReviewGame";
 import { PlayersPage } from "./pages/players/PlayersPage";
 import { SessionPage } from "./pages/sessions/SessionPage";
 import { SessionsPage } from "./pages/sessions/SessionsPage";
+import { PlayerWrapped, SquadWrapped } from "./pages/wrapped/WrappedPage";
 import { CreateSquad } from "./pages/setup/CreateSquad";
 import { SettingsPage } from "./pages/settings/SettingsPage";
 import { Gate } from "./published/Gate";
@@ -113,6 +114,8 @@ function Pages() {
         <Route path="lineups/:lineupId" element={<LineupPage />} />
         <Route path="compare" element={<ComparePage />} />
         <Route path="games/:gameId" element={<GamePage />} />
+        <Route path="wrapped" element={<SquadWrapped />} />
+        <Route path="wrapped/:playerId" element={<PlayerWrapped />} />
         <Route path="sessions" element={<SessionsPage />} />
         <Route path="sessions/:sessionId" element={<SessionPage />} />
         {!readOnly && (

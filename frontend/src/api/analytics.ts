@@ -248,6 +248,48 @@ export type SessionDetail = Session & {
   lineups: { id: string; members: Place[]; games: number; wins: number }[];
 };
 
+/** The season as a story. Lists hold more than one entry only when it is shared. */
+export type Wrapped = {
+  end: string;
+  undated_games: number;
+  squad: {
+    games: number;
+    wins: number;
+    losses: number;
+    sessions: number;
+    biggest_win: GameResult[];
+    heaviest_loss: GameResult[];
+    points: { player_id: string; total: number; missing_games: number }[];
+    total_points: number | null;
+    best_sessions: Session[];
+    comebacks: (GameResult & { deficit: number; after: number })[];
+    lineups: SessionDetail["lineups"];
+    awards: Award[];
+    titles: Title[];
+  };
+  players: {
+    player_id: string;
+    games: number;
+    wins: number;
+    losses: number;
+    totals: Careers["items"][number]["totals"];
+    best: GameLine[];
+    worst: GameLine[];
+    builds: { build_id: string; games: number; wins: number }[];
+    /** Only those with 5 games. */
+    averages: Metrics;
+    records: { key: string; value: number; shared: boolean }[];
+    title: Title | null;
+  }[];
+};
+export type Title = {
+  player_id: string;
+  /** A metric, or glue. */
+  key: string;
+  value: number;
+  average: number;
+};
+
 /** How one game went, in words. */
 export type Story = {
   sentences: string[];

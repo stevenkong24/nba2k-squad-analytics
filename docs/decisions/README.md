@@ -137,3 +137,9 @@ On 2026-12-22 the owner asked for a session's recap in Discord and chose a butto
 of an evening, and a person sees the numbers first. A webhook needs no program that always runs, unlike a bot. The message is sent only when it is still
 the one that was shown.
 **Cost:** player names and statistics leave this computer, one channel serves every squad, and nothing stops posting a session twice.
+
+## 24. Season Wrapped is one report with a fixed end
+
+On 2026-12-23 the owner asked for a story of the season for the squad and each player, and named its end. One report holds every story, because the browser may not work out statistics
+and the published copy needs one request. The end is a constant: there is one season so far, and every recorded game belongs to it.
+**Cost:** the next season needs a code change and a start date. A "best teammate" is left out, because all four have played every game together.
