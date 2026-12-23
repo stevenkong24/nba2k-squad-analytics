@@ -32,7 +32,8 @@ func evening() analytics.SessionDetail {
 		Session: analytics.Session{Start: time.Date(2026, 12, 19, 3, 0, 0, 0, time.UTC), Games: 2, Wins: 1, Losses: 1},
 		Results: []analytics.Result{{Won: true, Scored: 72, Conceded: 65}, {Scored: 20, Conceded: 31, EndedEarly: true}},
 		Players: []analytics.SessionPlayer{
-			{PlayerID: "a", Games: 2, Metrics: analytics.Metrics{"points": metric(24.25), "rebounds": metric(6), "assists": metric(10), "fg_pct": metric(1), "three_pct": metric(0.474)}},
+			{PlayerID: "a", Games: 2, Metrics: analytics.Metrics{"points": metric(24.25), "rebounds": metric(6), "assists": metric(10), "fg_pct": metric(1), "three_pct": metric(0.474),
+				"steals": metric(1.5), "blocks": metric(0), "turnovers": metric(10), "efg_pct": metric(1.25), "ts_pct": metric(0.618)}},
 			{PlayerID: "b", Games: 1, Metrics: analytics.Metrics{"points": metric(0)}},
 		},
 		Lines: []analytics.GameLine{
@@ -64,6 +65,10 @@ W 72–65 · L 20–31 (ended early)
 Player   G  PTS  REB  AST FG% 3P%
 Ayo      2 24.2  6.0 10.0 100  47
 Bea'''@… 1  0.0    —    —   —   —
+
+Player    STL  BLK   TO eFG%  TS%
+Ayo       1.5  0.0 10.0  125   62
+Bea'''@…    —    —    —    —    —
 
 Player         Ayo · 21.4 Game Score
                Bea'''@everyone the Second · 21.4 Game Score

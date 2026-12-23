@@ -38,13 +38,14 @@ func Text(d analytics.SessionDetail, names reports.Names, zone *time.Location) s
 	title := fmt.Sprintf("🏀 %s: %d–%d", d.Start.In(zone).Format("Monday, January 2"), d.Wins, d.Losses)
 	best := row("Best line", entries(d, d.Best, name)) + row("Toughest line", entries(d, d.Worst, name))
 	// Most important last: a text that is too long loses parts from the front of this list.
-	records, lineup, awards, table, games := row("Records", recordsOf(d, name)), row("Main lineup", lineupOf(d, name)), awardsOf(d, name), tableOf(d, name), gamesOf(d)
-	for _, part := range []*string{nil, &records, &lineup, &awards, &table, &games} {
+	records, lineup, awards, more, table, games := row("Records", recordsOf(d, name)), row("Main lineup", lineupOf(d, name)), awardsOf(d, name),
+		tableOf(d, name, false, moreColumns), tableOf(d, name, true, mainColumns), gamesOf(d)
+	for _, part := range []*string{nil, &records, &lineup, &more, &awards, &table, &games} {
 		if part != nil {
 			*part = ""
 		}
 		var blocks []string
-		for _, b := range []string{title + "\n" + games, table, awards, best, lineup + records} {
+		for _, b := range []string{title + "\n" + games, table, more, awards, best, lineup + records} {
 			if b = strings.TrimRight(b, "\n"); b != "" {
 				blocks = append(blocks, b)
 			}
@@ -86,7 +87,23 @@ func gamesOf(d analytics.SessionDetail) string {
 	return strings.Join(out, " · ")
 }
 
-func tableOf(d analytics.SessionDetail, name func(string) string) string {
+// column is one average in a table. A percentage has scale 100.
+type column struct {
+	label, key, format string
+	width              int
+	scale              float64
+}
+
+// Two tables, because one with every column would be too wide for a phone.
+var (
+	mainColumns = []column{{"PTS", "points", "%.1f", 5, 1}, {"REB", "rebounds", "%.1f", 5, 1}, {"AST", "assists", "%.1f", 5, 1},
+		{"FG%", "fg_pct", "%.0f", 4, 100}, {"3P%", "three_pct", "%.0f", 4, 100}}
+	moreColumns = []column{{"STL", "steals", "%.1f", 5, 1}, {"BLK", "blocks", "%.1f", 5, 1}, {"TO", "turnovers", "%.1f", 5, 1},
+		{"eFG%", "efg_pct", "%.0f", 5, 100}, {"TS%", "ts_pct", "%.0f", 5, 100}}
+)
+
+// tableOf writes each player's averages, after the number of games when that is asked for.
+func tableOf(d analytics.SessionDetail, name func(string) string, games bool, columns []column) string {
 	if len(d.Players) == 0 {
 		return ""
 	}
@@ -95,20 +112,31 @@ func tableOf(d analytics.SessionDetail, name func(string) string) string {
 		width = max(width, min(longestName, utf8.RuneCountInString(name(p.PlayerID))))
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%-*s%2s%5s%5s%5s%4s%4s\n", width, "Player", "G", "PTS", "REB", "AST", "FG%", "3P%")
+	fmt.Fprintf(&b, "%-*s", width, "Player")
+	if games {
+		fmt.Fprintf(&b, "%2s", "G")
+	}
+	for _, c := range columns {
+		fmt.Fprintf(&b, "%*s", c.width, c.label)
+	}
+	b.WriteByte('\n')
 	for _, p := range d.Players {
 		short := []rune(name(p.PlayerID))
 		if len(short) > longestName {
 			short = append(short[:longestName-1], '…')
 		}
-		value := func(key, format string, scale float64) string {
-			if v := p.Metrics[key].Value; v != nil {
-				return fmt.Sprintf(format, *v*scale)
-			}
-			return notAvailable
+		fmt.Fprintf(&b, "%-*s", width, string(short))
+		if games {
+			fmt.Fprintf(&b, "%2d", p.Games)
 		}
-		fmt.Fprintf(&b, "%-*s%2d%5s%5s%5s%4s%4s\n", width, string(short), p.Games, value("points", "%.1f", 1), value("rebounds", "%.1f", 1),
-			value("assists", "%.1f", 1), value("fg_pct", "%.0f", 100), value("three_pct", "%.0f", 100))
+		for _, c := range columns {
+			value := notAvailable
+			if v := p.Metrics[c.key].Value; v != nil {
+				value = fmt.Sprintf(c.format, *v*c.scale)
+			}
+			fmt.Fprintf(&b, "%*s", c.width, value)
+		}
+		b.WriteByte('\n')
 	}
 	return b.String()
 }
