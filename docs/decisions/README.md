@@ -130,3 +130,10 @@ On 2026-12-22 the owner found the likely range of the win rate, the adjusted rat
 interface now shows records and averages as they are, and the number of games once. The API still returns all of it, because the order of lists,
 the rule of 5 games and the optimiser use it.
 **Cost:** a page no longer says how much a number could still move. Nothing with fewer than 5 games is ranked, as before.
+
+## 23. Recaps go to Discord through a webhook, by a button
+
+On 2026-12-22 the owner asked for a session's recap in Discord and chose a button over posting automatically: the app cannot know which import is the last
+of an evening, and a person sees the numbers first. A webhook needs no program that always runs, unlike a bot. The message is sent only when it is still
+the one that was shown.
+**Cost:** player names and statistics leave this computer, one channel serves every squad, and nothing stops posting a session twice.

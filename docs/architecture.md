@@ -10,6 +10,7 @@ flowchart LR
     D --> DB[(PostgreSQL)]
     D --> AN[analytics: pure functions]
     D --> FS[Screenshots on disk]
+    D -->|recap, when asked| DC[Discord webhook]
     W[Extraction worker] --> V[vision.Extractor]
     W --> DB
     V --> P[Local reader with Tesseract]
@@ -32,6 +33,7 @@ rebuilds derived data, `benchmark` measures reads, and `e2edb` empties the brows
 | `matchups` | Assignments and matchup classification | `db`, `audit` |
 | `analytics` | Formulas, aggregation, reliability, lineup scoring | Nothing internal; no I/O |
 | `reports` | Loads source rows, calls `analytics`, manages snapshots | `db`, `analytics`, `games`, `lineups`, `matchups` |
+| `discord` | The text of a session's recap, and posting it to a webhook | `reports`, `analytics` |
 | `audit` | Append-only change records | `db` |
 | `db` | Generated SQLC code | Nothing |
 | `dbtest`, `scratchdb` | Throwaway databases for tests and the benchmark | Nothing internal |
@@ -75,6 +77,8 @@ request also needs it in `export.ts`.
   it exists.
 - The published copy is public but encrypted with AES-256-GCM, with a key made from `SITE_PASSWORD` by PBKDF2. Its strength is
   that of the password. Screenshots are never published; gamertags are, encrypted.
+- Only posting a recap to Discord sends data to another service, and only when a person presses the button. It holds player names and statistics, never
+  gamertags or screenshots. The webhook's link is a secret in `.env` and stays out of answers, logs and errors.
 - Uploads are checked by decoding the image, not by extension, and are size-limited.
 - Extracted text is untrusted: it is validated, never executed, and rendered as text.
 - Real screenshots contain other people's gamertags. They stay out of Git and are read on this computer, never sent to

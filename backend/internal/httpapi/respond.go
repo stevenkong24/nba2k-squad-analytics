@@ -24,6 +24,7 @@ var statusOf = map[fault.Kind]int{
 	fault.UnsupportedImage: http.StatusUnsupportedMediaType,
 	fault.Validation:       http.StatusUnprocessableEntity,
 	fault.Unacknowledged:   http.StatusUnprocessableEntity,
+	fault.DiscordFailed:    http.StatusBadGateway,
 }
 
 type problem struct {

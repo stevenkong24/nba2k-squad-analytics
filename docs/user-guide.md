@@ -85,6 +85,9 @@ Nothing is deleted. The game's history shows each change with its old and new va
 - **Consistency**, on *Players*, shows whether somebody plays about the same every night or swings between big and poor games.
 - **Sessions**, a button on *Games*, recaps an evening: its games, everybody's totals and averages, awards, the best and worst line and any records.
   Games less than 4 hours apart belong together, also past midnight.
+- **Post to Discord**, on a session's page, shows the recap as a message and sends it to your channel when you press **Post**. Import and check every game of
+  the evening first; the app doesn't remember what you posted, so posting again sends a second message. To set it up, open the channel's settings in Discord,
+  then *Integrations* and *Webhooks*, copy a webhook's link, put it in `.env` as `DISCORD_WEBHOOK_URL=` and start the API again. Keep the link secret.
 - **How it went**, on a game's page, tells the game in a few sentences from its quarter scores and names the best line.
 - **Records** holds the hall of fame and hall of shame (the three best and worst single games for each statistic), each player's
   double-doubles, triple-doubles and 30 and 40 point games, awards for each month (5 games needed), running totals with the next milestone, and every game line. Click a column there to find team highs and lows.

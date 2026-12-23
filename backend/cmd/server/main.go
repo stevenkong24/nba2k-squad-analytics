@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/builds"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/discord"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/games"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/httpapi"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/ingestion"
@@ -54,6 +55,11 @@ func run() error {
 	}
 	defer pool.Close()
 
+	stats := reports.NewService(pool)
+	recaps, err := discord.NewService(stats, os.Getenv("DISCORD_WEBHOOK_URL"))
+	if err != nil {
+		return fmt.Errorf("DISCORD_WEBHOOK_URL %w", err)
+	}
 	store := uploads.NewStore(pool, uploadDir)
 	var worker sync.WaitGroup
 	worker.Go(func() { ingestion.NewWorker(pool, store, extractor).Run(ctx) })
@@ -62,7 +68,7 @@ func run() error {
 
 	api := httpapi.New(httpapi.Services{Ping: pool.Ping, Players: players.NewService(pool), Squads: squads.NewService(pool),
 		Builds: builds.NewService(pool), Uploads: store, Ingestions: ingestion.NewService(pool, store),
-		Games: games.NewService(pool), Matchups: matchups.NewService(pool), Reports: reports.NewService(pool)})
+		Games: games.NewService(pool), Matchups: matchups.NewService(pool), Reports: stats, Discord: recaps})
 	srv := &http.Server{Addr: addr, Handler: api, ReadHeaderTimeout: 5 * time.Second}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()

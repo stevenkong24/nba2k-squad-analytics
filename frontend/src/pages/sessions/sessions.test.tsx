@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import type { GameLine, SessionDetail } from "../../api/analytics";
@@ -165,4 +165,72 @@ test("no sessions, and one that does not exist", async () => {
       problem(404, { type: "not_found", title: "No such session" }),
   });
   expect(await screen.findByText(/No such session/)).toBeTruthy();
+});
+
+const recapPath = "/squads/s/analytics/sessions/g1/recap";
+const openRecap = async (answers: Record<string, () => unknown>) => {
+  const sent = open("/sessions/g1", {
+    "GET /squads/s/analytics/sessions/g1": report(detail),
+    ...answers,
+  });
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Post to Discord" }),
+  );
+  return sent;
+};
+
+test("a recap is posted as it was shown", async () => {
+  const sent = await openRecap({
+    [`GET ${recapPath}`]: () => ({ text: "Friday: 1–1", ready: true }),
+    [`POST ${recapPath}`]: () => new Response(null, { status: 204 }),
+  });
+  expect(await screen.findByText("Friday: 1–1")).toBeTruthy();
+  expect(sent.some((s) => s.request.startsWith("POST"))).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Post" }));
+  expect(await screen.findByText("The recap is in Discord.")).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(sent.filter((s) => s.request.startsWith("POST"))).toEqual([
+    { request: `POST ${recapPath}`, body: { text: "Friday: 1–1" } },
+  ]);
+});
+
+test("a recap that changed is shown again, and a failure is explained", async () => {
+  let text = "Old";
+  let answer = () => {
+    text = "New";
+    return problem(409, {
+      type: "revision_conflict",
+      title: "The recap has changed",
+    });
+  };
+  await openRecap({
+    [`GET ${recapPath}`]: () => ({ text, ready: true }),
+    [`POST ${recapPath}`]: () => answer(),
+  });
+  await screen.findByText("Old");
+  fireEvent.click(screen.getByRole("button", { name: "Post" }));
+  expect(await screen.findByText("New")).toBeTruthy();
+  expect(await screen.findByText("The recap has changed")).toBeTruthy();
+  answer = () =>
+    problem(502, { type: "discord_failed", title: "It may have arrived" });
+  fireEvent.click(screen.getByRole("button", { name: "Post" }));
+  expect(await screen.findByText("It may have arrived")).toBeTruthy();
+  expect(screen.queryByText("The recap is in Discord.")).toBeNull();
+});
+
+test("without a webhook the recap explains how to set one up", async () => {
+  await openRecap({
+    [`GET ${recapPath}`]: () => ({ text: "Friday: 1–1", ready: false }),
+  });
+  expect(await screen.findByText(/DISCORD_WEBHOOK_URL/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Post" })).toBeNull();
+});
+
+test("a recap that does not load can be tried again", async () => {
+  await openRecap({
+    [`GET ${recapPath}`]: () =>
+      problem(404, { type: "not_found", title: "No such session" }),
+  });
+  expect(await screen.findByText("No such session")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
 });

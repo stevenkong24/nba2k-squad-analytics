@@ -24,6 +24,7 @@ export default defineConfig({
         DATABASE_URL: database.href,
         HTTP_ADDR: api,
         VISION_PROVIDER: "fake",
+        DISCORD_WEBHOOK_URL: "", // never the real channel
         UPLOAD_DIR: "../frontend/test-results/uploads",
       },
       url: `http://${api}/api/v1/health`,
