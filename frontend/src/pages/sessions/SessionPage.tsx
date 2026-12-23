@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useParams } from "react-router";
 
 import {
@@ -14,11 +14,13 @@ import {
   PlayerLink,
   SquadLink,
 } from "../../components/analytics";
+import { Button } from "../../components/Button";
 import { show } from "../../components/MetricValue";
-import { Failure, Loading } from "../../components/states";
+import { Failure, Loading, Success } from "../../components/states";
 import { Table, type Column } from "../../components/Table";
 import { gamesLabel } from "../../components/Record";
 import { metric } from "../../metrics";
+import { readOnly } from "../../published/mode";
 import { logColumns } from "../builds/GameLog";
 import {
   milestoneLabels,
@@ -26,12 +28,15 @@ import {
   recordValue,
 } from "../records/RecordsPage";
 import { AwardList } from "../records/Awards";
+import { DiscordRecap } from "./DiscordRecap";
 import { sessionTitle, times } from "./parts";
 
 /** The recap of one evening. It says what happened, on too few games to say more. */
 export function SessionPage() {
   const { sessionId = "" } = useParams();
   const query = useReport<SessionDetail>(`sessions/${sessionId}`);
+  const [posting, setPosting] = useState(false);
+  const [posted, setPosted] = useState(false);
   if (!query.data)
     return (
       <>
@@ -53,6 +58,30 @@ export function SessionPage() {
           {gamesLabel(data.games)}, {data.wins}–{data.losses}. {times(data)}.
           What happened in one session is too little to judge anybody by.
         </p>
+        {!readOnly && (
+          <>
+            <Button
+              className="mt-3"
+              onClick={() => {
+                setPosted(false);
+                setPosting(true);
+              }}
+            >
+              Post to Discord
+            </Button>
+            <Success>{posted && "The recap is in Discord."}</Success>
+          </>
+        )}
+        {posting && (
+          <DiscordRecap
+            sessionId={data.id}
+            onClose={() => setPosting(false)}
+            onDone={() => {
+              setPosting(false);
+              setPosted(true);
+            }}
+          />
+        )}
       </div>
       <div className="grid gap-x-12 gap-y-9 lg:grid-cols-2">
         <Part title="Games">

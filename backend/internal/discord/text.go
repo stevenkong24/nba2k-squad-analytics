@@ -14,7 +14,7 @@ import (
 
 const (
 	longestText  = 1900 // Discord takes 2,000 characters, and the code block around the text needs some
-	longestName  = 10   // in the table, so a row fits on a phone
+	longestName  = 8    // in the table, so a row fits on a phone
 	mostRecords  = 3
 	labelWidth   = 15
 	notAvailable = "—"
@@ -90,8 +90,12 @@ func tableOf(d analytics.SessionDetail, name func(string) string) string {
 	if len(d.Players) == 0 {
 		return ""
 	}
+	width := len("Player")
+	for _, p := range d.Players {
+		width = max(width, min(longestName, utf8.RuneCountInString(name(p.PlayerID))))
+	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%-*s%3s%6s%5s%5s%5s%5s\n", longestName, "Player", "G", "PTS", "REB", "AST", "FG%", "3P%")
+	fmt.Fprintf(&b, "%-*s%2s%5s%5s%5s%4s%4s\n", width, "Player", "G", "PTS", "REB", "AST", "FG%", "3P%")
 	for _, p := range d.Players {
 		short := []rune(name(p.PlayerID))
 		if len(short) > longestName {
@@ -103,7 +107,7 @@ func tableOf(d analytics.SessionDetail, name func(string) string) string {
 			}
 			return notAvailable
 		}
-		fmt.Fprintf(&b, "%-*s%3d%6s%5s%5s%5s%5s\n", longestName, string(short), p.Games, value("points", "%.1f", 1), value("rebounds", "%.1f", 1),
+		fmt.Fprintf(&b, "%-*s%2d%5s%5s%5s%4s%4s\n", width, string(short), p.Games, value("points", "%.1f", 1), value("rebounds", "%.1f", 1),
 			value("assists", "%.1f", 1), value("fg_pct", "%.0f", 100), value("three_pct", "%.0f", 100))
 	}
 	return b.String()
@@ -149,7 +153,10 @@ func entries(d analytics.SessionDetail, list []analytics.RecordEntry, name func(
 		if l.FGM != nil && l.FGA != nil {
 			parts = append(parts, fmt.Sprintf("%d/%d FG", *l.FGM, *l.FGA))
 		}
-		out = append(out, name(e.PlayerID)+" · "+strings.Join(parts, ", "))
+		// Two games of one player can have the same line.
+		if item := name(e.PlayerID) + " · " + strings.Join(parts, ", "); !slices.Contains(out, item) {
+			out = append(out, item)
+		}
 	}
 	return out
 }

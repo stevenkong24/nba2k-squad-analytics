@@ -39,7 +39,7 @@ func evening() analytics.SessionDetail {
 			line("g", "a", analytics.Line{Pts: ptr(38), Reb: ptr(9), Ast: ptr(0), Stl: ptr(2), Blk: ptr(0), Tov: ptr(1), FGM: ptr(15), FGA: ptr(21)}),
 			line("g", "b", analytics.Line{Pts: ptr(0), Reb: ptr(1), Ast: ptr(2), Stl: ptr(0), Blk: ptr(0), Tov: ptr(9), FGM: ptr(0), FGA: ptr(7)}),
 		},
-		Best:  []analytics.RecordEntry{entry(1, "a", 30)},
+		Best:  []analytics.RecordEntry{entry(1, "a", 30), entry(1, "a", 30)},
 		Worst: []analytics.RecordEntry{entry(1, "b", -9)},
 		Awards: []analytics.Award{
 			{Key: "player", Winners: []analytics.AwardWinner{{PlayerID: "a", Value: 21.4, Games: 2}, {PlayerID: "b", Value: 21.4, Games: 1}}},
@@ -61,9 +61,9 @@ func TestText(t *testing.T) {
 	const want = `🏀 Friday, December 18: 1–1
 W 72–65 · L 20–31 (ended early)
 
-Player      G   PTS  REB  AST  FG%  3P%
-Ayo         2  24.2  6.0 10.0  100   47
-Bea'''@ev…  1   0.0    —    —    —    —
+Player   G  PTS  REB  AST FG% 3P%
+Ayo      2 24.2  6.0 10.0 100  47
+Bea'''@… 1  0.0    —    —   —   —
 
 Player         Ayo · 21.4 Game Score
                Bea'''@everyone the Second · 21.4 Game Score

@@ -34,6 +34,7 @@ Errors use `application/problem+json`:
 | 409 | `revision_conflict`, `gamertag_taken`, `nickname_taken`, `duplicate_game`, `invalid_state` |
 | 413, 415 | `too_large`, `unsupported_image` |
 | 422 | `validation_failed`, `unacknowledged_warnings` |
+| 502 | `discord_failed`: refused, or not confirmed, in which case the message may have arrived |
 | 500 | `internal` (details are logged, not returned) |
 
 Every metric has the same shape:
@@ -76,6 +77,7 @@ Every metric has the same shape:
 | `GET S/analytics/lines` | Every game line of the squad's players, newest first: the game log's fields with `player_id` and `milestones`. Also `records`, each `{key, kind: fame or shame, entries}` with every game placed 3rd or better (`place`, `game_id`, `player_id`, `build_id`, `value`); equal values share a `place` and the next skips as many, newest first among them, and `milestones` counted for each player |
 | `GET S/analytics/sessions` | Sessions, newest first: `id`, `start`, `end`, `games`, `wins` and `losses`; and `undated_games`, which belong to none |
 | `GET S/analytics/sessions/{id}` | The session with the game `id`: also `results` in order, `players` with `totals` and `metrics`, `lines`, `best` and `worst` by Game Score, the `records` its games hold, and `lineups` |
+| `GET POST S/analytics/sessions/{id}/recap` | `GET` returns the `text` for Discord with days in the zone `tz` (UTC without it), and `ready`, whether a webhook is set up. `POST` sends it: `text` must be what `GET` returned, or it returns `revision_conflict`; without a webhook `invalid_state`. Returns 204 when Discord confirms the message. Neither takes `from`, `to` or `edition` |
 | `GET S/analytics/session_order` | `items` for each `place` in a session, where 4 is the fourth and later: `team` and `players`, each with a record and metrics; `undated_games` are left out |
 | `GET S/analytics/balance` | The squad's `balanced` and `top_heavy` games, each with a record and the team metrics; `limit` is the top scorer's share from which a game is top-heavy, and `left_out_games` have no share |
 | `GET S/analytics/careers` | `items` with `player_id`, `games` and `totals`, each with a `key`, the `total` (`null` when never recorded), `missing_games`, the `next` milestone and what is `remaining`. Not ranked |

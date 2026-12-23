@@ -144,6 +144,12 @@ test("every analytics page works on real games, on a desktop and a phone", async
     page.getByRole("region", { name: "Averages in this session" }),
   ).toBeVisible();
   await look(page, "session");
+  await page.getByRole("button", { name: "Post to Discord" }).click();
+  await expect(page.getByLabel("Message")).toContainText("5–2");
+  await expect(page.getByText(/No channel is set up yet/)).toBeVisible();
+  await look(page, "session-discord");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.goto(`${home}/records`);
   await expect(

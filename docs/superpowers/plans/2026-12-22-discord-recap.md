@@ -20,9 +20,9 @@
 
 ## Tasks
 
-- [ ] **1. Text and sending.** `backend/internal/discord/{text,discord}.go` with tests. `Text(analytics.SessionDetail, reports.Names, *time.Location) string`,
+- [x] **1. Text and sending.** `backend/internal/discord/{text,discord}.go` with tests. `Text(analytics.SessionDetail, reports.Names, *time.Location) string`,
   `NewService(*reports.Service, link string) (*Service, error)`, `Recap(ctx, squadID, sessionID, tz) (Recap, error)`,
   `Post(ctx, squadID, sessionID, tz, text) error`. New fault kind `discord_failed`, status 502.
-- [ ] **2. Routes.** `GET POST S/analytics/sessions/{id}/recap`, `Services.Discord`, `DISCORD_WEBHOOK_URL` in the server; isolation, conflict and not-set-up tests.
-- [ ] **3. Dialog.** `frontend/src/pages/sessions/DiscordRecap.tsx`, hidden in the published copy; tests for preview, sent, refused, changed and not set up.
-- [ ] **4. Docs** and `make check`, `make test-integration`, `make e2e`.
+- [x] **2. Routes.** `GET POST S/analytics/sessions/{id}/recap`, `Services.Discord`, `DISCORD_WEBHOOK_URL` in the server; isolation, conflict and not-set-up tests.
+- [x] **3. Dialog.** `frontend/src/pages/sessions/DiscordRecap.tsx`, hidden in the published copy; tests for preview, sent, refused, changed and not set up.
+- [x] **4. Docs** and `make check`, `make test-integration`, `make e2e`.
