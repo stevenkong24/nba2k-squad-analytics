@@ -10,8 +10,18 @@ The squad should see how an evening went in the chat they already use, without o
 
 A **Post to Discord** button on a session's page opens a dialog with the exact message. **Post** sends it and says whether it arrived.
 
-The message holds, in this order: weekday, date and won–lost record; player of the session; top scorer; best line; first places in the
-squad's records, at most three and then "and N more"; toughest line. A part without a value is left out. Shared places name everybody.
+The message holds, in this order:
+
+1. Weekday, date and won–lost record.
+2. Every game's result and score, in the order played.
+3. A table with a row for each player: games, points, rebounds and assists per game, FG% and 3P%. It is narrow enough for a phone.
+4. The session's awards: player, top scorer, best matchup plus/minus (with the number of assumed games) and most improved.
+5. Best line and toughest line, with points, rebounds, assists, steals, blocks, turnovers and shooting.
+6. The lineup with the most games, and its record.
+7. First places in the squad's records, at most three and then "and N more".
+
+A part without a value is left out, and a missing number in the table is a dash, never 0. Shared places name everybody. Discord allows
+2,000 characters: when a long session exceeds that, parts are dropped from the end of this list, except the best and toughest line.
 
 ## Approaches
 
@@ -24,6 +34,7 @@ squad's records, at most three and then "and N more"; toughest line. A part with
 ## Decided by the owner
 
 - A button, not automatic posting.
+- More data than the first sketch, which had only awards, two lines and records.
 
 ## Proposed, for the owner to correct
 
@@ -49,7 +60,7 @@ squad's records, at most three and then "and N more"; toughest line. A part with
 
 ## Tests
 
-Message text for normal, missing, shared and many-record sessions; sending against a local test server, including refusal and timeout, and
+Message text for normal, missing, shared, many-record and too long sessions; sending against a local test server, including refusal and timeout, and
 that no error shows the link; both routes in the squad isolation test; the dialog's loading, error, not-set-up and success states.
 Docs: API contracts, architecture (first outgoing connection), user guide, a decision entry, `.env.example`.
 
