@@ -11,6 +11,7 @@ import {
   type Names,
   type Overview,
   type Ranked,
+  type Wrapped,
 } from "../../api/analytics";
 import {
   api,
@@ -36,6 +37,7 @@ import { Failure, Loading } from "../../components/states";
 import { Table } from "../../components/Table";
 import { RecordLine, gamesLabel, wins } from "../../components/Record";
 import { teamMetrics } from "../../metrics";
+import { isOver } from "../wrapped/season";
 
 export function OverviewPage() {
   const squad = useOutletContext<Squad>();
@@ -48,6 +50,7 @@ export function OverviewPage() {
         { signal },
       ),
   });
+  const wrapped = useReport<Wrapped>("wrapped"); // says when the season ends
   const waiting = reviews.data?.total ?? 0;
   const games = overview.data?.data.record.games;
   return (
@@ -63,11 +66,13 @@ export function OverviewPage() {
                 : `${waiting} screenshots wait for your review`}
             </SquadLink>
           )}
-          {(games ?? 0) > 0 && (
-            <LinkButton to={`/squads/${squad.id}/wrapped`}>
-              Season Wrapped
-            </LinkButton>
-          )}
+          {wrapped.data &&
+            isOver(wrapped.data.data.end, wrapped.dataUpdatedAt) &&
+            wrapped.data.data.squad.games > 0 && (
+              <LinkButton to={`/squads/${squad.id}/wrapped`}>
+                Season Wrapped
+              </LinkButton>
+            )}
         </div>
       </div>
       {overview.data ? (

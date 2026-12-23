@@ -53,6 +53,10 @@ test("the published copy has the API's numbers for each month, in any time zone"
 
   const file = new Uint8Array(readFileSync(join(site, "data.bin")));
   const bundle = await unseal(file.buffer, password);
+  // Season Wrapped stays out until the season is over.
+  expect(
+    Object.keys(bundle?.reports ?? {}).some((key) => key.endsWith("/wrapped")),
+  ).toBe(Date.now() >= Date.parse("2027-01-15T16:00:00Z"));
   const found = Object.entries(bundle?.reports ?? {}).filter(
     ([key]) => key.includes(squad) && key.includes("from="),
   );
@@ -115,13 +119,6 @@ test("the published copy has the API's numbers for each month, in any time zone"
   await look(reader, "published-player");
   await month.selectOption("November 2026 (1 game)");
   await expect(reader.getByText(/^Won 1 of 1 game/)).toBeVisible();
-
-  await visit("wrapped");
-  await expect(reader.getByText("6 games", { exact: true })).toBeVisible();
-  await reader.getByRole("button", { name: "Next" }).click();
-  await expect(
-    reader.getByRole("heading", { name: "Points you scored together" }),
-  ).toBeVisible();
 
   await visit(`builds/${builds[0]}?from=2026-12-01&to=2026-12-31`);
   await expect(reader.getByText("Won 3 of 5 games")).toBeVisible();

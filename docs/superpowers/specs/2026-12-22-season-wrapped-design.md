@@ -44,7 +44,7 @@ player. Somebody above average in nothing that is left is The Glue. Titles are f
 
 - `analytics.WrappedOf(games, lineups, end)` is pure. `GET S/analytics/wrapped` returns the squad's story and all players' stories. Games after the end are left
   out. Games without a date are left out and counted, because nobody knows their season.
-- The end is a constant in `analytics`. Until then the first card says "so far", so it can be opened early.
+- The end is a constant in `analytics`. Until then it is hidden, on the owner's wish of 2026-12-23: no button, its address only says when it opens, and publishing leaves it out.
 - Existing formulas are used throughout; `formula_version` stays. A tie names everybody, as elsewhere.
 - Pages `S/wrapped` and `S/wrapped/{player_id}`, opened by a button on the overview, not another item in the full navigation. Also in the published copy.
 - One card fills the screen: a large number, a sentence and progress marks. Next and Back buttons, arrow keys and swiping. It never moves on by itself, and follows

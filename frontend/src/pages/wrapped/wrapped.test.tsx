@@ -1,10 +1,15 @@
 import { fireEvent, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { GameLine, Wrapped } from "../../api/analytics";
 import { open, problem } from "../../test-server";
 
-afterEach(() => vi.unstubAllGlobals());
+const end = Date.parse("2027-01-15T16:00:00Z");
+beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: end }));
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 const game = (id: string, scored: number, conceded: number) => ({
   game_id: id,
@@ -182,4 +187,11 @@ test("no games, no story of this player, and a failure", async () => {
       problem(500, { type: "internal", title: "Something went wrong" }),
   });
   expect(await screen.findByText("Something went wrong")).toBeTruthy();
+});
+
+test("nothing is told before the season ends", async () => {
+  vi.setSystemTime(end - 1);
+  open("/wrapped", answers());
+  expect(await screen.findByText(/opens when the season ends/)).toBeTruthy();
+  expect(screen.queryByText("6 games")).toBeNull();
 });

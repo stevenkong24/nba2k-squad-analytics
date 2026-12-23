@@ -10,9 +10,8 @@ import {
 import type { Squad } from "../../api/client";
 import { SquadLink } from "../../components/analytics";
 import { Failure, Loading, Notice } from "../../components/states";
-import { publishedAt } from "../../published/answers";
-import { readOnly } from "../../published/mode";
 import { playerCards, squadCards } from "./cards";
+import { isOver } from "./season";
 import { Story, type Card } from "./Story";
 
 export function SquadWrapped() {
@@ -64,25 +63,28 @@ function Page({
       </>
     );
   const { data, names } = query.data;
+  const end = new Date(data.end).toLocaleString(undefined, {
+    dateStyle: "long",
+    timeStyle: "short",
+  });
+  if (!isOver(data.end, query.dataUpdatedAt))
+    return (
+      <>
+        <title>Season Wrapped – NBA 2K Squad Analytics</title>
+        <Notice title="Not yet">
+          <p>Season Wrapped opens when the season ends, on {end}.</p>
+        </Notice>
+      </>
+    );
   const story = cards(data, names);
-  // The published copy knows only the games up to when it was published.
-  const seen = readOnly
-    ? new Date(publishedAt() ?? 0)
-    : new Date(query.dataUpdatedAt);
-  const end = new Date(data.end);
-  const heading = `${of(names)}: the season${seen < end ? " so far" : ""}`;
+  const heading = `${of(names)}: the season`;
   if (story.length === 0)
     return (
       <>
         <title>{`${heading} – NBA 2K Squad Analytics`}</title>
         <Notice title="No story yet">
           <p>
-            No games with a date were played this season. It ends on{" "}
-            {end.toLocaleString(undefined, {
-              dateStyle: "long",
-              timeStyle: "short",
-            })}
-            .
+            No games with a date were played this season. It ended on {end}.
           </p>
           {back}
         </Notice>
