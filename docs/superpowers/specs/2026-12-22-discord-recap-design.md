@@ -1,6 +1,6 @@
 # Discord recap
 
-Status: waiting for approval.
+Status: approved by the owner on 2026-12-22.
 
 ## Why
 
@@ -46,8 +46,9 @@ A part without a value is left out, and a missing number in the table is a dash,
 ## How
 
 - A new package `discord` turns a session report into text (pure) and sends it with `net/http`. No new dependency or table.
-- `GET S/analytics/sessions/{id}/recap?tz=` returns the text, the data revision and whether a webhook is set. `POST` to the same path sends it.
-  It carries the previewed revision and is refused with a conflict when the data has changed since, so what was seen is what is sent.
+- `GET S/analytics/sessions/{id}/recap?tz=` returns the text and whether a webhook is set. `POST` to the same path sends it. It carries the
+  previewed text and is refused with a conflict when the server would now write another one, so what was seen is what is sent. That also
+  notices a renamed player, which the data revision may not.
 - Every number comes from the existing session report. `formula_version` stays.
 - The published copy has no button.
 
