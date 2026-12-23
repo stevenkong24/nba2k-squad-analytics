@@ -176,6 +176,7 @@ for (const squad of ids(await keepList("/squads"))) {
   });
   bundle.months[squad] = months;
   await keepReport(`${reports}/overview`);
+  await keepReport(`${reports}/wrapped`);
   await keepReport(`${reports}/ratings`);
   await keepReport(`${reports}/lines`);
   await keepReport(`${reports}/quarters`);

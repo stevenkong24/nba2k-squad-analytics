@@ -52,7 +52,7 @@ The four series colours were chosen by simulating protanopia, deuteranopia and t
 One typeface, Archivo (OFL licence), served from our own files. Its width is adjustable: headings,
 player names and tables are narrow, and body text is normal. Digits in tables have equal widths.
 
-Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default browser setting. Use sentence case.
+Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default browser setting. `display` grows with the screen from 52 to 112 pixels, and is only for the one figure of a Season Wrapped card. Use sentence case.
 
 ## Layout
 

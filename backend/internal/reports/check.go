@@ -76,6 +76,8 @@ func (s *Service) again(ctx context.Context, row db.AnalyticsSnapshot) (Report, 
 		return s.Ratings(ctx, row.SquadID, Scope{})
 	case "sessions":
 		return s.Sessions(ctx, row.SquadID, Scope{})
+	case "wrapped":
+		return s.Wrapped(ctx, row.SquadID, Scope{})
 	case "closeness":
 		return s.Closeness(ctx, row.SquadID, Scope{})
 	case "session_order":

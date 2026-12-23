@@ -189,6 +189,17 @@ func (s *Service) Session(ctx context.Context, squadID pgtype.UUID, gameID strin
 	}})
 }
 
+// Wrapped tells the season, for the squad and for each player.
+func (s *Service) Wrapped(ctx context.Context, squadID pgtype.UUID, scope Scope) (Report, error) {
+	return s.run(ctx, squadID, request{kind: "wrapped", scope: scope, compute: func(ctx context.Context, src *source) (any, error) {
+		lineups, err := src.lineups(ctx, 0)
+		if err != nil {
+			return nil, err
+		}
+		return analytics.WrappedOf(src.games, lineups, analytics.SeasonEnd), nil
+	}})
+}
+
 // Awards names the best players of each month in a time zone.
 func (s *Service) Awards(ctx context.Context, squadID pgtype.UUID, tz string, scope Scope) (Report, error) {
 	zone, err := ZoneOf(tz)

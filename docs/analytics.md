@@ -158,6 +158,20 @@ Games are split by their place in the session: first, second, third, and fourth 
 This is an association. Later games also differ in lineups and opponents, and evenings that go badly may end sooner, so a drop does not show
 that anybody was tired. Games without a time are left out and counted.
 
+## Season Wrapped
+
+The season ends at the constant `SeasonEnd`, January 15, 2027 at 16:00 UTC. A game counts when it was played before that, by the time in the screenshot's name. Games without
+a time are left out and counted. Another season needs a new constant and also a start. Everything uses the formulas above on those games.
+
+- **Biggest win and heaviest loss** are the largest final margins, and a **comeback** is a game won with the largest deficit at the end of the first, second or third quarter. Games that
+  ended early are left out, and for comebacks games whose quarters do not add up to the score.
+- **Best evening:** the session with the largest wins minus losses, then the largest total margin. Only one with more wins than losses.
+- **Signature:** the lineup of everybody who played (from 5 games), and the build, with the most games.
+- **Averages, awards and titles** need 5 games with the value. Records are first places among the season's games, and never a value of 0.
+- **Titles** are for fun. For points, threes, assists, rebounds, steals, blocks and (fewer) turnovers per game, a player's edge is the distance to the average of all our
+  players' lines, divided by that average. The largest edge gets its title first; nobody gets two and no title is given twice. A player who is above average in nothing that is left is *the glue*;
+  if there are two such players, only one gets it. Rare statistics such as blocks give large edges easily.
+
 ## Records and milestones
 
 Records are single games, not averages, so they have no sample size and no reliability tier. A game whose value is not recorded
