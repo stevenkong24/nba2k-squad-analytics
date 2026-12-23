@@ -112,6 +112,8 @@ func TestSquadIsolation(t *testing.T) {
 		"GET /squads/{squad_id}/analytics/lines":                  {"/analytics/lines", "", 200},
 		"GET /squads/{squad_id}/analytics/sessions":               {"/analytics/sessions", "", 200},
 		"GET /squads/{squad_id}/analytics/sessions/{id}":          {"/analytics/sessions/" + game, "", 404},
+		"GET /squads/{squad_id}/analytics/sessions/{id}/recap":    {"/analytics/sessions/" + game + "/recap", "", 404},
+		"POST /squads/{squad_id}/analytics/sessions/{id}/recap":   {"/analytics/sessions/" + game + "/recap", `{"text":"x"}`, 404},
 		"GET /squads/{squad_id}/analytics/closeness":              {"/analytics/closeness", "", 200},
 		"GET /squads/{squad_id}/analytics/session_order":          {"/analytics/session_order", "", 200},
 		"GET /squads/{squad_id}/analytics/balance":                {"/analytics/balance", "", 200},

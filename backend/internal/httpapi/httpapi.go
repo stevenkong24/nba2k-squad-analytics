@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/builds"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/discord"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/fault"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/games"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/ingestion"
@@ -29,6 +30,7 @@ type Services struct {
 	Games      *games.Service
 	Matchups   *matchups.Service
 	Reports    *reports.Service
+	Discord    *discord.Service
 }
 
 // routes remembers its patterns, so a test can notice an endpoint that nobody checked.
@@ -67,6 +69,7 @@ func newRoutes(s Services) *routes {
 	registerAssignments(mux, s.Matchups)
 	registerAnalytics(mux, s.Reports)
 	registerOptimiser(mux, s.Reports)
+	registerRecaps(mux, s.Discord)
 	mux.Handle("/", handler(func(http.ResponseWriter, *http.Request) error {
 		return fault.New(fault.NotFound, "No such endpoint")
 	}))

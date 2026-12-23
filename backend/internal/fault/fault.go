@@ -24,6 +24,7 @@ const (
 	UnsupportedImage Kind = "unsupported_image"
 	Validation       Kind = "validation_failed"
 	Unacknowledged   Kind = "unacknowledged_warnings"
+	DiscordFailed    Kind = "discord_failed"
 )
 
 // Field describes a problem with one input value, such as "participants[2].stats.fgm".

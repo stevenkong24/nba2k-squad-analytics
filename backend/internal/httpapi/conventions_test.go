@@ -47,7 +47,7 @@ func TestDocumentedErrorTypes(t *testing.T) {
 	for kind, status := range map[fault.Kind]int{
 		"malformed_request": 400, "cross_origin": 403, "not_found": 404, "revision_conflict": 409, "gamertag_taken": 409,
 		"duplicate_game": 409, "invalid_state": 409, "too_large": 413, "unsupported_image": 415,
-		"validation_failed": 422, "unacknowledged_warnings": 422,
+		"validation_failed": 422, "unacknowledged_warnings": 422, "discord_failed": 502,
 	} {
 		h := handler(func(http.ResponseWriter, *http.Request) error { return fault.New(kind, "Explained") })
 		if rec, p := call(t, h, httptest.NewRequest("GET", "/", nil)); rec.Code != status || p.Type != kind || p.Title != "Explained" {

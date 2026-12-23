@@ -191,7 +191,7 @@ func (s *Service) Session(ctx context.Context, squadID pgtype.UUID, gameID strin
 
 // Awards names the best players of each month in a time zone.
 func (s *Service) Awards(ctx context.Context, squadID pgtype.UUID, tz string, scope Scope) (Report, error) {
-	zone, err := zoneOf(tz)
+	zone, err := ZoneOf(tz)
 	if err != nil {
 		return Report{}, err
 	}
@@ -200,7 +200,8 @@ func (s *Service) Awards(ctx context.Context, squadID pgtype.UUID, tz string, sc
 	}})
 }
 
-func zoneOf(name string) (*time.Location, error) {
+// ZoneOf reads the name of a time zone; an empty one is UTC.
+func ZoneOf(name string) (*time.Location, error) {
 	zone, err := time.LoadLocation(name)
 	if err != nil || name == "Local" {
 		return nil, invalid("tz", "unknown_zone", "Must be a time zone such as Europe/Amsterdam")
@@ -374,7 +375,7 @@ func (s *Service) Trend(ctx context.Context, squadID pgtype.UUID, t Trend, scope
 		t.Bucket = "game"
 	case "week":
 		var err error
-		if zone, err = zoneOf(t.Zone); err != nil {
+		if zone, err = ZoneOf(t.Zone); err != nil {
 			return Report{}, err
 		}
 	default:
