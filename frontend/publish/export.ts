@@ -44,12 +44,27 @@ function pooled(value: unknown) {
   return place;
 }
 
+let free = 8; // requests at once; 12 were no faster (#153)
+const queue: (() => void)[] = [];
+
 async function get<T>(path: string): Promise<T> {
-  const response = await fetch(`${API}/api/v1${path}`);
-  if (!response.ok)
-    throw new Error(`${path}: ${response.status} ${await response.text()}`);
-  return (await response.json()) as T;
+  if (free > 0) free--;
+  else await new Promise<void>((start) => queue.push(start));
+  try {
+    const response = await fetch(`${API}/api/v1${path}`);
+    if (!response.ok)
+      throw new Error(`${path}: ${response.status} ${await response.text()}`);
+    return (await response.json()) as T;
+  } finally {
+    const next = queue.shift();
+    if (next) next();
+    else free++;
+  }
 }
+
+/** Does something for every item at the same time. `get` limits the requests. */
+const each = <T, R>(items: Iterable<T>, act: (item: T) => Promise<R>) =>
+  Promise.all([...items].map(act));
 
 /** Every page of a list, put together. */
 async function whole<T>(path: string, list: (answer: T) => Partial<Items>) {
@@ -118,15 +133,17 @@ const ids = ({ items = [] }: Partial<Items>, key = "id") =>
 const players = ids(await keepList("/players?include_archived=true"));
 const editions = new Set(["nba2k27"]); // the edition of the pages
 const builds: string[] = [];
-for (const player of players)
-  for (const b of (
-    await keepList(`/players/${player}/builds?include_archived=true`)
-  ).items) {
+await each(players, async (player) => {
+  const list = await keepList(
+    `/players/${player}/builds?include_archived=true`,
+  );
+  for (const b of list.items) {
     builds.push(b.id as string);
     editions.add(b.edition as string);
   }
-for (const id of builds) await keep(`/builds/${id}`);
-for (const edition of editions) await keep(`/editions/${edition}/attributes`);
+});
+await each(builds, (id) => keep(`/builds/${id}`));
+await each(editions, (edition) => keep(`/editions/${edition}/attributes`));
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 for (const squad of ids(await keepList("/squads"))) {
@@ -138,12 +155,14 @@ for (const squad of ids(await keepList("/squads"))) {
     metrics: string[],
     { more = "", month }: { more?: string; month?: PublishedMonth } = {},
   ) => {
-    for (const metric of metrics)
-      for (const bucket of ["game", `week&tz=${zone}`])
-        await keepReport(
+    await each(metrics, (metric) =>
+      each(["game", `week&tz=${zone}`], (bucket) =>
+        keepReport(
           `${reports}/trends?subject=${subject}&id=${id}&metric=${metric}&bucket=${bucket}${more}`,
           month && { month },
-        );
+        ),
+      ),
+    );
   };
 
   await keepList(`${home}/members`);
@@ -153,16 +172,18 @@ for (const squad of ids(await keepList("/squads"))) {
     `${home}/games?include_voided=true`,
     `${home}/games`,
   );
-  for (const game of games.items) {
+  await each(games.items, async (game) => {
     const id = game.id as string;
-    for (const part of ["", "/history", "/assignments"])
-      await keep(`${home}/games/${id}${part}`);
+    await each(["", "/history", "/assignments"], (part) =>
+      keep(`${home}/games/${id}${part}`),
+    );
     if (game.voided_at === null)
       await keepReport(`${reports}/games/${id}/story`);
-  }
+  });
 
-  for (const id of ids(await keepReport(`${reports}/sessions`)))
-    await keepReport(`${reports}/sessions/${id}`);
+  await each(ids(await keepReport(`${reports}/sessions`)), (id) =>
+    keepReport(`${reports}/sessions/${id}`),
+  );
   const { items: monthly = [] } = await keepReport(
     `${reports}/awards?tz=${zone}`,
   );
@@ -175,91 +196,88 @@ for (const squad of ids(await keepList("/squads"))) {
     };
   });
   bundle.months[squad] = months;
-  await keepReport(`${reports}/overview`);
   // Season Wrapped is a surprise until the season is over.
   const wrapped = await get<Report>(`${reports}/wrapped`);
   if (Date.now() >= Date.parse(wrapped.data.end as string))
     await keepReport(`${reports}/wrapped`);
-  await keepReport(`${reports}/ratings`);
-  await keepReport(`${reports}/lines`);
-  await keepReport(`${reports}/quarters`);
-  await keepReport(`${reports}/outcomes`);
-  await keepReport(`${reports}/consistency`);
-  await keepReport(`${reports}/careers`);
-  await keepReport(`${reports}/goals`);
-  await keepReport(`${reports}/balance`);
-  await keepReport(`${reports}/session_order`);
-  await keepReport(`${reports}/closeness`);
+  await each(
+    [
+      "overview",
+      "ratings",
+      "lines",
+      "quarters",
+      "outcomes",
+      "consistency",
+      "careers",
+      "goals",
+      "balance",
+      "session_order",
+      "closeness",
+    ],
+    (name) => keepReport(`${reports}/${name}`),
+  );
   await trends("squad", "", teamMetrics);
 
-  const people = new Map<string, string[]>();
-  for (const kind of ["player", "build"])
-    for (const metric of ["win_rate", ...playerMetrics])
-      people.set(
-        kind,
-        ids(
-          await keepReport(`${reports}/${kind}s?metric=${metric}`, {
-            paged: true,
-          }),
-        ),
-      );
+  const people = await each(["player", "build"], async (kind) => {
+    const lists = await each(["win_rate", ...playerMetrics], (metric) =>
+      keepReport(`${reports}/${kind}s?metric=${metric}`, { paged: true }),
+    );
+    return { kind, found: ids(lists[0] ?? {}) };
+  });
 
-  for (const size of [2, 3, 4])
-    for (const group of [
+  const lists = [2, 3, 4].flatMap((size) =>
+    [
       "lineups?",
       "lineups?group=players&",
       "combinations?by=build&",
       "combinations?by=position&",
-    ])
-      for (const metric of ["win_rate", ...teamMetrics])
-        for (const least of ["", "5", "10", "20"]) {
-          const found = await keepReport(
-            `${reports}/${group}size=${size}&metric=${metric}&min_games=${least}`,
-            { paged: true },
-          );
-          if (group !== "lineups?" || metric !== "win_rate" || least) continue;
-          for (const id of ids(found)) {
-            await keepReport(`${reports}/lineups/${id}`);
-            await trends("lineup", id, teamMetrics);
-          }
-        }
+    ].flatMap((group) =>
+      ["win_rate", ...teamMetrics].flatMap((metric) =>
+        ["", "5", "10", "20"].map((least) => ({ size, group, metric, least })),
+      ),
+    ),
+  );
+  await each(lists, async ({ size, group, metric, least }) => {
+    const found = await keepReport(
+      `${reports}/${group}size=${size}&metric=${metric}&min_games=${least}`,
+      { paged: true },
+    );
+    if (group !== "lineups?" || metric !== "win_rate" || least) return;
+    await each(ids(found), async (id) => {
+      await keepReport(`${reports}/lineups/${id}`);
+      await trends("lineup", id, teamMetrics);
+    });
+  });
 
   // The pages that offer months: a player, a build and Defence.
-  for (const month of [undefined, ...months]) {
+  await each([undefined, ...months], async (month) => {
     const within = month && { month };
-    for (const [kind, found] of people)
-      for (const id of found) {
-        const { record } = await keepReport(
-          `${reports}/${kind}s/${id}`,
-          within,
-        );
-        if (month && (record as { games: number }).games === 0) continue; // the page asks nothing else
-        for (const by of ["player", "build"])
-          await keepReport(
-            `${reports}/${kind}s/${id}/teammates?by=${by}`,
-            within,
-          );
-        await trends(
-          kind,
-          id,
-          kind === "build" ? buildMetrics : playerMetrics,
-          within,
-        );
-        if (kind === "build") {
-          await keepReport(
-            `${reports}/matchups?by=build&build_id=${id}`,
-            within,
-          );
-          await keepReport(`${reports}/builds/${id}/games`, within);
-        }
+    const one = async (kind: string, id: string) => {
+      const { record } = await keepReport(`${reports}/${kind}s/${id}`, within);
+      if (month && (record as { games: number }).games === 0) return; // the page asks nothing else
+      await each(["player", "build"], (by) =>
+        keepReport(`${reports}/${kind}s/${id}/teammates?by=${by}`, within),
+      );
+      await trends(
+        kind,
+        id,
+        kind === "build" ? buildMetrics : playerMetrics,
+        within,
+      );
+      if (kind === "build") {
+        await keepReport(`${reports}/matchups?by=build&build_id=${id}`, within);
+        await keepReport(`${reports}/builds/${id}/games`, within);
       }
-    for (const more of ["", "&classification=confirmed"]) {
+    };
+    await each(people, ({ kind, found }) => each(found, (id) => one(kind, id)));
+    await each(["", "&classification=confirmed"], async (more) => {
       await keepReport(`${reports}/matchups?by=position${more}`, within);
       const defenders = await keepReport(`${reports}/matchups?${more}`, within);
-      for (const id of ids(defenders, "player_id"))
-        await trends("defender", id, defenceMetrics, { more, ...within });
-    }
-  }
+      await each(ids(defenders, "player_id"), (id) =>
+        trends("defender", id, defenceMetrics, { more, ...within }),
+      );
+    });
+  });
 }
 
 const file = await seal(bundle, SITE_PASSWORD);
