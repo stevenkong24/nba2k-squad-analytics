@@ -27,7 +27,7 @@ const plain = (key: string, value: number) =>
 
 const directions = { at_most: "at most", at_least: "at least" };
 
-const goalLabel = (g: Goal) =>
+export const goalLabel = (g: Goal) =>
   `${metric(g.metric).label}: ${directions[g.direction]} ${plain(g.metric, g.target)}`;
 
 /** The form's text as a request. A percentage is typed as 45 and sent as 0.45. */
@@ -256,7 +256,7 @@ export function SquadGoals() {
 }
 
 /** Why there are no automatic goals. */
-function Waiting({ data }: { data: Goals }) {
+export function Waiting({ data }: { data: Goals }) {
   if (data.items.some((g) => g.automatic)) return null;
   const waiting = data.wins < data.needed || data.losses < data.needed;
   return (

@@ -20,6 +20,24 @@ export function scale(values: number[]) {
   return Array.from({ length: count + 1 }, (_, i) => from + i * step);
 }
 
+/** A pen that lifts at every gap. */
+export function drawn(
+  values: (number | null)[],
+  x: (i: number) => number,
+  y: (v: number) => number,
+) {
+  let pen = "M";
+  let path = "";
+  values.forEach((v, i) => {
+    if (v === null) pen = "M";
+    else {
+      path += `${pen}${x(i).toFixed(2)} ${y(v).toFixed(2)}`;
+      pen = "L";
+    }
+  });
+  return path;
+}
+
 /** One metric over time. A missing value interrupts the line. */
 export function TrendChart({
   name,
@@ -51,16 +69,12 @@ export function TrendChart({
     points.length === 1 ? 50 : 1 + (i / (points.length - 1)) * 98;
   const y = (v: number) => (1 - (v - bottom) / (top - bottom)) * 100;
 
-  // A pen that lifts at every gap. A lone value between two gaps is visible through its marker.
-  let pen = "M";
-  let path = "";
-  line.forEach((m, i) => {
-    if (m.value === null) pen = "M";
-    else {
-      path += `${pen}${x(i).toFixed(2)} ${y(m.value).toFixed(2)}`;
-      pen = "L";
-    }
-  });
+  // A lone value between two gaps is visible through its marker.
+  const path = drawn(
+    line.map((m) => m.value),
+    x,
+    y,
+  );
 
   const last = points.length - 1;
   const index = Math.min(at ?? last, last);

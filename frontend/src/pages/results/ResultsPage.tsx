@@ -4,10 +4,18 @@ import {
   useReport,
   type GameResult,
   type Outcomes,
+  type Overview,
   type Quarters,
   type WinRecord,
 } from "../../api/analytics";
-import { GameLinks, Notes, recordColumns } from "../../components/analytics";
+import {
+  GameLinks,
+  MetricList,
+  Notes,
+  recordColumns,
+  Trend,
+} from "../../components/analytics";
+import { teamMetrics } from "../../metrics";
 import { CloseGames } from "./CloseGames";
 import { GameOfSession } from "./GameOfSession";
 import { SquadGoals } from "./Goals";
@@ -39,6 +47,7 @@ export function ResultsPage() {
           { view: "wins", label: "What wins", content: dated(<WhatWins />) },
           { view: "flow", label: "Game flow", content: dated(<GameFlow />) },
           { view: "goals", label: "Goals", content: dated(<SquadGoals />) },
+          { view: "averages", label: "Averages", content: dated(<Averages />) },
         ]}
       />
     </div>
@@ -66,6 +75,33 @@ function WhatWins() {
         }
       </Section>
       <ScoringBalance />
+    </>
+  );
+}
+
+/** The trend comes first, because the numbers on the Overview lead to it. */
+function Averages() {
+  const overview = useReport<Overview>("overview");
+  return (
+    <>
+      <Trend subject="squad" keys={teamMetrics} />
+      <Section title="Team averages" query={overview}>
+        {({ data }) =>
+          data.record.games === 0 ? (
+            <p className="py-3 text-quiet">No games yet.</p>
+          ) : (
+            <>
+              <p className="mb-2 text-quiet">{gamesLabel(data.record.games)}</p>
+              <MetricList
+                values={data.metrics}
+                games={data.record.games}
+                keys={teamMetrics}
+              />
+              <Notes guests={data.guest_games} early={data.ended_early_games} />
+            </>
+          )
+        }
+      </Section>
     </>
   );
 }

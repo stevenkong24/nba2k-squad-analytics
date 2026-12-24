@@ -138,7 +138,8 @@ test("an axis has round steps and always includes zero", () => {
   expect(scale([0]).length).toBeGreaterThan(1);
 });
 
-const overview = (games: number) => ({
+const overview = (games: number, recent_change = {}) => ({
+  recent_change,
   record: record(Math.ceil(games / 2), games),
   metrics: all(teamMetrics, 3, games),
   form: games ? [result] : [],
@@ -209,53 +210,136 @@ test("a lineup stands on the court from its first game, without a rank", async (
   });
   const court = await screen.findByRole("list", { name: /on the court/ });
   expect(court.textContent).toContain("Sniper");
-  expect(screen.getAllByText(/Won \d of 1 game/)).toHaveLength(2);
+  expect(screen.getByText(/Won \d of 1 game/)).toBeTruthy();
+  expect(text()).toContain("Too few games to rank");
+  expect(text()).toContain("9 games more until");
 });
 
-test("the overview names no leader before five games, and a failed part leaves the rest", async () => {
+test("the overview ranks nobody before five games, and a failed part leaves the rest", async () => {
   open("", {
     [`${base}overview`]: report(overview(3)),
-    [`${base}players`]: report({ items: [entry("1", null, 2, 3)], total: 1 }),
-    [`${base}builds`]: () => problem(500, { title: "Trouble", errors: [] }),
+    [`${base}players`]: report({
+      items: [entry("1", null, 2, 3), entry("2", null, 0, 0)],
+      total: 2,
+    }),
+    [`${base}ratings`]: () => problem(500, { title: "Trouble", errors: [] }),
     [`${base}lineups`]: report({ items: [], total: 0 }),
-    [`${base}trends`]: trend([3]),
+    [`${base}trends`]: () => problem(500, { title: "No line", errors: [] }),
     "GET /squads/s/ingestions": () => ({ items: [], total: 2 }),
   });
-  expect(
-    await screen.findByText(/No player has 5 games yet. 2 games more/),
-  ).toBeTruthy();
+  const players = await screen.findByRole("region", {
+    name: "Players by Game Score",
+  });
+  expect(players.textContent).toContain("Too few games to rank");
+  expect(players.textContent).not.toContain("Bea"); // has not played
   expect(await screen.findByText(/No lineup has a game yet/)).toBeTruthy();
-  expect((await screen.findByRole("alert")).textContent).toContain("Trouble");
+  const alerts = await screen.findAllByRole("alert");
+  expect(alerts.map((a) => a.textContent).join()).toContain("Trouble");
+  expect(alerts).toHaveLength(1);
+  expect(await screen.findAllByText("The line didn't load.")).toHaveLength(5);
   expect(await screen.findByText(/2 screenshots wait/)).toBeTruthy();
-  expect(text()).toContain("of 3 games");
+  expect(await screen.findByText(/Automatic goals start at 5/)).toBeTruthy();
+  expect(text()).toContain("3 games, +3.0 points a game. Won the last 2.");
+  expect(text()).toContain("7 games more until");
+  expect(text()).not.toMatch(/better|worse|Too few games to compare/);
   expect(text()).toContain("don't add up");
 });
 
-test("a full overview has leaders, a lineup on the court and links behind every figure", async () => {
+test("the change needs five games on both sides, and fewer points conceded is better", async () => {
+  open("", {
+    [`${base}overview`]: report(
+      overview(12, {
+        points_scored: -4,
+        points_conceded: -3,
+        efg_pct: 0.0004,
+      }),
+    ),
+    [`${base}lineups`]: report({ items: [], total: 0 }),
+    [`${base}trends`]: trend([3, null, 4, 5]),
+  });
+  const tile = async (name: string) =>
+    (await screen.findByRole("link", { name })).closest("div")?.textContent;
+  expect(await tile("Points scored")).toContain("−4.0, worse");
+  expect(await tile("Points conceded")).toContain("−3.0, better");
+  expect(await tile("Effective field goals")).toContain("No change");
+  expect(await tile("Rebound margin")).toContain("Too few games to compare");
+  const line = (await screen.findAllByTestId("small-line"))[0];
+  expect(line?.getAttribute("d")?.match(/M/g)).toHaveLength(2); // broken at the gap
+});
+
+test("a full overview has players, builds, goals, and a dropdown that changes the lineup", async () => {
+  const rated = (id: string, rank: number | null) => ({
+    id,
+    rank,
+    record: record(rank ? 8 : 1, rank ? 12 : 2),
+    rating: { overall: 56.2, components: [] },
+  });
+  const goal = (id: string, automatic: boolean) => ({
+    id,
+    automatic,
+    metric: "assists",
+    direction: "at_least",
+    target: 20,
+    when_met: record(5, 5),
+    when_missed: record(0, 5),
+    last: [
+      { ...result, value: 22, met: true },
+      { ...result, game_id: "g2", value: null, met: null },
+    ],
+  });
   open("", {
     [`${base}overview`]: report(overview(12)),
     [`${base}players`]: report({ items: [entry("1", 1, 8, 12)], total: 1 }),
-    [`${base}builds`]: report({ items: [entry("b1", 1, 8, 12)], total: 1 }),
+    [`${base}ratings`]: report({ items: [rated("b1", 1), rated("b2", null)] }),
+    [`${base}goals`]: report({
+      items: ["a", "b", "c", "d"].map((id) => goal(id, id !== "a")),
+      needed: 5,
+      wins: 6,
+      losses: 6,
+    }),
     [`${base}lineups`]: report({
-      items: [lineup("l1", 1, 9), lineup("l2", null, 2)],
+      items: [
+        lineup("l1", 1, 5),
+        { ...lineup("l2", 2, 9), members: members.slice(0, 1) },
+      ],
       total: 2,
     }),
     [`${base}trends`]: trend([3, 4]),
   });
-  const court = await screen.findByRole("list", {
-    name: "Lineup on the court",
+  const court = () => screen.findByRole("list", { name: /on the court/ });
+  expect((await court()).textContent).not.toContain("Lock"); // the most used one first
+  fireEvent.change(screen.getByRole("combobox", { name: "Lineup" }), {
+    target: { value: "l1" },
   });
-  expect(court.textContent).toContain("Sniper");
-  fireEvent.click(await screen.findByRole("radio", { checked: false }));
+  expect((await court()).textContent).toContain("Lock");
   expect(
     screen.getByRole("link", { name: "Open this lineup" }).getAttribute("href"),
-  ).toBe("/squads/s/lineups/l2");
-  const leaders = await screen.findByRole("region", {
-    name: "Leading players",
+  ).toBe("/squads/s/lineups/l1");
+  const builds = await screen.findByRole("region", { name: "Best builds" });
+  expect(builds.textContent).toContain("8–4");
+  expect(builds.textContent).not.toContain("Lock");
+  expect(text()).toContain("1 build has fewer than 5 games");
+  expect(await screen.findAllByText(/5–0 when you do/)).toHaveLength(3);
+  const games = screen.getAllByRole("list", { name: "Last games" })[0];
+  expect(games?.textContent).toBe("Not recordedMet"); // newest last
+  expect(
+    screen.getByRole("link", { name: "Points scored" }).getAttribute("href"),
+  ).toBe("/squads/s/results?view=averages&metric=points_scored");
+});
+
+test("every team average is on Results, with the trend that the overview leads to", async () => {
+  open("/results?view=averages&metric=points_scored", {
+    [`${base}overview`]: report(overview(12)),
+    [`${base}trends`]: trend([3, 4]),
   });
-  expect(leaders.textContent).toContain("8–4");
-  const margin = screen.getByRole("link", { name: "Scoring margin" });
-  expect(margin.getAttribute("href")).toContain("?metric=margin#trend");
+  expect(
+    await screen.findByRole("heading", { name: "Trend: Points scored" }),
+  ).toBeTruthy();
+  const margin = await screen.findByRole("link", { name: "Scoring margin" });
+  expect(margin.getAttribute("href")).toContain("metric=margin#trend");
+  expect(margin.closest("dl")?.querySelectorAll("dt")).toHaveLength(
+    teamMetrics.length,
+  );
 });
 
 test("a trend breaks its line at a gap, speaks to the keyboard and has a table", async () => {

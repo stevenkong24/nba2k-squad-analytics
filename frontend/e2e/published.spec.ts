@@ -100,6 +100,18 @@ test("the published copy has the API's numbers for each month, in any time zone"
     await reader.keyboard.press("Enter");
   };
 
+  await visit("");
+  await expect(
+    reader.getByRole("region", { name: "Players by Game Score" }),
+  ).toBeVisible();
+  await expect(reader.getByText(/^Loading/)).toHaveCount(0);
+  await expect(reader.getByRole("alert")).toHaveCount(0);
+  await expect(reader.getByText("The line didn't load.")).toHaveCount(0);
+  await reader.getByRole("link", { name: "Points scored" }).click();
+  await expect(
+    reader.getByRole("slider", { name: "Points scored over time" }),
+  ).toBeVisible();
+
   await visit(`players/${players[0]}`);
   await expect(reader.getByText("Won 4 of 6 games")).toBeVisible();
   const month = reader.getByLabel("Games played in");

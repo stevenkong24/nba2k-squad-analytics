@@ -1,16 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, useOutletContext } from "react-router";
 
 import {
-  playerName,
   useReport,
-  type Entry,
   type GameResult,
-  type LineupEntry,
   type Names,
   type Overview,
-  type Ranked,
   type Wrapped,
 } from "../../api/analytics";
 import {
@@ -19,25 +15,16 @@ import {
   type List,
   type Squad,
 } from "../../api/client";
-import {
-  BuildLink,
-  courtMembers,
-  GameLinks,
-  MetricList,
-  Notes,
-  PlayerLink,
-  recordColumns,
-  SquadLink,
-  Trend,
-} from "../../components/analytics";
+import { GameLinks, Notes, SquadLink } from "../../components/analytics";
 import { LinkButton } from "../../components/Button";
-import { Court } from "../../components/Court";
-import { Section } from "../../components/Section";
+import { show } from "../../components/MetricValue";
+import { gamesLabel, wins } from "../../components/Record";
 import { Failure, Loading } from "../../components/states";
-import { Table } from "../../components/Table";
-import { RecordLine, gamesLabel, wins } from "../../components/Record";
-import { teamMetrics } from "../../metrics";
 import { isOver } from "../wrapped/season";
+import { BestBuilds, Players } from "./Leaders";
+import { EmptyCourt, Lineups } from "./Lineups";
+import { MainNumbers } from "./MainNumbers";
+import { TopGoals } from "./TopGoals";
 
 export function OverviewPage() {
   const squad = useOutletContext<Squad>();
@@ -53,49 +40,54 @@ export function OverviewPage() {
   const wrapped = useReport<Wrapped>("wrapped"); // says when the season ends
   const waiting = reviews.data?.total ?? 0;
   const games = overview.data?.data.record.games;
+  const links = (
+    <div className="flex flex-wrap items-center gap-x-4 empty:hidden">
+      {waiting > 0 && (
+        <SquadLink to="import">
+          {waiting === 1
+            ? "1 screenshot waits for your review"
+            : `${waiting} screenshots wait for your review`}
+        </SquadLink>
+      )}
+      {wrapped.data &&
+        isOver(wrapped.data.data.end, wrapped.dataUpdatedAt) &&
+        wrapped.data.data.squad.games > 0 && (
+          <LinkButton to={`/squads/${squad.id}/wrapped`}>
+            Season Wrapped
+          </LinkButton>
+        )}
+    </div>
+  );
   return (
     <div className="grid grid-cols-1 gap-9 py-6">
       <title>Overview – NBA 2K Squad Analytics</title>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-title">Overview</h1>
-        <div className="flex flex-wrap items-center gap-4">
-          {waiting > 0 && (
-            <SquadLink to="import">
-              {waiting === 1
-                ? "1 screenshot waits for your review"
-                : `${waiting} screenshots wait for your review`}
-            </SquadLink>
-          )}
-          {wrapped.data &&
-            isOver(wrapped.data.data.end, wrapped.dataUpdatedAt) &&
-            wrapped.data.data.squad.games > 0 && (
-              <LinkButton to={`/squads/${squad.id}/wrapped`}>
-                Season Wrapped
-              </LinkButton>
-            )}
-        </div>
-      </div>
-      {overview.data ? (
-        games === 0 ? (
-          <NextStep names={overview.data.names} />
-        ) : (
-          <Summary overview={overview.data.data} />
-        )
-      ) : overview.error ? (
-        <Failure
-          error={overview.error}
-          onRetry={() => void overview.refetch()}
-        />
+      <h1 className="sr-only">Overview</h1>
+      {overview.data && games !== 0 ? (
+        <Summary overview={overview.data.data}>{links}</Summary>
       ) : (
-        <Loading what="the overview" />
+        <>
+          {links}
+          {overview.data ? (
+            <NextStep names={overview.data.names} />
+          ) : overview.error ? (
+            <Failure
+              error={overview.error}
+              onRetry={() => void overview.refetch()}
+            />
+          ) : (
+            <Loading what="the overview" />
+          )}
+        </>
       )}
       {(overview.error !== null || (games ?? 0) > 0) && (
-        <>
+        <div className="grid grid-cols-1 gap-x-12 gap-y-9 lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)]">
+          <div className="grid grid-cols-1 content-start gap-9">
+            <Players />
+            <BestBuilds />
+            <TopGoals />
+          </div>
           <Lineups />
-          <Leaders kind="players" title="Players" />
-          <Leaders kind="builds" title="Builds" />
-          <Trend subject="squad" keys={teamMetrics} />
-        </>
+        </div>
       )}
     </div>
   );
@@ -135,53 +127,30 @@ function NextStep({ names }: { names: Names }) {
   );
 }
 
-/** The court before any lineup has played. Nobody stands on it, because a position is only known from a game. */
-function EmptyCourt({
-  names,
+const streakText = ({ won, games }: { won: boolean; games: number }) =>
+  `${won ? "Won" : "Lost"} the last${games === 1 ? "" : ` ${games}`}.`;
+
+function Summary({
+  overview: o,
   children,
 }: {
-  names: Names;
+  overview: Overview;
   children: ReactNode;
 }) {
-  const players = Object.entries(names.players);
-  return (
-    <section className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,8fr)_minmax(20rem,5fr)]">
-      <div className="lg:order-last">
-        {children}
-        {players.length > 0 && (
-          <div className="mt-6">
-            <h3 className="font-semibold">Your players</h3>
-            <ul>
-              {players.map(([id, name]) => (
-                <li key={id} className="border-t border-line py-1.5">
-                  {name}
-                </li>
-              ))}
-            </ul>
-            <p className="text-note text-quiet">
-              They take their places after the first game with all four.
-            </p>
-          </div>
-        )}
-      </div>
-      <Court members={[]} />
-    </section>
-  );
-}
-
-function Summary({ overview: o }: { overview: Overview }) {
+  const margin = o.metrics.margin?.value ?? null;
   return (
     <>
       <div className="grid gap-x-12 gap-y-9 lg:grid-cols-[7fr_5fr]">
         <section aria-label="Record">
-          <RecordLine record={o.record} />
-          <p className="mt-3 text-quiet">
-            <SquadLink to="games">{gamesLabel(o.record.games)}</SquadLink>,{" "}
+          <p className="text-display font-bold tabular-nums [font-stretch:78%]">
             {wins(o.record)}
-            {o.streak &&
-              `. Now ${o.streak.games} ${o.streak.won ? (o.streak.games === 1 ? "win" : "wins") : o.streak.games === 1 ? "loss" : "losses"} in a row`}
-            .
           </p>
+          <p className="mt-2 text-quiet">
+            <SquadLink to="games">{gamesLabel(o.record.games)}</SquadLink>
+            {margin !== null && `, ${show(margin, "signed")} points a game`}.
+            {o.streak && ` ${streakText(o.streak)}`}
+          </p>
+          {children}
           <Notes guests={o.guest_games} early={o.ended_early_games} />
           {o.conflict_game_ids.length > 0 && (
             <details className="mt-1">
@@ -205,14 +174,7 @@ function Summary({ overview: o }: { overview: Overview }) {
         </section>
         <LastGames games={o.form} />
       </div>
-      <section>
-        <h2 className="mb-2 text-section">Team averages</h2>
-        <MetricList
-          values={o.metrics}
-          games={o.record.games}
-          keys={teamMetrics}
-        />
-      </section>
+      <MainNumbers overview={o} />
     </>
   );
 }
@@ -266,143 +228,5 @@ function LastGames({ games }: { games: GameResult[] }) {
         <GameLinks games={games} />
       </details>
     </section>
-  );
-}
-
-/** Says how far away a ranking is, instead of naming a leader too early. */
-function TooEarly({ what, most }: { what: string; most: number }) {
-  return (
-    <p className="border-t border-line py-3 text-quiet">
-      {most === 0
-        ? `No ${what} has a game yet.`
-        : `No ${what} has 5 games yet. ${gamesLabel(5 - most)} more for the closest one.`}
-    </p>
-  );
-}
-
-function Leaders({
-  kind,
-  title,
-}: {
-  kind: "players" | "builds";
-  title: string;
-}) {
-  const query = useReport<Ranked>(kind, { limit: "3" });
-  return (
-    <Section title={`Leading ${title.toLowerCase()}`} query={query}>
-      {({ data, names }) => {
-        const leaders = data.items.filter((e) => e.rank !== null);
-        const all = <SquadLink to={kind}>All {title.toLowerCase()}</SquadLink>;
-        if (leaders.length === 0)
-          return (
-            <>
-              <TooEarly
-                what={kind === "players" ? "player" : "build"}
-                most={data.items[0]?.record.games ?? 0}
-              />
-              {all}
-            </>
-          );
-        return (
-          <>
-            <Table<Entry>
-              label={`Leading ${title.toLowerCase()}`}
-              rows={leaders}
-              rowKey={(e) => e.id}
-              columns={[
-                {
-                  key: "name",
-                  label: kind === "players" ? "Player" : "Build",
-                  cell: (e) =>
-                    kind === "players" ? (
-                      <PlayerLink names={names} id={e.id} />
-                    ) : (
-                      <BuildLink names={names} id={e.id} />
-                    ),
-                },
-                ...recordColumns<Entry>((e) => e.record),
-              ]}
-            />
-            {all}
-          </>
-        );
-      }}
-    </Section>
-  );
-}
-
-function Lineups() {
-  const query = useReport<Ranked<LineupEntry>>("lineups", {
-    size: "4",
-    limit: "4",
-  });
-  const [chosen, setChosen] = useState<string>();
-  return (
-    <Section title="Pick a lineup" query={query}>
-      {({ data, names }) => {
-        const first = data.items[0];
-        if (!first)
-          return (
-            <EmptyCourt names={names}>
-              <TooEarly what="lineup" most={0} />
-            </EmptyCourt>
-          );
-        const current = data.items.find((l) => l.id === chosen) ?? first;
-        return (
-          <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,8fr)_minmax(20rem,5fr)]">
-            <Court
-              ai={current.guest_games === 0}
-              members={courtMembers(current, names)}
-            />
-            <div>
-              <fieldset>
-                <legend className="sr-only">Lineup</legend>
-                {data.items.map((l) => (
-                  <label
-                    key={l.id}
-                    className="block cursor-pointer border-t border-line px-3 pt-2.5 pb-3 hover:bg-panel has-checked:rounded-control has-checked:border-transparent has-checked:bg-raised has-focus-visible:outline-2 has-focus-visible:outline-accent"
-                  >
-                    <input
-                      type="radio"
-                      name="lineup"
-                      className="sr-only"
-                      checked={l.id === current.id}
-                      onChange={() => setChosen(l.id)}
-                    />
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span className="flex flex-wrap gap-x-2.5 [font-stretch:85%]">
-                        {l.members.map((m) => (
-                          <span key={m.player_id}>
-                            <span className="text-note text-quiet">
-                              {m.position}
-                            </span>{" "}
-                            <span className="font-semibold">
-                              {playerName(names, m.player_id)}
-                            </span>
-                          </span>
-                        ))}
-                      </span>
-                      <span className="font-bold whitespace-nowrap tabular-nums">
-                        {wins(l.record)}
-                      </span>
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-              <div
-                aria-live="polite"
-                className="mt-4 border-t border-line px-3 pt-4"
-              >
-                <RecordLine record={current.record} />
-                <SquadLink to={`lineups/${current.id}`}>
-                  Open this lineup
-                </SquadLink>
-              </div>
-              <SquadLink to="lineups">All lineups</SquadLink>
-            </div>
-          </div>
-        );
-      }}
-    </Section>
   );
 }

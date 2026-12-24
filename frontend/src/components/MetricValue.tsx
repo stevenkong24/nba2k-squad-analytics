@@ -22,11 +22,14 @@ export function MetricValue({
   metric,
   format,
   games,
+  large = false,
 }: {
   metric: Metric;
   format: keyof typeof formats;
   /** How many games the record beside it has. Null where the place already says which games are meant. */
   games: number | null;
+  /** For the few numbers that a page is about. */
+  large?: boolean;
 }) {
   if (metric.value === null)
     return (
@@ -36,7 +39,9 @@ export function MetricValue({
     );
   return (
     <span className="inline-block">
-      <span className="text-section font-semibold tabular-nums">
+      <span
+        className={`${large ? "text-title" : "text-section"} font-semibold tabular-nums`}
+      >
         {show(metric.value, format)}
       </span>
       {metric.estimate && <span className="text-note text-quiet"> (est.)</span>}

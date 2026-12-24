@@ -2,7 +2,10 @@ package analytics
 
 import "time"
 
-const formGames = 10
+const (
+	formGames   = 10
+	recentGames = 5
+)
 
 // Result is one game in a list.
 type Result struct {
@@ -25,17 +28,21 @@ type Streak struct {
 // Overview describes the whole squad.
 type Overview struct {
 	Summary
-	Form            []Result `json:"form"`   // the latest ten games, newest first
-	Streak          *Streak  `json:"streak"` // null without games
-	GuestGames      int      `json:"guest_games"`
-	EndedEarlyGames int      `json:"ended_early_games"`
-	ConflictGameIDs []string `json:"conflict_game_ids"` // the totals row and the players' rows disagree
+	// RecentChange is the last five games minus all games before them. It leaves out a metric that has fewer than 5 games on either side.
+	RecentChange    map[string]float64 `json:"recent_change"`
+	Form            []Result           `json:"form"`   // the latest ten games, newest first
+	Streak          *Streak            `json:"streak"` // null without games
+	GuestGames      int                `json:"guest_games"`
+	EndedEarlyGames int                `json:"ended_early_games"`
+	ConflictGameIDs []string           `json:"conflict_game_ids"` // the totals row and the players' rows disagree
 }
 
 // NewOverview summarises a squad's games, which are oldest first.
 func NewOverview(games []*Game) Overview {
 	out := Overview{Summary: TeamSummary(games, SquadWinRate(games)), Form: []Result{}, ConflictGameIDs: []string{}}
 	out.GuestGames, out.EndedEarlyGames = notes(games)
+	split := max(0, len(games)-recentGames)
+	out.RecentChange = difference(TeamSummary(games[split:], 0.5).Metrics, TeamSummary(games[:split], 0.5).Metrics)
 	results := ResultsOf(games)
 	out.Form = results[:min(formGames, len(results))]
 	for i, r := range results {
