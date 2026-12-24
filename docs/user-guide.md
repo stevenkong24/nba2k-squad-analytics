@@ -21,17 +21,28 @@ Everyone needs at least one build before you add a game, because every game row 
 ## 3. Record a game
 
 1. After the game, take a screenshot of the *Game Stats* screen that shows both teams. On Xbox, use 1920 × 1080.
-2. On **Import**, choose, drop or paste it and press **Upload**. Several screenshots of the *same* game go in together.
-3. Compare the values with the picture. The ones to look at first are marked:
+2. Press **Add game** at the top of any page, then paste, drop or choose the file. Several screenshots of the *same* game go in together.
+   Use the original Xbox file: its name says when you played. A copied picture has no date, and the panel warns you.
+3. Check the score, everyone's position and **build**, and the values that were blank or doubtful. When the totals on the screen don't fit the rows, look
+   at the picture and tick **I checked these**.
+4. Press **Add game**, then **Add the next game** or **Close**. Until you press it nothing counts, and **Finish later** keeps what you typed. The number
+   on the button says how many screenshots are waiting.
+
+The panel sends you to the full review when a gamertag isn't recognised, the game may already be recorded, or the screenshot couldn't be read.
+**See every value** opens it at any time.
+
+### The full review
+
+1. Compare the values with the picture. The ones to look at first are marked:
    - A dashed box was not readable. Type the number, or leave it empty. **Never type 0 for something you can't see**: empty
      means "not recorded", and 0 means it was zero.
    - **unsure** under a value means the reader had doubts.
-4. Check who is in each row. An exact gamertag is chosen for you. For any other row of your team, choose the person yourself.
+2. Check who is in each row. An exact gamertag is chosen for you. For any other row of your team, choose the person yourself.
    The fifth teammate is usually `AI Player`; leave that ticked.
-5. Choose the **build** each of you used and the position played. The app may suggest a build, but it can't see which one you used.
-6. Under the form is a list of problems. The first kind must be fixed. The second kind only needs a look: when the screenshot
+3. Choose the **build** each of you used and the position played. The app may suggest a build, but it can't see which one you used.
+4. Under the form is a list of problems. The first kind must be fixed. The second kind only needs a look: when the screenshot
    really says so, tick **I checked these**.
-7. Press **Add game**. Until then nothing counts, and you can leave and continue later from **Import**.
+5. Press **Add game**. Until then nothing counts, and you can leave and continue later: press **Add game** at the top, then **screenshots waiting**.
 
 If the screenshot can't be read, press **Enter the values by hand**. Uploading the same picture twice leads to the game you
 already have.

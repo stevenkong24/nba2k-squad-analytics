@@ -206,6 +206,13 @@ build position equal to the position shown, then how often the build was used at
 Each suggestion lists its reasons and the alternatives. Position alone is always low confidence, even when the player has
 only one build at that position. Every suggestion still needs confirmation.
 
+## The short check
+
+**Add game** in the header shows only the values that need a person: `unsure` ones, blank ones in the score, quarters and rows, and those with a finding, beside
+position and build. Of the first ten imported games, every value that was corrected during review had been read with low confidence. A wrong value read with high
+confidence and without a finding would not be shown, so the full review stays one press away. It takes over when nothing was read, the sides or rows are
+unclear, a player on our side has no exact match, or a duplicate is possible. Both save the same draft and confirm in the same way.
+
 ## Duplicates
 
 1. **Same image:** the hash matches an earlier upload, and the API returns the ingestion that used it.

@@ -326,7 +326,7 @@ const zooms = [100, 200, 300, 400];
 
 /** The screenshots, which can be enlarged in place and scrolled with the keyboard. */
 export function Screenshots({ ids }: { ids: string[] }) {
-  const squad = useOutletContext<Squad>();
+  const { squadId } = useParams(); // not the page's context, because Add game shows them above the page
   const [zoom, setZoom] = useState(0);
   return (
     <div className="grid min-w-0 gap-2">
@@ -345,7 +345,7 @@ export function Screenshots({ ids }: { ids: string[] }) {
         </span>
       </div>
       {ids.map((id, i) => {
-        const image = `/api/v1/squads/${squad.id}/uploads/${id}/image`;
+        const image = `/api/v1/squads/${squadId}/uploads/${id}/image`;
         return (
           <div key={id}>
             <div

@@ -17,6 +17,17 @@ type Props = {
   change: (values: Record<string, string>) => void;
 };
 
+type BuildOption = NonNullable<Suggestion["build"]>["options"][number];
+
+export const buildLabel = (o: BuildOption) =>
+  [
+    `${o.nickname} (${o.position})`,
+    o.height_in && feet(o.height_in),
+    o.overall && `${o.overall} overall`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
 /** How a field is called in a message. */
 export function gameLabel(texts: Record<string, string>) {
   const names: Record<string, string> = {
@@ -44,6 +55,9 @@ export function gameLabel(texts: Record<string, string>) {
     const total = /^team_stats\.(ours|opponent)\./.exec(field);
     if (total)
       return `${names[last] ?? last}, ${total[1] === "ours" ? "your" : "opponent's"} total`;
+    const quarter = /^quarters\.(ours|opponent)\[(\d+)\]$/.exec(field);
+    if (quarter)
+      return `Quarter ${Number(quarter[2]) + 1}, ${quarter[1] === "ours" ? "your team" : "opponent"}`;
     return names[field] ?? field;
   };
 }
@@ -400,13 +414,7 @@ function Squad({
                     `Build, ${name}`,
                     (build?.options ?? []).map((o) => ({
                       value: o.build_id,
-                      label: [
-                        `${o.nickname} (${o.position})`,
-                        o.height_in && feet(o.height_in),
-                        o.overall && `${o.overall} overall`,
-                      ]
-                        .filter(Boolean)
-                        .join(", "),
+                      label: buildLabel(o),
                     })),
                     player ? "Choose the build" : "Choose the player first",
                   )}

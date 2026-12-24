@@ -4,10 +4,13 @@ import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 export function Dialog({
   title,
   onClose,
+  wide = false,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** Room for a picture beside the controls. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -26,7 +29,7 @@ export function Dialog({
       onClose={(e) => {
         if (!e.currentTarget.open) onClose();
       }}
-      className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-control border border-control bg-panel p-5 text-ink backdrop:bg-ground/80"
+      className={`m-auto ${wide ? "w-[min(72rem,calc(100vw-2rem))]" : "w-[min(30rem,calc(100vw-2rem))]"} rounded-control border border-control bg-panel p-5 text-ink backdrop:bg-ground/80`}
     >
       <h2 id={heading} className="text-title">
         {title}

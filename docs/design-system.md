@@ -88,8 +88,8 @@ In `frontend/src/components/`. Use these before writing a new one.
 | `Table` | Any list. The API sorts and pages, or the browser sorts by a column's `value` when every row is loaded; an empty cell reads "Not recorded" |
 | `Filters` | Dropdown filters above a list |
 | `Form`, `TextField`, `SelectField` | Forms. API errors appear beside the field they name, or above the button |
-| `Dialog` | A short task on top of a page. Open while rendered |
-| `Button`, `LinkButton` | `main` once per view, `plain`, or `danger` for destructive actions. `LinkButton` goes to another page |
+| `Dialog` | A short task on top of a page. Open while rendered; `wide` leaves room for a picture beside the controls |
+| `Button`, `LinkButton` | `main` once per view, besides **Add game** in the header, `plain`, or `danger` for destructive actions. `LinkButton` goes to another page |
 | `Section` | A part of a page with its own request. Its failure leaves the rest usable |
 | `RecordLine`, `recordColumns` | A record in words, or as table columns |
 | `Tabs` | The parts of a long page. Only the chosen one loads |
