@@ -80,6 +80,21 @@ test("every analytics page works on real games, on a desktop and a phone", async
     page.getByRole("region", { name: "Ranked players" }),
   ).toBeVisible();
   await look(page, "players");
+  await page.getByRole("link", { name: "Trends" }).click();
+  const everybody = page.getByRole("slider", {
+    name: "Game Score of each player over time",
+  });
+  await expect(everybody).toHaveAttribute("aria-valuetext", /Ayo .*Dev /);
+  const newest = await everybody.inputValue();
+  await everybody.focus();
+  await page.keyboard.press("ArrowLeft");
+  expect(Number(await everybody.inputValue())).toBe(Number(newest) - 1);
+  await look(page, "players-trends");
+  await page.getByLabel("Statistic").selectOption("Points");
+  await page.getByLabel("One point for each").selectOption("Week");
+  await expect(
+    page.getByRole("slider", { name: "Points of each player over time" }),
+  ).toBeVisible();
   await tab("Consistency", "Consistency of Points");
   await look(page, "players-consistency");
   await tab("Roster", "Squad players");

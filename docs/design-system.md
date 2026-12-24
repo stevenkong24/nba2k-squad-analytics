@@ -71,7 +71,7 @@ Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default brow
   away. On a computer the lineup stands beside the players, builds and goals.
 - Builds opens with each player's own builds, and Records with the closest milestones and one line for each record. A build without a rank shows the games
   it still needs instead of its rating wherever it stands beside ranked ones.
-- A chart is only for change over time (`TrendChart`, `SmallLine`) and for wins against losses (`WinsAndLosses`, on *Results*). Use a table for the rest.
+- A chart is only for change over time (`TrendChart`, `PlayersChart`, `SmallLine`) and for wins against losses (`WinsAndLosses`, on *Results*). Use a table for the rest.
 - Wins against losses is a dot chart: a filled dot for wins, an outlined ring for losses, and both numbers written beside them. Percentages and
   numbers per game have a scale each. The largest difference comes first once both sides have 5 games; before that the order is fixed.
 - Every axis includes zero, so none is ever cut off. Axes are labelled, and there is only one vertical axis.
@@ -100,7 +100,9 @@ In `frontend/src/components/`. Use these before writing a new one.
 | `RecordLine`, `recordColumns` | A record in words, or as table columns |
 | `Tabs` | The parts of a long page. Only the chosen one loads |
 | `MetricList`, `Trend` | All metrics of a subject, each opening its trend. Keep the two on one tab |
-| `TrendChart` | One metric over time |
+| `TrendChart` | One metric of one subject over time |
+| `PlayersChart` | One metric of several players over time, matched by game. Never two metrics, because they don't share a scale |
+| `Plot` | The axes and the slider that both charts share |
 | `SmallLine` | The last ten games beside a number, without axes. Hidden from screen readers |
 | `Court` | A lineup on the floor |
 | `Loading`, `Failure`, `Notice`, `Success` | Page states |
