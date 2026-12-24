@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 
 import { answer, load } from "./answers";
-import { canon, seal, unseal, type Bundle } from "./bundle";
+import { canon, recommendKey, seal, unseal, type Bundle } from "./bundle";
 
 const row = (id: string, members: object[]) => ({ id, members });
 const place = (player_id: string, build_id: string, position: string) => ({
@@ -107,6 +107,42 @@ test("a comparison keeps the order that was asked for", () => {
     "GET",
   ) as Lines;
   expect(data.items.map((i) => i.id)).toEqual(["c", "a"]);
+});
+
+const recommend = (preset: string, ids: string[]) =>
+  answer("/squads/s/optimiser/recommend", "POST", {
+    preset,
+    members: ids.map((player_id) => ({ player_id })),
+  });
+
+test("a recommendation is found by its preset, whatever the order of the four", () => {
+  const key = (preset: string) =>
+    recommendKey("/squads/s", preset, ["d", "b", "a", "c"]);
+  load({
+    ...bundle,
+    reports: {
+      [key("offence")]: { names: 0, data: { candidates: 1 } },
+      [key("defence")]: { names: 0, data: { candidates: 2 } },
+    },
+  });
+  for (const ids of [
+    ["a", "b", "c", "d"],
+    ["c", "d", "b", "a"],
+  ]) {
+    expect(recommend("offence", ids)).toEqual({
+      names: bundle.pool[0],
+      data: { candidates: 1 },
+    });
+    expect(recommend("defence", ids)).toMatchObject({
+      data: { candidates: 2 },
+    });
+  }
+});
+
+test("a group without a published recommendation is reported", () => {
+  expect(() => recommend("balanced", ["a", "b", "c", "d"])).toThrow(
+    "these four",
+  );
 });
 
 test("nothing can be changed", () => {

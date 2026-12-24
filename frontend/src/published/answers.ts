@@ -1,6 +1,6 @@
 import type { LineupEntry, Names, Ranked, Report } from "../api/analytics";
 import { ApiError, type Game, type List } from "../api/client";
-import { canon, type Bundle } from "./bundle";
+import { canon, recommendKey, type Bundle } from "./bundle";
 
 type Stored<T> = Pick<Report<T>, "names" | "data">;
 
@@ -21,7 +21,9 @@ const absent = () =>
   );
 
 /** Answers a request the way the API does, from the bundle. */
-export function answer(path: string, method: string): unknown {
+export function answer(path: string, method: string, body?: unknown): unknown {
+  if (path.endsWith("/optimiser/recommend"))
+    return recommend(path.replace("/optimiser/recommend", ""), body as Asked);
   if (method !== "GET")
     throw new ApiError("read_only", "Nothing can be changed here.");
   if (!bundle) throw absent();
@@ -41,6 +43,19 @@ export function answer(path: string, method: string): unknown {
       : undefined);
   if (!stored) throw absent();
   return { ...stored, data: page(stored.data as List<unknown>, query) };
+}
+
+type Asked = { preset: string; members: { player_id: string }[] };
+
+function recommend(squad: string, { preset, members }: Asked) {
+  const ids = members.map((m) => m.player_id);
+  const found = bundle && report(bundle, recommendKey(squad, preset, ids));
+  if (!found)
+    throw new ApiError(
+      "not_published",
+      "There is no published answer for these four: somebody has no active build, or they have too many possible lineups. Use the app itself.",
+    );
+  return found;
 }
 
 function report(bundle: Bundle, key: string): Stored<unknown> | undefined {

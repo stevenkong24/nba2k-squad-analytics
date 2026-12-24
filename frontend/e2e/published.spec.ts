@@ -4,9 +4,9 @@ import { extname, join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { unseal } from "../src/published/bundle.ts";
+import { recommendKey, unseal } from "../src/published/bundle.ts";
 import { look } from "./look";
-import { season } from "./season";
+import { people, season } from "./season";
 
 const site = "test-results/published";
 const password = "only for this test";
@@ -83,6 +83,20 @@ test("the published copy has the API's numbers for each month, in any time zone"
   }
   expect(compared).toBe(found.length);
 
+  for (const preset of ["balanced", "offence", "defence"])
+    for (const order of [players, players.toReversed()]) {
+      const answer = await page.request.post(
+        `/api/v1/squads/${squad}/optimiser/recommend`,
+        {
+          data: { preset, members: order.map((player_id) => ({ player_id })) },
+        },
+      );
+      const { data } = (await answer.json()) as { data: object };
+      expect(data).toMatchObject({ historical_total: 1 });
+      const key = recommendKey(`/squads/${squad}`, preset, order);
+      expect(bundle?.reports[key]?.data, preset).toEqual(data);
+    }
+
   const context = await browser.newContext({ timezoneId: "Asia/Tokyo" });
   const reader = await context.newPage();
   const origin = "http://localhost:5999"; // nothing listens here; localhost is allowed to decrypt
@@ -145,6 +159,25 @@ test("the published copy has the API's numbers for each month, in any time zone"
   await visit("defence?from=2026-12-01&to=2026-12-31");
   await expect(reader.getByText(/^Of 20 matchups/)).toBeVisible();
   await expect(reader.getByRole("alert")).toHaveCount(0);
+
+  await visit("optimiser");
+  for (const [i, [name]] of people.entries()) {
+    await reader
+      .getByRole("combobox", { name: `Player ${i + 1}`, exact: true })
+      .focus();
+    await reader.keyboard.type(name);
+    await expect(reader).toHaveURL(new RegExp(`p${i + 1}=${players[i]}`));
+  }
+  await reader.getByLabel("What matters").focus();
+  await reader.keyboard.type("Defence");
+  await expect(reader).toHaveURL(/preset=defence/);
+  await reader.keyboard.press("Tab");
+  await reader.keyboard.press("Enter");
+  await expect(
+    reader.getByText(/Of 120 possible lineups, 119 have/),
+  ).toBeVisible();
+  await expect(reader.getByRole("alert")).toHaveCount(0);
+  await look(reader, "published-optimiser");
 
   for (const path of [
     `players/${players[0]}?from=2026-12-02&to=2026-12-31`,

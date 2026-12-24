@@ -10,6 +10,7 @@ import {
 } from "../src/metrics.ts";
 import {
   canon,
+  recommendKey,
   seal,
   type Bundle,
   type PublishedMonth,
@@ -47,11 +48,18 @@ function pooled(value: unknown) {
 let free = 8; // requests at once; 12 were no faster (#153)
 const queue: (() => void)[] = [];
 
-async function get<T>(path: string): Promise<T> {
+async function get<T>(path: string, question?: object): Promise<T> {
   if (free > 0) free--;
   else await new Promise<void>((start) => queue.push(start));
   try {
-    const response = await fetch(`${API}/api/v1${path}`);
+    const response = await fetch(
+      `${API}/api/v1${path}`,
+      question && {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(question),
+      },
+    );
     if (!response.ok)
       throw new Error(`${path}: ${response.status} ${await response.text()}`);
     return (await response.json()) as T;
@@ -145,6 +153,38 @@ await each(players, async (player) => {
 await each(builds, (id) => keep(`/builds/${id}`));
 await each(editions, (edition) => keep(`/editions/${edition}/attributes`));
 
+const { presets } = await keep<{ presets: object }>("/optimiser/setup");
+
+const fours = (all: string[]) =>
+  all.flatMap((a, i) =>
+    all
+      .slice(i + 1)
+      .flatMap((b, j) =>
+        all
+          .slice(i + j + 2)
+          .flatMap((c, k) => all.slice(i + j + k + 3).map((d) => [a, b, c, d])),
+      ),
+  );
+
+/** What the optimiser recommends to four members who are willing to play everything. */
+async function keepRecommended(squad: string, preset: string, four: string[]) {
+  const question = { preset, members: four.map((id) => ({ player_id: id })) };
+  try {
+    const { names, data } = await get<Report>(
+      `${squad}/optimiser/recommend`,
+      question,
+    );
+    bundle.reports[recommendKey(squad, preset, four)] = {
+      names: pooled(names),
+      data,
+    };
+  } catch (error) {
+    // The page says that these four are not published. Anything else stops publishing.
+    if (!/"(too_many_candidates|no_builds)"/.test(String(error))) throw error;
+    console.log(`Not published: ${preset} lineups of ${four.join(", ")}`);
+  }
+}
+
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 for (const squad of ids(await keepList("/squads"))) {
   const home = `/squads/${squad}`;
@@ -165,7 +205,10 @@ for (const squad of ids(await keepList("/squads"))) {
     );
   };
 
-  await keepList(`${home}/members`);
+  const members = ids(await keepList(`${home}/members`), "player_id");
+  await each(Object.keys(presets), (preset) =>
+    each(fours(members), (four) => keepRecommended(home, preset, four)),
+  );
   // The published copy says nothing about screenshots that wait.
   bundle.answers[`${home}/ingestions?status=open`] = { items: [], total: 0 };
   const games = await keepList(

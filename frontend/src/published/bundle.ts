@@ -39,6 +39,10 @@ export function canon(path: string) {
   return url.pathname + (kept.length > 0 ? `?${query}` : "");
 }
 
+/** Where the best lineups of four players are stored. The order of the players does not change the answer. */
+export const recommendKey = (squad: string, preset: string, ids: string[]) =>
+  `${squad}/optimiser/recommend?preset=${preset}&players=${[...ids].sort().join()}`;
+
 // The file is public, so guessing must be slow. A file sealed with another count cannot be opened.
 const iterations = 2_000_000;
 const saltSize = 16;

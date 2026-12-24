@@ -75,7 +75,7 @@ export async function api<T>(
   options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   const { method = "GET", body, signal } = options;
-  if (readOnly) return answer(path, method) as T;
+  if (readOnly) return answer(path, method, body) as T;
   const form = body instanceof FormData; // the browser sets its content type
   let response: Response;
   try {

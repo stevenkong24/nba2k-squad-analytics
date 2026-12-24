@@ -14,7 +14,7 @@ const all = [
   { path: "settings", label: "Settings" },
 ] as const;
 
-const needServer: SectionPath[] = ["optimiser", "import", "settings"];
+const needServer: SectionPath[] = ["import", "settings"];
 
 /** The navigation, in order. The path is relative to the squad. */
 export const sections = all.filter(
