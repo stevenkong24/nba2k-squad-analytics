@@ -66,7 +66,7 @@ and are retried only when the person asks. In development, Vite proxies `/api` t
 ### Published copy
 
 `make publish` builds the frontend in the mode `published` and asks a running API everything its pages can ask
-(`frontend/publish/export.ts`). The answers are encrypted into one file, `data.bin`. In that mode `api()` takes answers from the
+(`frontend/publish/export.ts`), up to 8 questions at once. The answers are encrypted into one file, `data.bin`. In that mode `api()` takes answers from the
 decrypted file (`frontend/src/published/`) instead of the network, and everything that changes data is hidden. No statistic is
 calculated there: filters only leave rows out, and a filter that would change a number is refused. A page that sends a new
 request also needs it in `export.ts`.
