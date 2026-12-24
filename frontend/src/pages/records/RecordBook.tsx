@@ -1,0 +1,295 @@
+import type { UseQueryResult } from "@tanstack/react-query";
+
+import {
+  buildName,
+  playerName,
+  useReport,
+  type Careers,
+  type GameLine,
+  type Lines,
+  type Names,
+  type Report,
+} from "../../api/analytics";
+import { PlayerLink, played, SquadLink } from "../../components/analytics";
+import { useDated } from "../../components/DateRange";
+import { show } from "../../components/MetricValue";
+import { gamesLabel } from "../../components/Record";
+import { Section } from "../../components/Section";
+import { Table, type Column } from "../../components/Table";
+import { metric } from "../../metrics";
+import { signed } from "../builds/GameLog";
+
+const recordNames: Record<string, string> = {
+  missed_shots: "Missed shots",
+  fg_pct: "Field goal % (10+ attempts)",
+  three_made: "Three-pointers made",
+  fgm: "Field goals made",
+};
+
+export const recordLabel = (key: string) =>
+  recordNames[key] ?? metric(key).label;
+
+export const recordValue = (key: string, v: number) =>
+  key === "fg_pct"
+    ? show(v, "percent")
+    : key === "game_score"
+      ? show(v, "number")
+      : key === "matchup_plus_minus"
+        ? signed(v)
+        : String(v);
+
+const titles = { fame: "Hall of fame", shame: "Hall of shame" };
+
+type Row = Lines["records"][number];
+
+/** The three best or worst games for each statistic, with every tie. */
+function Hall({
+  data,
+  names,
+  lines,
+  kind,
+}: {
+  data: Lines;
+  names: Names;
+  lines: Map<string, GameLine>;
+  kind: "fame" | "shame";
+}) {
+  const rows = data.records.filter(
+    (r) => r.kind === kind && r.entries.length > 0,
+  );
+  const columns: Column<Row>[] = [
+    {
+      key: "record",
+      label: "Record",
+      cell: (r) => recordLabel(r.key),
+    },
+    ...[1, 2, 3].map((place): Column<Row> => ({
+      key: `place${place}`,
+      label: ["1st", "2nd", "3rd"][place - 1] ?? "",
+      cell: (r) => {
+        const held = r.entries.filter((e) => e.place === place);
+        const [first] = held;
+        if (!first)
+          return (
+            <span className="text-quiet">
+              {place > 1 ? "Shared above" : "—"}
+            </span>
+          );
+        return (
+          <span className="inline-block">
+            <span className="text-section font-semibold tabular-nums">
+              {recordValue(r.key, first.value)}
+            </span>
+            {held.length > 1 && (
+              <span className="text-note text-quiet">
+                {" "}
+                tied, {held.length} games
+              </span>
+            )}
+            {held.map((e) => {
+              const line = lines.get(`${e.game_id}:${e.player_id}`);
+              return (
+                <span
+                  key={`${e.game_id}:${e.player_id}`}
+                  className="block text-note"
+                >
+                  <PlayerLink names={names} id={e.player_id} />
+                  <span className="text-quiet">
+                    {" "}
+                    {buildName(names, e.build_id)},{" "}
+                  </span>
+                  <SquadLink to={`games/${e.game_id}`}>
+                    {line ? played(line.played_at, line.added_at) : "the game"}
+                  </SquadLink>
+                </span>
+              );
+            })}
+          </span>
+        );
+      },
+    })),
+  ];
+  return rows.length === 0 ? (
+    <p className="py-3 text-quiet">No complete box scores yet.</p>
+  ) : (
+    <Table<Row>
+      label={`${titles[kind]}, top three`}
+      rows={rows}
+      rowKey={(r) => r.key}
+      columns={columns}
+    />
+  );
+}
+
+const shown = 2; // holders of one record before the rest are only counted
+
+/** One line for each record: who holds it, and who came next. */
+function Holders({
+  data,
+  names,
+  lines,
+  kind,
+}: {
+  data: Lines;
+  names: Names;
+  lines: Map<string, GameLine>;
+  kind: "fame" | "shame";
+}) {
+  const rows = data.records.filter(
+    (r) => r.kind === kind && r.entries.length > 0,
+  );
+  if (rows.length === 0)
+    return <p className="py-3 text-quiet">No complete box scores yet.</p>;
+  return (
+    <>
+      <div role="region" aria-label={titles[kind]}>
+        <ul>
+          {rows.map((r) => {
+            const held = r.entries.filter((e) => e.place === 1);
+            const next = [2, 3].flatMap((place) => {
+              const entries = r.entries.filter((e) => e.place === place);
+              const [first] = entries;
+              const who = new Set(
+                entries.map((e) => playerName(names, e.player_id)),
+              );
+              return first
+                ? `${recordValue(r.key, first.value)} by ${[...who].join(" and ")}`
+                : [];
+            });
+            return (
+              <li
+                key={r.key}
+                className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 border-t border-line py-2"
+              >
+                <div>
+                  <p className="text-note font-semibold">
+                    {recordLabel(r.key)}
+                  </p>
+                  <p className="text-title font-bold tabular-nums [font-stretch:78%]">
+                    {held[0] && recordValue(r.key, held[0].value)}
+                  </p>
+                </div>
+                <div>
+                  {held.slice(0, shown).map((e) => {
+                    const line = lines.get(`${e.game_id}:${e.player_id}`);
+                    return (
+                      <div key={`${e.game_id}:${e.player_id}`}>
+                        <p className="flex flex-wrap gap-x-3">
+                          <PlayerLink names={names} id={e.player_id} />
+                          <SquadLink to={`games/${e.game_id}`}>
+                            {line
+                              ? played(line.played_at, line.added_at)
+                              : "The game"}
+                          </SquadLink>
+                        </p>
+                        <p className="text-note text-quiet">
+                          {buildName(names, e.build_id)}
+                        </p>
+                      </div>
+                    );
+                  })}
+                  {held.length > shown && (
+                    <p className="text-note text-quiet">
+                      and {held.length - shown} more{" "}
+                      {held.length - shown === 1 ? "game" : "games"}
+                    </p>
+                  )}
+                  {next.length > 0 && (
+                    <p className="text-note text-quiet">
+                      Then {next.join(", ")}
+                    </p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <details>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-accent underline underline-offset-4">
+          Show the top three
+        </summary>
+        <Hall data={data} names={names} lines={lines} kind={kind} />
+      </details>
+    </>
+  );
+}
+
+/** For each player the milestone with the smallest part still missing. */
+function NextMilestones() {
+  const query = useReport<Careers>("careers");
+  return (
+    <Section title="Next milestones" query={query}>
+      {({ data, names }) => {
+        const next = data.items.flatMap((p) => {
+          const [closest] = p.totals
+            .filter((t) => t.total)
+            .toSorted((a, b) => a.remaining / a.next - b.remaining / b.next);
+          return closest ? { ...closest, player: p.player_id } : [];
+        });
+        if (next.length === 0)
+          return <p className="py-3 text-quiet">No games yet.</p>;
+        return (
+          <>
+            <ul
+              aria-label="Next milestones"
+              className="grid grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-4"
+            >
+              {next.map((t) => (
+                <li key={t.player} className="border-t border-line pt-1">
+                  <PlayerLink names={names} id={t.player} />
+                  <p className="text-section font-bold tabular-nums [font-stretch:78%] sm:text-title">
+                    {t.remaining} short of {t.next}
+                  </p>
+                  <p className="text-note text-quiet">
+                    {metric(t.key).label}, {t.total} so far
+                    {t.missing_games > 0 &&
+                      `, ${gamesLabel(t.missing_games)} not recorded`}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <SquadLink to="records?view=milestones">All totals</SquadLink>
+          </>
+        );
+      }}
+    </Section>
+  );
+}
+
+export function RecordBook({
+  query,
+}: {
+  query: UseQueryResult<Report<Lines>>;
+}) {
+  const dated = useDated(); // a milestone counts every game, not some dates
+  const hall = (kind: "fame" | "shame", note: string) => (
+    <Section title={titles[kind]} note={note} query={query}>
+      {({ data, names }) => (
+        <Holders
+          data={data}
+          names={names}
+          kind={kind}
+          lines={
+            new Map(data.items.map((l) => [`${l.game_id}:${l.player_id}`, l]))
+          }
+        />
+      )}
+    </Section>
+  );
+  return (
+    <>
+      {!dated && <NextMilestones />}
+      <div className="grid grid-cols-1 gap-x-12 gap-y-9 lg:grid-cols-2">
+        {hall(
+          "fame",
+          "The best single game for each statistic. A game with a value not recorded is left out of that record.",
+        )}
+        {hall(
+          "shame",
+          "The lowest Game Score, field goal % and matchup plus/minus, and the most turnovers, fouls and missed shots.",
+        )}
+      </div>
+    </>
+  );
+}

@@ -15,7 +15,7 @@ import { show } from "../../components/MetricValue";
 import { gamesLabel } from "../../components/Record";
 import { metric } from "../../metrics";
 import { AwardList } from "../records/Awards";
-import { recordLabel, recordValue } from "../records/RecordsPage";
+import { recordLabel, recordValue } from "../records/RecordBook";
 import { sessionTitle } from "../sessions/parts";
 import type { Card } from "./Story";
 

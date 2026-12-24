@@ -83,12 +83,14 @@ test("every analytics page works on real games, on a desktop and a phone", async
   await tab("Consistency", "Consistency of Points");
   await look(page, "players-consistency");
   await tab("Roster", "Squad players");
-  await page.goto(`${home}/builds?position=PG`);
-  await expect(
-    page.getByRole("region", { name: "Ranked builds" }),
-  ).toBeVisible();
+  await page.goto(`${home}/builds`);
+  await expect(page.getByRole("region", { name: /^Builds of/ })).toHaveCount(4);
   await look(page, "builds");
+  await page.goto(`${home}/builds?position=PG`);
+  await expect(page.getByRole("region", { name: /^Builds of/ })).toHaveCount(1);
   await tab("Rating", "Rated builds");
+  await look(page, "builds-rating");
+  await tab("Performance", "Ranked builds");
   await tab("Shooting", "Shooting by build");
   await tab("All builds", "Squad builds");
   await expect(page).toHaveURL(/position=PG/); // the filter stays
@@ -165,9 +167,18 @@ test("every analytics page works on real games, on a desktop and a phone", async
 
   await page.goto(`${home}/records`);
   await expect(
-    page.getByRole("region", { name: "Hall of fame" }),
+    page.getByRole("region", { name: "Hall of fame", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Next milestones" }).getByRole("listitem"),
+  ).toHaveCount(4);
   await look(page, "records");
+  await page.getByText("Show the top three").first().focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("region", { name: "Hall of fame, top three" }),
+  ).toBeVisible();
+  await look(page, "records-top-three");
   await tab("Milestones", "Running totals");
   await expect(
     page.getByRole("region", { name: "Running totals" }),

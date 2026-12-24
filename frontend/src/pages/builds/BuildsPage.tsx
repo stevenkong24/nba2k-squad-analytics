@@ -13,6 +13,7 @@ import { readOnly } from "../../published/mode";
 import { useUrlState } from "../../urlState";
 import { positions } from "../import/gameDraft";
 import { Ranking } from "../players/parts";
+import { ByPlayer } from "./ByPlayer";
 import { feet } from "./convert";
 import { Ratings } from "./Ratings";
 import { Shooting } from "./Shooting";
@@ -148,6 +149,13 @@ export function BuildsPage() {
     },
   ];
 
+  const nothing = (
+    <p className="border-t border-line py-6 text-quiet">
+      {params.has("player_id") || params.has("position")
+        ? "No builds match these filters."
+        : "Only archived builds."}
+    </p>
+  );
   const list =
     rows.length > 0 ? (
       <Table
@@ -157,11 +165,7 @@ export function BuildsPage() {
         rowKey={(b) => b.id}
       />
     ) : (
-      <p className="border-t border-line py-6 text-quiet">
-        {params.has("player_id") || params.has("position")
-          ? "No builds match these filters."
-          : "Only archived builds."}
-      </p>
+      nothing
     );
   const filtered = (content: ReactNode) => (
     <>
@@ -226,20 +230,27 @@ export function BuildsPage() {
           No builds yet. Add one for each character your squad plays.
         </p>
       ) : (
-        <div className="mt-6">
+        <div>
           <Tabs
             label="Builds"
             keep={["player_id", "position", "archived", "metric"]}
             tabs={[
               {
-                view: "performance",
-                label: "Performance",
-                content: filtered(<Ranking kind="builds" keep={keep} />),
+                view: "players",
+                label: "By player",
+                content: filtered(
+                  rows.length > 0 ? <ByPlayer builds={rows} /> : nothing,
+                ),
               },
               {
                 view: "rating",
                 label: "Rating",
                 content: filtered(<Ratings keep={keep} />),
+              },
+              {
+                view: "performance",
+                label: "Performance",
+                content: filtered(<Ranking kind="builds" keep={keep} />),
               },
               {
                 view: "shooting",

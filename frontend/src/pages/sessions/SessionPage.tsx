@@ -22,11 +22,8 @@ import { gamesLabel } from "../../components/Record";
 import { metric } from "../../metrics";
 import { readOnly } from "../../published/mode";
 import { logColumns } from "../builds/GameLog";
-import {
-  milestoneLabels,
-  recordLabel,
-  recordValue,
-} from "../records/RecordsPage";
+import { recordLabel, recordValue } from "../records/RecordBook";
+import { milestoneLabels } from "../records/RecordsPage";
 import { AwardList } from "../records/Awards";
 import { DiscordRecap } from "./DiscordRecap";
 import { sessionTitle, times } from "./parts";

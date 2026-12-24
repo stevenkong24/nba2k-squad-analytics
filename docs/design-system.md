@@ -69,6 +69,8 @@ Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default brow
 
 - The Overview answers in this order: the record, the last ten games, the four main numbers, players, best builds, goals and the lineup. Details are one click
   away. On a computer the lineup stands beside the players, builds and goals.
+- Builds opens with each player's own builds, and Records with the closest milestones and one line for each record. A build without a rank shows the games
+  it still needs instead of its rating wherever it stands beside ranked ones.
 - A chart is only for change over time (`TrendChart`, `SmallLine`) and for wins against losses (`WinsAndLosses`, on *Results*). Use a table for the rest.
 - Wins against losses is a dot chart: a filled dot for wins, an outlined ring for losses, and both numbers written beside them. Percentages and
   numbers per game have a scale each. The largest difference comes first once both sides have 5 games; before that the order is fixed.

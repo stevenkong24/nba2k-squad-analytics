@@ -113,15 +113,19 @@ const tab = (name: string) =>
 test("records name the best and worst games, and every line sorts and filters", async () => {
   open("/records", { "GET /squads/s/analytics/lines": () => report });
   const fame = await screen.findByRole("region", { name: "Hall of fame" });
-  const first = within(fame).getByRole("row", { name: /Points/ });
+  const first = within(fame).getByText("Points").closest("li") as HTMLElement;
   expect(first.textContent).toContain("31");
   expect(first.textContent).toContain("Ayo");
   // A tie for 1st: one value, both games linked, and nobody 2nd.
-  expect(first.textContent).toContain("tied, 2 games");
   expect(
     within(first).getAllByRole("link", { name: /12\/1[02]\/26/ }),
   ).toHaveLength(2);
-  expect(first.textContent).toContain("Shared above");
+  expect(first.textContent).not.toContain("Then");
+  const [topThree] = screen.getAllByText("Show the top three");
+  fireEvent.click(topThree as HTMLElement);
+  const table = screen.getByRole("region", { name: "Hall of fame, top three" });
+  expect(table.textContent).toContain("tied, 2 games");
+  expect(table.textContent).toContain("Shared above");
   const shame = screen.getByRole("region", { name: "Hall of shame" });
   expect(within(shame).queryByText("Turnovers")).toBeNull(); // nobody has one
   expect(shame.textContent).toContain("25.0%");
@@ -146,6 +150,91 @@ test("records name the best and worst games, and every line sorts and filters", 
   });
   expect(points()).toEqual(["Not recorded"]);
   expect(all.textContent).toContain("Glass");
+});
+
+test("a record with many holders names two, and who came next", async () => {
+  const entry = (
+    place: number,
+    value: number,
+    player: string,
+    game = "12",
+  ) => ({
+    place,
+    game_id: game,
+    player_id: player,
+    build_id: `b${player}`,
+    value,
+  });
+  open("/records", {
+    "GET /squads/s/analytics/lines": () => ({
+      ...report,
+      data: {
+        ...lines,
+        records: [
+          {
+            key: "steals",
+            kind: "fame",
+            entries: [
+              entry(1, 4, "1"),
+              entry(1, 4, "2"),
+              entry(1, 4, "1", "10"),
+            ],
+          },
+          {
+            key: "blocks",
+            kind: "fame",
+            entries: [
+              entry(1, 9, "1"),
+              entry(2, 5, "2"),
+              entry(2, 5, "1", "10"),
+              entry(2, 5, "2", "11"),
+            ],
+          },
+        ],
+      },
+    }),
+  });
+  const fame = await screen.findByRole("region", { name: "Hall of fame" });
+  const row = (name: string) =>
+    within(fame).getByText(name).closest("li")?.textContent;
+  expect(row("Steals")).toContain("and 1 more game");
+  expect(row("Blocks")).toContain("Then 5 by Bea and Ayo");
+});
+
+test("each player's closest milestone comes first, and not for some dates only", async () => {
+  const total = (key: string, total: number | null, next: number) => ({
+    key,
+    total,
+    missing_games: key === "assists" ? 1 : 0,
+    next,
+    remaining: next - (total ?? 0),
+  });
+  const answers = {
+    "GET /squads/s/analytics/lines": () => report,
+    "GET /squads/s/analytics/careers": () => ({
+      ...report,
+      data: {
+        items: [
+          {
+            player_id: "1",
+            games: 8,
+            totals: [total("points", 100, 250), total("assists", 80, 100)],
+          },
+          { player_id: "2", games: 8, totals: [total("points", null, 100)] },
+        ],
+      },
+    }),
+  };
+  open("/records", answers);
+  const next = await screen.findByRole("list", { name: "Next milestones" });
+  expect(next.textContent).toContain("Ayo20 short of 100");
+  expect(next.textContent).toContain("Assists, 80 so far");
+  expect(next.textContent).toContain("1 game not recorded");
+  expect(next.textContent).not.toContain("Bea"); // nothing recorded
+  cleanup();
+  open("/records?from=2026-12-01", answers);
+  await screen.findByRole("region", { name: "Hall of fame" });
+  expect(screen.queryByText("Next milestones")).toBeNull();
 });
 
 test("running totals name the next milestone, unless dates limit them", async () => {

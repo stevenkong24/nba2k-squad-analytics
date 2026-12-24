@@ -149,33 +149,61 @@ const overview = (games: number, recent_change = {}) => ({
   conflict_game_ids: ["g"],
 });
 
-test("a build's rating shows its parts, and one with few games has no rank", async () => {
-  const rated = (id: string, rank: number | null, games: number) => ({
-    id,
-    position: "SG",
-    rank,
-    position_rank: rank,
-    position_total: 1,
-    record: record(1, games),
-    matchups: coverage,
-    rating: {
-      overall: 56.2,
-      available_weight: 1,
-      missing: ["defence"],
-      components: [
-        ["game_score", 0.6, 23.4],
-        ["defence", 0.2, null],
-        ["win_rate", 0.1, 0.5],
-        ["margin", 0.1, 4],
-      ].map(([key, weight, value]) => ({
-        key,
-        weight,
-        value,
-        games,
-        score: value === null ? null : 61,
-      })),
-    },
+const rated = (id: string, rank: number | null, games: number) => ({
+  id,
+  position: "SG",
+  rank,
+  position_rank: rank,
+  position_total: 2,
+  record: record(1, games),
+  matchups: coverage,
+  rating: {
+    overall: 56.2,
+    available_weight: 1,
+    missing: ["defence"],
+    components: [
+      ["game_score", 0.6, 23.4],
+      ["defence", 0.2, null],
+      ["win_rate", 0.1, 0.5],
+      ["margin", 0.1, 4],
+    ].map(([key, weight, value]) => ({
+      key,
+      weight,
+      value,
+      games,
+      score: value === null ? null : 61,
+    })),
+  },
+});
+
+test("each player's builds are together, and one with few games says what is missing instead of a rating", async () => {
+  const other = { ...build, id: "b3", nickname: "Fresh" };
+  open("/builds", {
+    "GET /players/1/builds": () => ({ items: [other, build], total: 2 }),
+    "GET /players/2/builds": () => ({
+      items: [{ ...build, id: "b2", player_id: "2", nickname: "Lock" }],
+      total: 1,
+    }),
+    [`${base}ratings`]: report({
+      items: [rated("b1", 1, 6), rated("b2", null, 3)],
+    }),
+    [`${base}trends`]: trend([12, null, 20]),
   });
+  const mine = await screen.findByRole("region", { name: "Builds of Ayo" });
+  const rows = within(mine)
+    .getAllByRole("row")
+    .map((r) => r.textContent);
+  expect(rows[1]).toContain("56.2");
+  expect(rows[1]).toContain("1–5");
+  expect(rows[2]).toContain("Fresh"); // no games, so last
+  expect(rows[2]).toContain("No games yet");
+  const theirs = screen.getByRole("region", { name: "Builds of Bea" });
+  expect(theirs.textContent).toContain("Needs 2 more games");
+  expect(theirs.textContent).not.toContain("56.2");
+  expect(await screen.findAllByTestId("small-line")).toHaveLength(2);
+});
+
+test("a build's rating shows its parts, and one with few games has no rank", async () => {
   open("/builds?view=rating", {
     "GET /players/1/builds": () => ({ items: [build], total: 1 }),
     "GET /players/2/builds": () => ({ items: [], total: 0 }),
@@ -185,8 +213,8 @@ test("a build's rating shows its parts, and one with few games has no rank", asy
   });
   const ranked = await screen.findByRole("region", { name: "Rated builds" });
   expect(ranked.textContent).toContain("Game Score (60%)");
-  expect(ranked.textContent).toContain("1 of 1 SG");
-  expect(ranked.textContent).toContain("23.4Scores 61.0 in 6 games");
+  expect(ranked.textContent).toContain("1 of 2 SG");
+  expect(ranked.textContent).toContain("23.4Scores 61.0");
   expect(ranked.textContent).toContain("Not recorded");
   const rest = screen.getByRole("region", { name: "Builds without a rank" });
   expect(rest.textContent).toContain("Lock");
