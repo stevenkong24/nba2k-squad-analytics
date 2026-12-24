@@ -1,8 +1,9 @@
 import { fireEvent, screen, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import type { Point } from "../api/analytics";
 import type { Metric } from "../api/client";
+import { spread } from "../components/PlayersChart";
 import { scale } from "../components/TrendChart";
 import {
   buildMetrics,
@@ -388,6 +389,91 @@ test("a trend breaks its line at a gap, speaks to the keyboard and has a table",
     hidden: true,
   });
   expect(within(table).getAllByText("Not recorded")).toHaveLength(2);
+});
+
+test("names at the end of lines keep their order and never cover each other", () => {
+  expect(spread([50, 20], 10)).toEqual([50, 20]);
+  expect(spread([50, 50, 48], 10)).toEqual([58, 68, 48]);
+  expect(spread([99, 100, 10], 10)).toEqual([90, 100, 10]); // stays inside
+});
+
+const squadPlayers = {
+  "GET /players": () => ({
+    items: ["1", "2"].map((id) => ({
+      id,
+      display_name: names.players[id as "1"],
+      gamertags: [],
+      archived_at: null,
+    })),
+  }),
+};
+
+/** Answers a trend by the player in its address. */
+const trendsOf = (points: Record<string, Point[] | Response>) => {
+  const answer = globalThis.fetch;
+  vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+    const id = url.includes("/trends?")
+      ? new URL(url, "http://x").searchParams.get("id")
+      : null;
+    const found = id && points[id];
+    if (!found) return answer(url, init);
+    return Promise.resolve(
+      found instanceof Response
+        ? found
+        : Response.json(report({ points: found })()),
+    );
+  });
+};
+
+test("everybody's trend is in one chart, matched by game", async () => {
+  open("/players?view=trends", squadPlayers);
+  trendsOf({
+    "1": [point(0, 10), point(1, 12), point(2, 14)],
+    "2": [point(0, 20), point(2, 22)], // did not play the second game
+  });
+  const slider = await screen.findByRole("slider", {
+    name: "Game Score of each player over time",
+  });
+  const lines = screen.getAllByTestId("line");
+  expect(lines).toHaveLength(2);
+  expect(lines[0]?.getAttribute("d")?.match(/M/g)).toHaveLength(1);
+  expect(lines[1]?.getAttribute("d")?.match(/M/g)).toHaveLength(2);
+  expect(lines[0]?.getAttribute("stroke-dasharray")).not.toBe(
+    lines[1]?.getAttribute("stroke-dasharray"),
+  );
+  expect(slider.getAttribute("aria-valuetext")).toContain("Ayo 14.0, Bea 22.0");
+  fireEvent.change(slider, { target: { value: "1" } });
+  expect(slider.getAttribute("aria-valuetext")).toContain(
+    "Ayo 12.0, Bea no value",
+  );
+  const table = screen.getByRole("region", {
+    name: "Game Score of each player over time",
+    hidden: true,
+  });
+  expect(within(table).getAllByRole("row", { hidden: true })).toHaveLength(4);
+  expect(within(table).getByText("Did not play")).toBeTruthy();
+});
+
+test("a player whose trend fails leaves the others in the chart", async () => {
+  open("/players?view=trends", squadPlayers);
+  trendsOf({
+    "1": [point(0, 10)],
+    "2": problem(500, { type: "internal", title: "Trouble", errors: [] }),
+  });
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "Bea's line didn't load",
+  );
+  expect(screen.getAllByTestId("line")).toHaveLength(1);
+});
+
+test("a chart of all players without games says so", async () => {
+  open("/players?view=trends", {
+    ...squadPlayers,
+    [`${base}trends`]: trend([]),
+  });
+  expect(
+    await screen.findByText("No games yet, so there is nothing to draw."),
+  ).toBeTruthy();
 });
 
 test("one point and no points are both drawn honestly", async () => {

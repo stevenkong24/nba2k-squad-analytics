@@ -165,6 +165,11 @@ test("the published copy has the API's numbers for each month, in any time zone"
     4,
   );
   await expect(reader.getByText("The line didn't load.")).toHaveCount(0);
+  await visit("players?view=trends");
+  await expect(
+    reader.getByRole("slider", { name: "Game Score of each player over time" }),
+  ).toBeVisible();
+  await expect(reader.getByRole("alert")).toHaveCount(0);
   await visit("records");
   await expect(
     reader.getByRole("list", { name: "Next milestones" }).getByRole("listitem"),

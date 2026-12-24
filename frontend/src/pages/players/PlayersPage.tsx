@@ -19,6 +19,7 @@ import { readOnly } from "../../published/mode";
 import { useUrlState } from "../../urlState";
 import { Ranking } from "./parts";
 import { Steadiness } from "./Steadiness";
+import { Trends } from "./Trends";
 import { AddPlayer, currentTag, EditPlayer, join } from "./PlayerDialogs";
 
 const squadSize = 4; // the fifth slot is the AI player
@@ -203,12 +204,17 @@ export function PlayersPage() {
       <div className="mt-6">
         <Tabs
           label="Players"
-          keep={["metric", "archived"]}
+          keep={["metric", "bucket", "archived"]}
           tabs={[
             {
               view: "performance",
               label: "Performance",
               content: <Ranking kind="players" />,
+            },
+            {
+              view: "trends",
+              label: "Trends",
+              content: <Trends players={roster} />,
             },
             {
               view: "consistency",
