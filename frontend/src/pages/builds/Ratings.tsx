@@ -8,11 +8,15 @@ import { metric } from "../../metrics";
 
 const parts: Record<
   string,
-  { label: string; format: "number" | "percent" | "signed" }
+  { label: string; title?: string; format: "number" | "percent" | "signed" }
 > = {
   game_score: { label: metric("game_score").label, format: "number" },
   defence: { label: "Opponent's points", format: "number" },
-  defence_ts: { label: "Opponent's true shooting", format: "percent" },
+  defence_ts: {
+    label: "Opponent's TS",
+    title: "Opponent's true shooting",
+    format: "percent",
+  },
   win_rate: { label: "Win rate", format: "percent" },
   margin: { label: "Scoring margin", format: "signed" },
 };
@@ -50,7 +54,7 @@ export function Ratings({
               ? quiet("Not available")
               : show(b.rating.overall, "number")}
           </span>
-          <span className="block text-note text-quiet">
+          <span className="block text-note whitespace-nowrap text-quiet">
             {gamesLabel(b.record.games)}, {wins(b.record)}
           </span>
         </span>
@@ -60,11 +64,12 @@ export function Ratings({
       ({ key, weight }): Column<BuildRating> => ({
         key: `rating_${key}`,
         label: `${parts[key]?.label ?? key} (${Math.round(weight * 100)}%)`,
+        ...(parts[key]?.title && { title: parts[key].title }),
         numeric: true,
         sort: "descending",
-        value: (b) => part(b, key)?.score,
+        value: (b) => ratingPart(b, key)?.score,
         cell: (b) => {
-          const p = part(b, key);
+          const p = ratingPart(b, key);
           if (!p || p.value === null || p.score === null)
             return quiet("Not recorded");
           return (
@@ -76,7 +81,8 @@ export function Ratings({
                 <span className="text-note text-quiet"> (est.)</span>
               )}
               <span className="block text-note text-quiet">
-                Scores {show(p.score, "number")} in {gamesLabel(p.games)}
+                Scores {show(p.score, "number")}
+                {p.games !== b.record.games && ` in ${gamesLabel(p.games)}`}
               </span>
               {key === "defence" && (
                 <span className="block text-note text-quiet">
@@ -131,7 +137,14 @@ export function Ratings({
                 label="Rated builds"
                 rows={ranked}
                 rowKey={(b) => b.id}
-                columns={[name, ...ranks, ...others]}
+                columns={[
+                  name,
+                  ...ranks.slice(
+                    0,
+                    ranked.some((b) => b.position_total > 1) ? 2 : 1,
+                  ),
+                  ...others,
+                ]}
               />
             )}
             {rest.length > 0 && (
@@ -154,5 +167,5 @@ export function Ratings({
   );
 }
 
-const part = (b: BuildRating, key: string) =>
+export const ratingPart = (b: BuildRating, key: string) =>
   b.rating.components.find((c) => c.key === key);

@@ -70,12 +70,14 @@ Nothing is deleted. The game's history shows each change with its old and new va
   before, once you have 10 games. Below are everybody's Game Score, your three best builds by rating, up to three goals and your most used lineup; the
   dropdown shows another one. Click a number to see its trend.
 - **Tabs** split the long pages, and your dates and filters stay when you change tab. *Players* has Performance, Consistency and Roster; *Builds* has
-  Performance, Rating, Shooting and All builds. A player's page has Averages (with the trend), Builds and positions, Teammates and Latest games.
+  By player, Rating, Performance, Shooting and All builds. A player's page has Averages (with the trend), Builds and positions, Teammates and Latest games.
   A build's page has Averages, Game log, Matchups (with positions played), Teammates and Attributes.
-  *Defence* has Defenders, By position and Trend. *Records* has Best and worst, Milestones (with running totals), Awards and Every game line.
+  *Defence* has Defenders, By position and Trend. *Records* has Record book, Milestones (with running totals), Awards and Every game line.
 - **Click a column header** under *Performance* to sort by it, and again to turn the order. Ranks stay as they are.
 - **Game Score** sums up a box score in one number, in points: scoring, rebounds, assists, steals and blocks add; misses, turnovers and
   fouls subtract.
+- **Builds** opens with each player's own builds, best rated first, to help you pick before a game. A build with too few games says how many it still
+  needs.
 - **Build rating**, on *Builds*, combines everything: Game Score 60%, the points of the opponent you guarded 10%, how efficiently
   they scored (true shooting) 10%, win rate 10% and scoring margin 10%. 50 is your squad's average. It needs 5 games for a rank, overall and among builds of the same position.
 - **Shooting**, on *Builds*, is a Basketball Reference style table of makes, attempts and percentages per game. "in 4" after a value
@@ -107,7 +109,8 @@ Nothing is deleted. The game's history shows each change with its old and new va
   and **Back**, the arrow keys or a swipe. It stays hidden, also in the published copy, until the season ends on January 15, 2027 at 9:00 AM MT; later games don't count in it. Games without a date are left out.
   Titles such as *Sniper* are for fun: each goes to whoever stands out most. Teammates see it after you run `make publish` once the season is over.
 - **How it went**, on a game's page, tells the game in a few sentences from its quarter scores and names the best line.
-- **Records** holds the hall of fame and hall of shame (the three best and worst single games for each statistic), each player's
+- **Records** opens with the milestone each player is closest to. It holds the hall of fame and hall of shame (the best and worst single game for each
+  statistic; **Show the top three** adds second and third place), each player's
   double-doubles, triple-doubles and 30 and 40 point games, awards for each month (5 games needed), running totals with the next milestone, and every game line. Click a column there to find team highs and lows.
 - **Lists by win rate** let a short record count for less, so 2–0 doesn't beat 30–15.
 - **Not recorded** is not zero. Averages use only games in which the value is known.

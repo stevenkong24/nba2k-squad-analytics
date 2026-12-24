@@ -160,6 +160,17 @@ test("the published copy has the API's numbers for each month, in any time zone"
   await expect(reader.getByText(/^Of 20 matchups/)).toBeVisible();
   await expect(reader.getByRole("alert")).toHaveCount(0);
 
+  await visit("builds");
+  await expect(reader.getByRole("region", { name: /^Builds of/ })).toHaveCount(
+    4,
+  );
+  await expect(reader.getByText("The line didn't load.")).toHaveCount(0);
+  await visit("records");
+  await expect(
+    reader.getByRole("list", { name: "Next milestones" }).getByRole("listitem"),
+  ).toHaveCount(4);
+  await expect(reader.getByRole("alert")).toHaveCount(0);
+
   await visit("optimiser");
   for (const [i, [name]] of people.entries()) {
     await reader

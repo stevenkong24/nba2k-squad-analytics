@@ -158,3 +158,10 @@ On 2026-12-24 the owner had the Overview rebuilt from the design in `docs/superp
 change, and who and what is behind them. All team averages and the large trend moved to *Averages* on Results. Players are ordered by Game Score, because
 four people who always play together share one win rate, and builds by the rating of the Builds page.
 **Cost:** the other averages are one click further away, and the recent change compares only 5 games, so one unusual game moves it.
+
+## 27. Builds by player, and records in one line
+
+On 2026-12-24 the owner had Builds and Records rebuilt from the design in `docs/superpowers/specs/2026-12-24-new-builds-and-records-design.md`. Builds opens with each player's
+builds in the order of the rating, because the choice before a game is between one person's builds. Records names the holder of each record and each player's
+closest milestone first; ties for second and third are one click away. No formula changed.
+**Cost:** builds of different players are compared on a second tab, and the order by win rate is no longer the first thing shown.
