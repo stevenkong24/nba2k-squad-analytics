@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { look } from "./look";
+import { look, tabTo } from "./look";
 import { people, season } from "./season";
 
 test("every analytics page works on real games, on a desktop and a phone", async ({
@@ -13,12 +13,24 @@ test("every analytics page works on real games, on a desktop and a phone", async
   const home = `/squads/${squad}`;
 
   await page.goto(home);
-  await expect(page.getByText("Won 5 of 7 games")).toHaveCount(2);
+  await expect(page.getByText("5–2", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Won 5 of 7 games")).toBeVisible();
   await expect(page.getByRole("list", { name: /on the court/ })).toContainText(
     "AI Player",
   );
-  await expect(page.getByRole("slider")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Players by Game Score" }),
+  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Best builds" })).toBeVisible();
+  await expect(page.getByText(/^Loading/)).toHaveCount(0);
   await look(page, "overview");
+  await tabTo(page, page.getByRole("link", { name: "Points scored" }));
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("slider", { name: "Points scored over time" }),
+  ).toBeVisible();
+  await look(page, "results-averages");
+  await page.goto(home);
 
   await page.getByRole("link", { name: "Open this lineup" }).click();
   await expect(

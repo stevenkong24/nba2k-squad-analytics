@@ -11,7 +11,7 @@ page cannot use anything else by accident.
 The **court** is the main visual. Picking a lineup moves its players to their positions on a half-court, so the choice and
 its result are seen together. The fifth slot shows the AI player with a dashed outline, because it is left out of squad
 totals. Everything else stays dark and plain. Use the court only where a lineup is the subject. The
-overview always shows it: empty until four players have a game together, then with a lineup even when it is too early to rank.
+overview always shows it: empty until four players have a game together, then with the most used lineup even when it is too early to rank.
 
 Numbers are **plain**. A win rate is won–lost and a percentage, without a prediction of the true rate. The number of games stands once, with
 the record. A number repeats it only when some of those games lack the value: "in 6 of 8 games". (The sample screen still shows the older range bars.)
@@ -52,7 +52,7 @@ The four series colours were chosen by simulating protanopia, deuteranopia and t
 One typeface, Archivo (OFL licence), served from our own files. Its width is adjustable: headings,
 player names and tables are narrow, and body text is normal. Digits in tables have equal widths.
 
-Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default browser setting. `display` grows with the screen from 52 to 112 pixels, and is only for the one figure of a Season Wrapped card. Use sentence case.
+Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default browser setting. `display` grows with the screen from 52 to 112 pixels, and is only for the one figure of a Season Wrapped card and for the record on the Overview. Use sentence case.
 
 ## Layout
 
@@ -67,10 +67,14 @@ Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default brow
 
 ## Charts
 
-- A chart is only for change over time (`TrendChart`) and for wins against losses (`WinsAndLosses`, on *Results*). Use a table for the rest.
+- The Overview answers in this order: the record, the last ten games, the four main numbers, players, best builds, goals and the lineup. Details are one click
+  away. On a computer the lineup stands beside the players, builds and goals.
+- A chart is only for change over time (`TrendChart`, `SmallLine`) and for wins against losses (`WinsAndLosses`, on *Results*). Use a table for the rest.
 - Wins against losses is a dot chart: a filled dot for wins, an outlined ring for losses, and both numbers written beside them. Percentages and
   numbers per game have a scale each. The largest difference comes first once both sides have 5 games; before that the order is fixed.
 - Every axis includes zero, so none is ever cut off. Axes are labelled, and there is only one vertical axis.
+- A `SmallLine` has no axes. It stands beside its number, includes zero, and leads to the full chart. Lines that are compared share one scale.
+- "Better" and "worse" are written in words; the colour only supports them.
 - A missing value lifts the pen. Never draw it as zero, and never join the points on either side of it.
 - The trend line covers up to ten games. Small grey dots are single games.
 - The value of the chosen point is written below the chart. Arrow keys, pointer and touch all move it.
@@ -95,6 +99,7 @@ In `frontend/src/components/`. Use these before writing a new one.
 | `Tabs` | The parts of a long page. Only the chosen one loads |
 | `MetricList`, `Trend` | All metrics of a subject, each opening its trend. Keep the two on one tab |
 | `TrendChart` | One metric over time |
+| `SmallLine` | The last ten games beside a number, without axes. Hidden from screen readers |
 | `Court` | A lineup on the floor |
 | `Loading`, `Failure`, `Notice`, `Success` | Page states |
 

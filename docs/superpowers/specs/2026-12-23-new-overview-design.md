@@ -1,6 +1,6 @@
 # New Overview
 
-Status: waiting for the owner's approval. Issue #152. Part 2 of the redesign, after quick Add game (#150).
+Status: approved by the owner on 2026-12-24. Issue #152. Part 2 of the redesign, after quick Add game (#150).
 
 ## Why
 

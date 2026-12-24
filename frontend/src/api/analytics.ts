@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useOutletContext, useSearchParams } from "react-router";
 
 import { rangeQuery } from "../components/DateRange";
@@ -78,6 +78,8 @@ export type Lines = {
 };
 
 export type Overview = Summary & {
+  /** The last 5 games minus all before them. A metric with fewer than 5 games on either side is left out. */
+  recent_change: Record<string, number>;
   form: GameResult[];
   streak: { won: boolean; games: number } | null;
   guest_games: number;
@@ -441,27 +443,36 @@ export type Recommended = Basis & {
   reason: string | null;
 };
 
-/** Loads a result from the analytics endpoints. Empty query values are left out. */
-export function useReport<T>(
-  path: string,
-  query: Record<string, string> = {},
-  enabled = true,
-) {
+type Query = Record<string, string>;
+
+function useRequest<T>() {
   const squad = useOutletContext<Squad>();
   const [address] = useSearchParams();
-  const params = new URLSearchParams(
-    Object.entries({ ...query, ...rangeQuery(address) }).filter(
-      ([, value]) => value !== "",
-    ),
-  );
-  return useQuery({
-    queryKey: ["analytics", squad.id, path, params.toString()],
-    queryFn: ({ signal }) =>
-      api<Report<T>>(`/squads/${squad.id}/analytics/${path}?${params}`, {
-        signal,
-      }),
-    enabled,
-  });
+  return (path: string, query: Query) => {
+    const params = new URLSearchParams(
+      Object.entries({ ...query, ...rangeQuery(address) }).filter(
+        ([, value]) => value !== "",
+      ),
+    );
+    return {
+      queryKey: ["analytics", squad.id, path, params.toString()],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        api<Report<T>>(`/squads/${squad.id}/analytics/${path}?${params}`, {
+          signal,
+        }),
+    };
+  };
+}
+
+/** Loads a result from the analytics endpoints. Empty query values are left out. */
+export function useReport<T>(path: string, query: Query = {}, enabled = true) {
+  return useQuery({ ...useRequest<T>()(path, query), enabled });
+}
+
+/** The same result for several queries, in their order. */
+export function useReports<T>(path: string, queries: Query[]) {
+  const request = useRequest<T>();
+  return useQueries({ queries: queries.map((q) => request(path, q)) });
 }
 
 export const playerName = (names: Names, id: string) =>

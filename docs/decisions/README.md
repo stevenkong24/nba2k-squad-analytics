@@ -149,3 +149,10 @@ and the published copy needs one request. The end is a constant: there is one se
 On 2026-12-23 the owner approved adding games from a panel on every page that asks only for doubtful and blank values, those with a finding, and builds. All 15
 values corrected while reviewing the first ten games had been marked doubtful by the reader. The full review stays for every unusual game and is always offered.
 **Cost:** a wrong value that the reader was sure of, and that breaks no rule, is easier to miss than on the full page.
+
+## 26. An Overview of answers instead of everything
+
+On 2026-12-24 the owner had the Overview rebuilt from the design in `docs/superpowers/specs/2026-12-23-new-overview-design.md`. It shows the record, four numbers with their recent
+change, and who and what is behind them. All team averages and the large trend moved to *Averages* on Results. Players are ordered by Game Score, because
+four people who always play together share one win rate, and builds by the rating of the Builds page.
+**Cost:** the other averages are one click further away, and the recent change compares only 5 games, so one unusual game moves it.

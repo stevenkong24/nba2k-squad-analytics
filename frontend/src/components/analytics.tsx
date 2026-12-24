@@ -100,7 +100,7 @@ export function recordColumns<T>(record: (row: T) => WinRecord): Column<T>[] {
   ];
 }
 
-/** Every metric of one subject. Its name opens its trend, which is further down the page. */
+/** Every metric of one subject. Its name opens its trend, which is on the same tab. */
 export function MetricList({
   values,
   games,

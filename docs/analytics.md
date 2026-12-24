@@ -68,6 +68,11 @@ The final score is never adjusted. Result, win rate, scoring margin and points c
 An unregistered person in the fifth slot is not subtracted, so those results include someone the lineup does not name.
 The interface says so.
 
+## Recent change
+
+The team formulas on the last 5 games minus the same formulas on all games before them (formula version 8). It needs 5 games with that metric on both
+sides, so it starts at 10 games. Until then, and for a metric that too many games lack, there is no change instead of zero.
+
 ## Wins and losses
 
 The team formulas on the games won and, apart, on the games lost, so a ratio is a sum over a sum within its side. A difference is wins minus

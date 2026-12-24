@@ -121,6 +121,34 @@ func TestSplitsAddUp(t *testing.T) {
 	}
 }
 
+func TestRecentChange(t *testing.T) {
+	list := func(count int) (games []*Game) {
+		for i := range count {
+			g := &Game{ID: fmt.Sprint(i), Won: true, Scored: 60, Conceded: 50, Ours: stats(60, 40, 0, 5, 20), Opponent: stats(50, 40, 0, 5, 20)}
+			if i >= count-5 {
+				g.Scored, g.Conceded, g.Ours.Reb = 66, 47, n(23)
+			}
+			games = append(games, g)
+		}
+		return games
+	}
+	change := NewOverview(list(12)).RecentChange
+	if change["points_scored"] != 6 || change["points_conceded"] != -3 || change["rebound_margin"] != 3 {
+		t.Errorf("the last five against the seven before gave %v", change)
+	}
+	for _, count := range []int{0, 1, 5, 9} {
+		if got := NewOverview(list(count)).RecentChange; got == nil || len(got) != 0 {
+			t.Errorf("%d games gave a change: %v", count, got)
+		}
+	}
+	games := list(10)
+	games[9].Ours.Reb = nil
+	change = NewOverview(games).RecentChange
+	if _, ok := change["rebound_margin"]; ok || change["points_scored"] != 6 {
+		t.Errorf("a value missing from one recent game gave %v", change)
+	}
+}
+
 func TestOverview(t *testing.T) {
 	games := season()
 	games[1].Conflict = true
