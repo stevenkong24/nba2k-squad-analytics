@@ -131,8 +131,8 @@ On **Optimiser**, choose four people and press **Find the best lineups**. Tick p
 
 ## 7. Show your teammates
 
-Run `make publish` after adding games. Teammates open the site, enter the password and see everything except screenshots and the
-optimiser. The foot of each page says when it was published.
+Run `make publish` after adding games. Teammates open the site, enter the password and see everything except screenshots. The
+optimiser there offers four people and a preset; anything narrower needs the app itself. The foot of each page says when it was published.
 
 ## 8. Keep your data safe
 

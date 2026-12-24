@@ -21,6 +21,7 @@ import { Section } from "../../components/Section";
 import { Failure, Loading } from "../../components/states";
 import { Table } from "../../components/Table";
 import { gamesLabel, wins } from "../../components/Record";
+import { readOnly } from "../../published/mode";
 import { useUrlState } from "../../urlState";
 import { useBuilds, useMembers } from "../builds/queries";
 import { positions } from "../import/gameDraft";
@@ -58,7 +59,10 @@ type Setup = {
 
 const list = (value: string | null) => (value ?? "").split(",").filter(Boolean);
 
-/** The whole question is in the address: p1 to p4 are players, b1 to b4 builds and s1 to s4 positions. */
+/**
+ * The whole question is in the address: p1 to p4 are players, b1 to b4 builds and s1 to s4 positions.
+ * The published copy has answers only for players and a preset, so it ignores the rest.
+ */
 export function OptimiserPage() {
   const squad = useOutletContext<Squad>();
   const [params, setUrl] = useUrlState();
@@ -73,15 +77,16 @@ export function OptimiserPage() {
   const set = (changes: Record<string, string>) =>
     setUrl({ run: "", ...changes });
 
+  const limit = (name: string) => (readOnly ? null : params.get(name));
   const choices = slots.map((n) => ({
     n,
     player: params.get(`p${n}`) ?? "",
-    builds: list(params.get(`b${n}`)),
-    positions: list(params.get(`s${n}`)),
+    builds: list(limit(`b${n}`)),
+    positions: list(limit(`s${n}`)),
   }));
-  const weights = params.get("weights");
+  const weights = limit("weights");
   const preset = params.get("preset") ?? "balanced";
-  const opponents = list(params.get("vs"));
+  const opponents = list(limit("vs"));
   const run = params.get("run");
 
   const complete = choices.every((c) => c.player);
@@ -171,14 +176,17 @@ export function OptimiserPage() {
       <div>
         <h1 className="text-title">Optimiser</h1>
         <p className="mt-1 max-w-prose text-quiet">
-          Choose who plays and what each is willing to play. Ticking nothing
-          allows everything. The answer uses only your own games.
+          {readOnly
+            ? "Choose who plays. Every active build and position is allowed. Your own weights, limits on builds or positions, and opponents need the app itself."
+            : "Choose who plays and what each is willing to play. Ticking nothing allows everything."}{" "}
+          The answer uses only your own games.
         </p>
       </div>
       {members.data.items.length < slots.length && (
         <p>
           A lineup needs four players, and this squad has{" "}
-          {members.data.items.length}. Add the others on the Players page.
+          {members.data.items.length}.
+          {!readOnly && " Add the others on the Players page."}
         </p>
       )}
       <section>
@@ -209,13 +217,15 @@ export function OptimiserPage() {
                     ))}
                 </select>
               </label>
-              <Ticks
-                label="Positions"
-                options={positions.map((p) => ({ value: p, label: p }))}
-                chosen={c.positions}
-                onToggle={(v) => toggle(`s${c.n}`, c.positions, v)}
-              />
-              {c.player && (
+              {!readOnly && (
+                <Ticks
+                  label="Positions"
+                  options={positions.map((p) => ({ value: p, label: p }))}
+                  chosen={c.positions}
+                  onToggle={(v) => toggle(`s${c.n}`, c.positions, v)}
+                />
+              )}
+              {!readOnly && c.player && (
                 <Ticks
                   label="Builds"
                   options={builds.data
@@ -258,10 +268,10 @@ export function OptimiserPage() {
               <option value="balanced">Balanced</option>
               <option value="offence">Offence</option>
               <option value="defence">Defence</option>
-              <option value="custom">Your own weights</option>
+              {!readOnly && <option value="custom">Your own weights</option>}
             </select>
           </label>
-          {slots.slice(0, 2).map((n) => (
+          {(readOnly ? [] : slots.slice(0, 2)).map((n) => (
             <label key={n}>
               <span className="block text-note text-quiet">
                 {n === 1 ? "Against a" : "and another"}
@@ -304,13 +314,16 @@ export function OptimiserPage() {
         >
           Find the best lineups
         </Button>
-        <Button disabled={!exact} onClick={() => setUrl({ run: "evaluate" })}>
-          Rate this exact lineup
-        </Button>
+        {!readOnly && (
+          <Button disabled={!exact} onClick={() => setUrl({ run: "evaluate" })}>
+            Rate this exact lineup
+          </Button>
+        )}
         <p className="text-note text-quiet">
           {!complete
             ? "Choose four players first."
-            : !exact &&
+            : !readOnly &&
+              !exact &&
               "To rate one lineup, tick one build and one position for each player."}
         </p>
       </div>
@@ -483,8 +496,9 @@ function Recommendations({
         <EvidenceMark kind="insufficient_evidence" />
         <p className="mt-2 max-w-prose">{data.reason}</p>
         <p className="max-w-prose text-quiet">
-          Play more games together, or allow builds and positions you have
-          already played.
+          {readOnly
+            ? "Play more games together with the same builds and positions."
+            : "Play more games together, or allow builds and positions you have already played."}
         </p>
       </>
     );

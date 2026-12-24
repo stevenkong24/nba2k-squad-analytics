@@ -69,7 +69,7 @@ Restoring works only into an empty database and an empty `data/uploads/`, so it 
 ## Share the statistics
 
 `make publish` puts a read-only copy on GitHub Pages. Run it again whenever the copy should include newer games. It needs `make db-up`
-but not `make api`. The copy has no import, editing, optimiser or screenshots.
+but not `make api`. The copy has no import, editing or screenshots, and its optimiser offers only the presets.
 
 Set it up once: fill in `SITE_PASSWORD` in `.env`, then
 

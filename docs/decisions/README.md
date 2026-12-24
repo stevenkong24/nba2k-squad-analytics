@@ -100,7 +100,9 @@ hollow marks and keyboard reading would still need custom code.
 The owner wants teammates to see the statistics for free. Pages serves only files, so the copy holds recorded answers of the API,
 encrypted in the browser's own formats. It lives on the branch `gh-pages` of this repository, whose single commit each publish
 replaces. A private tunnel to the full app was considered: it needs the owner's computer on and software on every device.
-**Cost:** no import, editing or optimiser there, it is as old as the last publish, and the password can be guessed offline.
+Its optimiser offers four members and a preset, because those answers can be recorded; weights, limits and opponents have too many
+combinations.
+**Cost:** no import or editing there, it is as old as the last publish, and the password can be guessed offline.
 
 ## 19. The date of a game, from the screenshot's name
 
