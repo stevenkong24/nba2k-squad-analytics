@@ -64,9 +64,9 @@ func Flatten(v any) map[string]any {
 	return out
 }
 
-// readable flattens what a person entered. Rows are named by side and slot, such as ours[1].stats.pts, so a removed row
+// Readable flattens what a person entered. Rows are named by side and slot, such as ours[1].stats.pts, so a removed row
 // does not make the ones below it look changed.
-func readable(g Game) map[string]any {
+func Readable(g Game) map[string]any {
 	in := g.Input
 	in.Participants = nil
 	out := Flatten(in)

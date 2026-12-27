@@ -252,6 +252,12 @@ type SquadMembership struct {
 	LeftAt   *time.Time
 }
 
+type SyncState struct {
+	OnlyRow  bool
+	CommitID string
+	SyncedAt time.Time
+}
+
 type Upload struct {
 	ID               pgtype.UUID
 	SquadID          pgtype.UUID

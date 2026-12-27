@@ -45,4 +45,8 @@ ORDER BY lower(nickname), id;
 -- name: ImportBuild :one
 INSERT INTO builds (id, player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall, ingestion_id, archived_at,
     created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *;
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+ON CONFLICT (id) DO UPDATE SET nickname = excluded.nickname, position = excluded.position, height_in = excluded.height_in,
+    weight_lb = excluded.weight_lb, wingspan_in = excluded.wingspan_in, overall = excluded.overall, archived_at = excluded.archived_at,
+    created_at = excluded.created_at, updated_at = excluded.updated_at
+RETURNING *;
