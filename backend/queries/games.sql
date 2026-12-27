@@ -107,7 +107,11 @@ UPDATE games SET voided_at = CASE WHEN sqlc.arg(voided)::boolean THEN now() END,
 -- name: ImportGame :exec
 INSERT INTO games (id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint,
     revision, played_at, voided_at, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16);
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+ON CONFLICT (id) DO UPDATE SET our_score = excluded.our_score, opponent_score = excluded.opponent_score, result = excluded.result,
+    ended_early = excluded.ended_early, opponent_name = excluded.opponent_name, metadata = excluded.metadata, fingerprint = excluded.fingerprint,
+    revision = excluded.revision, played_at = excluded.played_at, voided_at = excluded.voided_at, created_at = excluded.created_at,
+    updated_at = excluded.updated_at;
 
 -- name: ImportParticipant :exec
 INSERT INTO game_participants (id, game_id, side, slot, gamertag, is_ai, player_id, build_id, position_played)

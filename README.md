@@ -79,7 +79,35 @@ make verify-data
 It works only while the database has no data, and saves nothing unless every record matches the copy. Players, builds, games, confirmed matchups and goals
 keep their IDs. Screenshots, unfinished imports, former members and the history of corrections are not in the copy; they stay on the first computer.
 
-**Then don't run `make publish` on either computer until their data is combined:** it replaces the site with the data of one computer.
+**Then don't run `make publish` on either computer until `make sync` has combined their data:** it replaces the site with the data of one computer.
+
+## Use two computers
+
+`make sync` gives two computers the same games, builds, players, goals, screenshots and history. The data travels through a private GitHub
+repository, and every file in it is encrypted.
+
+Set it up once. Make the repository, then put the same two lines in `.env` on both computers:
+
+```bash
+gh repo create nba2k-sync --private     # empty, without a README
+```
+
+```
+SYNC_REPO=https://github.com/<you>/nba2k-sync.git
+SYNC_PASSWORD=<a long password, not the one of the site>
+```
+
+Run `make sync` before and after adding games. The first time, run it on one computer, then on the other, then on the first again. It
+needs `make db-up`, and starts with a backup.
+
+- Whatever only one computer added or changed is taken over. Nothing is deleted.
+- If both changed the same record, it shows both versions and asks which to keep. Until every question is answered, nothing is saved.
+- A game that both added counts once: the newer record is voided. An identical build becomes one, and keeps the games of both.
+- Two different builds of one player with the same name stop the sync until you rename one.
+- An import that is not confirmed yet stays on its own computer.
+
+If the upload fails, what was received is already saved, so just run it again. A lost password cannot be recovered: empty the
+repository, choose a new password on both computers and sync again.
 
 ## Share the statistics
 

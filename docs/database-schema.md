@@ -85,6 +85,12 @@ Triggers on `games`, `game_participants`, `player_game_stats`, `game_team_stats`
 
 A new team metric that may be a goal needs a migration that widens the `metric` check; a test compares it with the code.
 
+## Slice 9: sync
+
+| Table | Columns | Constraints |
+|---|---|---|
+| `sync_state` | `only_row`, `commit_id`, `synced_at` | At most one row; `commit_id` is a Git commit |
+
 ## Migrations
 
 `backend/migrations/NNNNN_name.sql`, run by goose (`make migrate`). Never edit a migration that has been merged; add

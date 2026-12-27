@@ -1,18 +1,21 @@
-// Command maintain does rare work on stored data. It never changes verified games, uploads or audit entries; import-published
-// only fills an empty database.
+// Command maintain does rare work on stored data. Only sync changes verified games, as docs/architecture.md describes;
+// import-published only fills an empty database.
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/combine"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/lineups"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/published"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/reports"
@@ -31,9 +34,12 @@ func run(ctx context.Context, args []string) error {
 	if len(args) == 2 && args[0] == "import-published" {
 		return importPublished(ctx, args[1], os.Stdout)
 	}
+	if slices.Equal(args, []string{"sync"}) {
+		return sync(ctx, os.Stdin, os.Stdout)
+	}
 	known := slices.Equal(args, []string{"rebuild-lineups"}) || slices.Equal(args, []string{"verify"}) || slices.Equal(args, []string{"verify", "--repair"})
 	if !known {
-		return errors.New("usage: maintain rebuild-lineups | verify [--repair] | import-published FILE")
+		return errors.New("usage: maintain rebuild-lineups | verify [--repair] | import-published FILE | sync")
 	}
 	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
 	if err != nil {
@@ -46,6 +52,51 @@ func run(ctx context.Context, args []string) error {
 	n, err := lineups.Rebuild(ctx, pool)
 	fmt.Printf("Lineups rebuilt for %d games\n", n)
 	return err
+}
+
+// sync gives this computer and the private repository the same data, and asks in the terminal what only a person can decide.
+func sync(ctx context.Context, in io.Reader, out io.Writer) error {
+	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	if os.Getenv("UPLOAD_DIR") == "" || os.Getenv("SYNC_DIR") == "" {
+		return errors.New("UPLOAD_DIR and SYNC_DIR must be set")
+	}
+	return combine.Run(ctx, combine.Options{Pool: pool, Repo: os.Getenv("SYNC_REPO"), Dir: os.Getenv("SYNC_DIR"), Password: os.Getenv("SYNC_PASSWORD"),
+		Uploads: os.Getenv("UPLOAD_DIR"), Ask: asker(in, out), Out: out})
+}
+
+// asker shows both versions of a record and reads which one to keep. Anything but a clear answer is asked again.
+func asker(in io.Reader, out io.Writer) func(combine.Question) (combine.Side, error) {
+	lines := bufio.NewScanner(in)
+	return func(q combine.Question) (combine.Side, error) {
+		text := func(v any) string {
+			if v == nil {
+				return "not recorded"
+			}
+			return fmt.Sprint(v)
+		}
+		_, _ = fmt.Fprintf(out, "\n%s.\n", q.Title)
+		for _, c := range q.Changes {
+			_, _ = fmt.Fprintf(out, "  %s: %s here, %s on the other computer\n", c.Field, text(c.Before), text(c.After))
+		}
+		for {
+			_, _ = fmt.Fprint(out, "Keep the version of (h) here or (o) the other computer? Or (q) quit: ")
+			if !lines.Scan() {
+				return 0, errors.New("a question was not answered")
+			}
+			switch strings.ToLower(strings.TrimSpace(lines.Text())) {
+			case "h", "here":
+				return combine.Here, nil
+			case "o", "other":
+				return combine.There, nil
+			case "q", "quit":
+				return 0, errors.New("you quit")
+			}
+		}
+	}
 }
 
 // importPublished loads the encrypted copy in file into the empty database.

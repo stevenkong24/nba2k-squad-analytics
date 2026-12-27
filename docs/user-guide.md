@@ -141,3 +141,5 @@ optimiser there offers four people and a preset; anything narrower needs the app
 
 Run `make backup` now and then, and copy the file from `data/backups/` to another device. The README says how to restore it, and how a second
 computer can start from the published copy.
+
+If you use two computers, run `make sync` before and after adding games. When both changed the same thing, it asks which version to keep.

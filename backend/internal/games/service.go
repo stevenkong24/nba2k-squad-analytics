@@ -252,7 +252,7 @@ func (s *Service) History(ctx context.Context, squadID, id pgtype.UUID) ([]Event
 		if err := errors.Join(json.Unmarshal(e.Before, &before), json.Unmarshal(e.After, &after)); err != nil {
 			return nil, fmt.Errorf("read audit entry: %w", err)
 		}
-		out[i].Changes = Diff(readable(before), readable(after))
+		out[i].Changes = Diff(Readable(before), Readable(after))
 	}
 	return out, nil
 }

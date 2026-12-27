@@ -24,6 +24,7 @@ Docker Compose.
 | `make backup`, `make restore FILE=…`, `make test-backup` | Save, restore into an empty database, test both |
 | `make publish` | Update the read-only, encrypted copy on GitHub Pages |
 | `make import-published` | Load the published copy into an empty database on another computer |
+| `make sync` | Combine the data of two computers through a private, encrypted repository |
 | `make benchmark` | Time the reads with 5,000 invented games in a throwaway database; about two minutes |
 | `make fmt`, `make check` | Format; lint, test and build before every commit |
 

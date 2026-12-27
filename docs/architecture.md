@@ -19,7 +19,7 @@ flowchart LR
 ## Backend packages
 
 All under `backend/internal/`. Programs are in `backend/cmd/`: `server` is the API and the worker, `maintain` verifies and
-rebuilds derived data and loads the published copy, `benchmark` measures reads, and `e2edb` empties the browser tests' database.
+rebuilds derived data, loads the published copy and syncs two computers, `benchmark` measures reads, and `e2edb` empties the browser tests' database.
 
 | Package | Owns | May import |
 |---|---|---|
@@ -34,6 +34,7 @@ rebuilds derived data and loads the published copy, `benchmark` measures reads, 
 | `analytics` | Formulas, aggregation, reliability, lineup scoring | Nothing internal; no I/O |
 | `reports` | Loads source rows, calls `analytics`, manages snapshots | `db`, `analytics`, `games`, `lineups`, `matchups` |
 | `published` | Opening the published copy and loading it into an empty database | `db`, `squads`, `players`, `builds`, `games`, `matchups` |
+| `combine` | Merging the source records of two computers and moving them through a private Git repository | `db`, `audit`, `squads`, `builds`, `games`, `uploads` |
 | `discord` | The text of a session's recap, and posting it to a webhook | `reports`, `analytics` |
 | `audit` | Append-only change records | `db` |
 | `db` | Generated SQLC code | Nothing |
@@ -72,13 +73,31 @@ decrypted file (`frontend/src/published/`) instead of the network, and everythin
 calculated there: filters only leave rows out, and a filter that would change a number is refused. A page that sends a new
 request also needs it in `export.ts`.
 
+### Sync
+
+`make sync` runs `maintain sync`, which is the package `combine`:
+
+1. Download the newest version from `SYNC_REPO`: the file `data` with every source record, and one file per screenshot.
+2. In one transaction, lock and read the source tables, compare both sides with the last synced version, and write the difference. The
+   domain packages write their own tables. Everything is read again and must equal the plan, or the transaction is cancelled.
+3. Upload the result as a new version. If the other computer uploaded meanwhile, start again. A version is never replaced.
+
+`sync_state` names the newest version whose data this database contains. It is set together with the merge, so a failed upload loses nothing.
+The first sync has no such version and uses the audit entry `imported` to see what changed since the published copy was loaded.
+
+Records are matched by ID, and gamertags, memberships and screenshots by content. Derived data, unfinished and discarded imports are never
+synced. A computer refuses data from a newer schema and accepts older data, in which new fields are empty. **A migration that adds or changes a source
+column must also change `State`** or the record types it uses, and must say what the old data means.
+
 ## Security and privacy
 
 - The API and PostgreSQL bind to `127.0.0.1`. There is no authentication, so neither may be exposed to a network before
   it exists.
 - The published copy is public but encrypted with AES-256-GCM, with a key made from `SITE_PASSWORD` by PBKDF2. Its strength is
   that of the password. Screenshots are never published; gamertags are, encrypted.
-- Only posting a recap to Discord sends data to another service, and only when a person presses the button. It holds player names and statistics, never
+- `make sync` uploads screenshots and all data, encrypted with AES-256-GCM and a key made from `SYNC_PASSWORD` by PBKDF2. Hashes of screenshots, file sizes and
+  times of uploads are visible to whoever can read the private repository.
+- Otherwise only posting a recap to Discord sends data to another service, and only when a person presses the button. It holds player names and statistics, never
   gamertags or screenshots. The webhook's link is a secret in `.env` and stays out of answers, logs and errors.
 - Uploads are checked by decoding the image, not by extension, and are size-limited.
 - Extracted text is untrusted: it is validated, never executed, and rendered as text.

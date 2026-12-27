@@ -165,3 +165,10 @@ On 2026-12-24 the owner had Builds and Records rebuilt from the design in `docs/
 builds in the order of the rating, because the choice before a game is between one person's builds. Records names the holder of each record and each player's
 closest milestone first; ties for second and third are one click away. No formula changed.
 **Cost:** builds of different players are compared on a second tab, and the order by win rate is no longer the first thing shown.
+
+## 28. Two computers meet in a private Git repository
+
+On 2026-12-26 the owner chose this over a USB stick, a direct connection and OneDrive (`docs/superpowers/specs/2026-12-26-two-computers-design.md`). Git already keeps old versions, which the
+merge compares with, and refuses an upload that would replace another. Files are encrypted before they reach it, with a password of their own, because everybody who can open the
+site knows that one and screenshots are never published.
+**Cost:** every version stays in the repository, so it grows with each sync, and a new source column must also be added to the synced data.
