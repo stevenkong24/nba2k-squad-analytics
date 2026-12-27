@@ -94,12 +94,16 @@ ON CONFLICT (squad_id, sha256) DO NOTHING;
 -- name: PutIngestion :exec
 INSERT INTO ingestions (id, squad_id, edition, kind, status, draft, revision, created_at, updated_at)
 VALUES ($1, $2, $3, $4, 'confirmed', $5, $6, $7, $8)
-ON CONFLICT (id) DO UPDATE SET draft = excluded.draft, revision = excluded.revision, created_at = excluded.created_at, updated_at = excluded.updated_at;
+ON CONFLICT (id) DO UPDATE SET status = excluded.status, draft = excluded.draft, revision = excluded.revision, created_at = excluded.created_at, updated_at = excluded.updated_at;
 
 -- name: PutIngestionUpload :exec
 INSERT INTO ingestion_uploads (ingestion_id, upload_id, squad_id, ordinal)
 SELECT sqlc.arg(ingestion_id), u.id, u.squad_id, sqlc.arg(ordinal) FROM uploads u WHERE u.squad_id = sqlc.arg(squad_id) AND u.sha256 = sqlc.arg(sha256)
 ON CONFLICT (ingestion_id, upload_id) DO NOTHING;
+
+-- An older backup can hold an attempt that was still open, and its finished version arrives now.
+-- name: DeleteOpenExtractions :exec
+DELETE FROM extractions WHERE ingestion_id = $1 AND status IN ('queued', 'running');
 
 -- name: PutExtraction :exec
 INSERT INTO extractions (id, ingestion_id, attempt, status, provider, model, prompt_version, raw_response, payload, error, created_at, finished_at)

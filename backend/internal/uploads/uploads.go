@@ -2,6 +2,7 @@
 package uploads
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -77,6 +78,30 @@ func (s *Store) Open(ctx context.Context, squadID, id pgtype.UUID) (db.Upload, *
 		return u, nil, fmt.Errorf("open upload: %w", err)
 	}
 	return u, f, nil
+}
+
+// Has reports whether the original with this hash is stored.
+func (s *Store) Has(hash string) bool {
+	_, err := os.Stat(filepath.Join(s.dir, hash))
+	return err == nil
+}
+
+// Read returns an original after checking that it is unchanged.
+func (s *Store) Read(hash string) ([]byte, error) {
+	if err := s.verify(hash); err != nil {
+		return nil, fmt.Errorf("screenshot %s: %w", hash, err)
+	}
+	return os.ReadFile(filepath.Join(s.dir, hash))
+}
+
+// Add stores an original that another computer recorded under this hash. The caller records it in the database.
+func (s *Store) Add(hash string, data []byte) error {
+	sum := sha256.Sum256(data)
+	if hex.EncodeToString(sum[:]) != hash {
+		return fmt.Errorf("screenshot %s: the file was changed", hash)
+	}
+	_, err := s.write(bytes.NewReader(data))
+	return err
 }
 
 // write copies r to a temporary file, checks that it is an image and only then gives it its final name.

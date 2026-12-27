@@ -21,6 +21,16 @@ func (q *Queries) DeleteAllParticipants(ctx context.Context, gameID pgtype.UUID)
 	return err
 }
 
+const deleteOpenExtractions = `-- name: DeleteOpenExtractions :exec
+DELETE FROM extractions WHERE ingestion_id = $1 AND status IN ('queued', 'running')
+`
+
+// An older backup can hold an attempt that was still open, and its finished version arrives now.
+func (q *Queries) DeleteOpenExtractions(ctx context.Context, ingestionID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteOpenExtractions, ingestionID)
+	return err
+}
+
 const getSyncedCommit = `-- name: GetSyncedCommit :one
 SELECT commit_id FROM sync_state
 `
@@ -616,7 +626,7 @@ func (q *Queries) PutGoal(ctx context.Context, arg PutGoalParams) error {
 const putIngestion = `-- name: PutIngestion :exec
 INSERT INTO ingestions (id, squad_id, edition, kind, status, draft, revision, created_at, updated_at)
 VALUES ($1, $2, $3, $4, 'confirmed', $5, $6, $7, $8)
-ON CONFLICT (id) DO UPDATE SET draft = excluded.draft, revision = excluded.revision, created_at = excluded.created_at, updated_at = excluded.updated_at
+ON CONFLICT (id) DO UPDATE SET status = excluded.status, draft = excluded.draft, revision = excluded.revision, created_at = excluded.created_at, updated_at = excluded.updated_at
 `
 
 type PutIngestionParams struct {
