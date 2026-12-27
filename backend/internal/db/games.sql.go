@@ -212,6 +212,85 @@ func (q *Queries) GetGameByIngestion(ctx context.Context, arg GetGameByIngestion
 	return i, err
 }
 
+const importGame = `-- name: ImportGame :exec
+INSERT INTO games (id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint,
+    revision, played_at, voided_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+`
+
+type ImportGameParams struct {
+	ID            pgtype.UUID
+	SquadID       pgtype.UUID
+	Edition       string
+	IngestionID   pgtype.UUID
+	OurScore      int16
+	OpponentScore int16
+	Result        string
+	EndedEarly    bool
+	OpponentName  *string
+	Metadata      []byte
+	Fingerprint   *string
+	Revision      int32
+	PlayedAt      *time.Time
+	VoidedAt      *time.Time
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+func (q *Queries) ImportGame(ctx context.Context, arg ImportGameParams) error {
+	_, err := q.db.Exec(ctx, importGame,
+		arg.ID,
+		arg.SquadID,
+		arg.Edition,
+		arg.IngestionID,
+		arg.OurScore,
+		arg.OpponentScore,
+		arg.Result,
+		arg.EndedEarly,
+		arg.OpponentName,
+		arg.Metadata,
+		arg.Fingerprint,
+		arg.Revision,
+		arg.PlayedAt,
+		arg.VoidedAt,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
+const importParticipant = `-- name: ImportParticipant :exec
+INSERT INTO game_participants (id, game_id, side, slot, gamertag, is_ai, player_id, build_id, position_played)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+`
+
+type ImportParticipantParams struct {
+	ID             pgtype.UUID
+	GameID         pgtype.UUID
+	Side           string
+	Slot           int16
+	Gamertag       *string
+	IsAi           bool
+	PlayerID       pgtype.UUID
+	BuildID        pgtype.UUID
+	PositionPlayed *string
+}
+
+func (q *Queries) ImportParticipant(ctx context.Context, arg ImportParticipantParams) error {
+	_, err := q.db.Exec(ctx, importParticipant,
+		arg.ID,
+		arg.GameID,
+		arg.Side,
+		arg.Slot,
+		arg.Gamertag,
+		arg.IsAi,
+		arg.PlayerID,
+		arg.BuildID,
+		arg.PositionPlayed,
+	)
+	return err
+}
+
 const insertGame = `-- name: InsertGame :one
 INSERT INTO games (squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint,
     played_at)

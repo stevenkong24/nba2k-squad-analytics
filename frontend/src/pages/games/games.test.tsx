@@ -99,6 +99,7 @@ test("a game shows who played, what is missing and what was changed", async () =
     "GET /squads/s/games/g": () => game({ revision: 2 }),
     ...history(
       event("confirmed"),
+      event("imported"),
       event("corrected", "Typo", [
         { field: "ours[1].stats.pts", before: 12, after: 0 },
         { field: "opponent_name", before: null, after: "Rivals" },
@@ -115,6 +116,7 @@ test("a game shows who played, what is missing and what was changed", async () =
   expect(within(table).getAllByText("Not one of your players")).toHaveLength(3);
   expect(within(table).getByText("AI player")).toBeTruthy();
   expect(await screen.findByText("Points, Guard_One: 12 → 0")).toBeTruthy();
+  expect(screen.getByText("Loaded from the published copy")).toBeTruthy();
   expect(
     screen.getByText("Opponent's name: not recorded → Rivals"),
   ).toBeTruthy();

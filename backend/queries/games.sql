@@ -103,3 +103,12 @@ WHERE defender_participant_id = ANY (sqlc.arg(participant_ids)::uuid[]) OR oppon
 
 -- name: SetVoided :exec
 UPDATE games SET voided_at = CASE WHEN sqlc.arg(voided)::boolean THEN now() END, revision = revision + 1, updated_at = now() WHERE id = $1;
+
+-- name: ImportGame :exec
+INSERT INTO games (id, squad_id, edition, ingestion_id, our_score, opponent_score, result, ended_early, opponent_name, metadata, fingerprint,
+    revision, played_at, voided_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16);
+
+-- name: ImportParticipant :exec
+INSERT INTO game_participants (id, game_id, side, slot, gamertag, is_ai, player_id, build_id, position_played)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);

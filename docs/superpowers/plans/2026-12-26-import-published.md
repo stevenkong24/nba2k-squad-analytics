@@ -20,9 +20,9 @@
 
 ## Tasks
 
-- [ ] **1. Open the file.** `published.Open(file []byte, password string) (*Bundle, error)`; layout salt 16, iv 12, ciphertext; PBKDF2-SHA-256, 2,000,000
+- [x] **1. Open the file.** `published.Open(file []byte, password string) (*Bundle, error)`; layout salt 16, iv 12, ciphertext; PBKDF2-SHA-256, 2,000,000
   rounds; gzip JSON. Tested with a small file made by `seal` in `bundle.ts`, so both languages agree.
-- [ ] **2. Import.** `published.Import(ctx, pool, *Bundle) (Summary, error)` with `Import` in `squads`, `players`, `builds`, `games` and `matchups`.
+- [x] **2. Import.** `published.Import(ctx, pool, *Bundle) (Summary, error)` with `Import` in `squads`, `players`, `builds`, `games` and `matchups`.
   Integration test: make data through the services, bundle the services' answers, import into a second database, compare; then the cases above.
-- [ ] **3. Command and history.** `maintain import-published FILE`, `scripts/import-published.sh`, `make import-published`, the event `imported` on the game page; README, architecture, user guide.
-- [ ] **4. Prove it on the real copy.** Import, `verify-data`, export again locally and compare every published statistic.
+- [x] **3. Command and history.** `maintain import-published FILE`, `scripts/import-published.sh`, `make import-published`, the event `imported` on the game page; README, architecture, user guide.
+- [x] **4. Prove it on the real copy.** Import, `verify-data`, export again locally and compare every published statistic.

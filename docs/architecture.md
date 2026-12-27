@@ -19,7 +19,7 @@ flowchart LR
 ## Backend packages
 
 All under `backend/internal/`. Programs are in `backend/cmd/`: `server` is the API and the worker, `maintain` verifies and
-rebuilds derived data, `benchmark` measures reads, and `e2edb` empties the browser tests' database.
+rebuilds derived data and loads the published copy, `benchmark` measures reads, and `e2edb` empties the browser tests' database.
 
 | Package | Owns | May import |
 |---|---|---|
@@ -33,6 +33,7 @@ rebuilds derived data, `benchmark` measures reads, and `e2edb` empties the brows
 | `matchups` | Assignments and matchup classification | `db`, `audit` |
 | `analytics` | Formulas, aggregation, reliability, lineup scoring | Nothing internal; no I/O |
 | `reports` | Loads source rows, calls `analytics`, manages snapshots | `db`, `analytics`, `games`, `lineups`, `matchups` |
+| `published` | Opening the published copy and loading it into an empty database | `db`, `squads`, `players`, `builds`, `games`, `matchups` |
 | `discord` | The text of a session's recap, and posting it to a webhook | `reports`, `analytics` |
 | `audit` | Append-only change records | `db` |
 | `db` | Generated SQLC code | Nothing |

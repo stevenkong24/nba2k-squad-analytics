@@ -73,6 +73,65 @@ func (q *Queries) GetSquad(ctx context.Context, id pgtype.UUID) (Squad, error) {
 	return i, err
 }
 
+const importGoal = `-- name: ImportGoal :exec
+INSERT INTO squad_goals (id, squad_id, metric, direction, target) VALUES ($1, $2, $3, $4, $5)
+`
+
+type ImportGoalParams struct {
+	ID        pgtype.UUID
+	SquadID   pgtype.UUID
+	Metric    string
+	Direction string
+	Target    float64
+}
+
+func (q *Queries) ImportGoal(ctx context.Context, arg ImportGoalParams) error {
+	_, err := q.db.Exec(ctx, importGoal,
+		arg.ID,
+		arg.SquadID,
+		arg.Metric,
+		arg.Direction,
+		arg.Target,
+	)
+	return err
+}
+
+const importMembership = `-- name: ImportMembership :exec
+INSERT INTO squad_memberships (squad_id, player_id, joined_at) VALUES ($1, $2, $3)
+`
+
+type ImportMembershipParams struct {
+	SquadID  pgtype.UUID
+	PlayerID pgtype.UUID
+	JoinedAt time.Time
+}
+
+func (q *Queries) ImportMembership(ctx context.Context, arg ImportMembershipParams) error {
+	_, err := q.db.Exec(ctx, importMembership, arg.SquadID, arg.PlayerID, arg.JoinedAt)
+	return err
+}
+
+const importSquad = `-- name: ImportSquad :exec
+INSERT INTO squads (id, name, created_at, updated_at) VALUES ($1, $2, $3, $4)
+`
+
+type ImportSquadParams struct {
+	ID        pgtype.UUID
+	Name      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+func (q *Queries) ImportSquad(ctx context.Context, arg ImportSquadParams) error {
+	_, err := q.db.Exec(ctx, importSquad,
+		arg.ID,
+		arg.Name,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
 const insertGoal = `-- name: InsertGoal :one
 INSERT INTO squad_goals (squad_id, metric, direction, target) VALUES ($1, $2, $3, $4) RETURNING id, squad_id, metric, direction, target, archived_at, created_at, updated_at
 `

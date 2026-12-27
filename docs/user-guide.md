@@ -139,4 +139,5 @@ optimiser there offers four people and a preset; anything narrower needs the app
 
 ## 8. Keep your data safe
 
-Run `make backup` now and then, and copy the file from `data/backups/` to another device. The README says how to restore it.
+Run `make backup` now and then, and copy the file from `data/backups/` to another device. The README says how to restore it, and how a second
+computer can start from the published copy.

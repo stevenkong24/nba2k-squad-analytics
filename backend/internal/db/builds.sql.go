@@ -87,6 +87,63 @@ func (q *Queries) GetBuildByIngestion(ctx context.Context, ingestionID pgtype.UU
 	return i, err
 }
 
+const importBuild = `-- name: ImportBuild :one
+INSERT INTO builds (id, player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall, ingestion_id, archived_at,
+    created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id, player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall, ingestion_id, archived_at, created_at, updated_at
+`
+
+type ImportBuildParams struct {
+	ID          pgtype.UUID
+	PlayerID    pgtype.UUID
+	Edition     string
+	Nickname    string
+	Position    string
+	HeightIn    *int16
+	WeightLb    *int16
+	WingspanIn  *int16
+	Overall     *int16
+	IngestionID pgtype.UUID
+	ArchivedAt  *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (q *Queries) ImportBuild(ctx context.Context, arg ImportBuildParams) (Build, error) {
+	row := q.db.QueryRow(ctx, importBuild,
+		arg.ID,
+		arg.PlayerID,
+		arg.Edition,
+		arg.Nickname,
+		arg.Position,
+		arg.HeightIn,
+		arg.WeightLb,
+		arg.WingspanIn,
+		arg.Overall,
+		arg.IngestionID,
+		arg.ArchivedAt,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i Build
+	err := row.Scan(
+		&i.ID,
+		&i.PlayerID,
+		&i.Edition,
+		&i.Nickname,
+		&i.Position,
+		&i.HeightIn,
+		&i.WeightLb,
+		&i.WingspanIn,
+		&i.Overall,
+		&i.IngestionID,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertBuild = `-- name: InsertBuild :one
 INSERT INTO builds (player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall, ingestion_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall, ingestion_id, archived_at, created_at, updated_at

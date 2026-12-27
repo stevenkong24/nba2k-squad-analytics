@@ -43,3 +43,12 @@ WHERE id = $1 AND squad_id = $2 RETURNING *;
 
 -- name: ListActiveGoals :many
 SELECT * FROM squad_goals WHERE squad_id = $1 AND archived_at IS NULL ORDER BY created_at, id;
+
+-- name: ImportSquad :exec
+INSERT INTO squads (id, name, created_at, updated_at) VALUES ($1, $2, $3, $4);
+
+-- name: ImportMembership :exec
+INSERT INTO squad_memberships (squad_id, player_id, joined_at) VALUES ($1, $2, $3);
+
+-- name: ImportGoal :exec
+INSERT INTO squad_goals (id, squad_id, metric, direction, target) VALUES ($1, $2, $3, $4, $5);

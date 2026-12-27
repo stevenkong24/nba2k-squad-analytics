@@ -286,7 +286,7 @@ export type Game = Omit<GameDraft, "participants"> & {
 };
 
 export type GameEvent = {
-  action: "confirmed" | "corrected" | "voided" | "restored";
+  action: "confirmed" | "imported" | "corrected" | "voided" | "restored";
   reason: string | null;
   changes: { field: string; before: unknown; after: unknown }[];
   created_at: string;

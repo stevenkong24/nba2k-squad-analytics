@@ -39,3 +39,9 @@ ORDER BY g.is_current DESC, g.created_at DESC, g.id;
 
 -- name: ListExistingPlayers :many
 SELECT id FROM players WHERE id = ANY (sqlc.arg(ids)::uuid[]);
+
+-- name: ImportPlayer :one
+INSERT INTO players (id, display_name, bio, archived_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *;
+
+-- name: ImportGamertag :exec
+INSERT INTO player_gamertags (player_id, gamertag, is_current, created_at) VALUES ($1, $2, $3, $4);
