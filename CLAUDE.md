@@ -23,6 +23,7 @@ Docker Compose.
 | `make verify-data` | Compare snapshots, lineups and screenshots with their sources; `REPAIR=1` rebuilds derived data |
 | `make backup`, `make restore FILE=…`, `make test-backup` | Save, restore into an empty database, test both |
 | `make publish` | Update the read-only, encrypted copy on GitHub Pages |
+| `make import-published` | Load the published copy into an empty database on another computer |
 | `make benchmark` | Time the reads with 5,000 invented games in a throwaway database; about two minutes |
 | `make fmt`, `make check` | Format; lint, test and build before every commit |
 

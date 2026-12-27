@@ -1,4 +1,5 @@
-// Command maintain does rare work on stored data. It never changes verified games, uploads or audit entries.
+// Command maintain does rare work on stored data. It never changes verified games, uploads or audit entries; import-published
+// only fills an empty database.
 package main
 
 import (
@@ -13,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/lineups"
+	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/published"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/reports"
 	"github.com/stevenkong24/nba2k-squad-analytics/backend/internal/uploads"
 )
@@ -26,9 +28,12 @@ func main() {
 
 func run(ctx context.Context, args []string) error {
 	time.Local = time.UTC // as in the server, or the times in stored reports look different
+	if len(args) == 2 && args[0] == "import-published" {
+		return importPublished(ctx, args[1], os.Stdout)
+	}
 	known := slices.Equal(args, []string{"rebuild-lineups"}) || slices.Equal(args, []string{"verify"}) || slices.Equal(args, []string{"verify", "--repair"})
 	if !known {
-		return errors.New("usage: maintain rebuild-lineups | verify [--repair]")
+		return errors.New("usage: maintain rebuild-lineups | verify [--repair] | import-published FILE")
 	}
 	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
 	if err != nil {
@@ -40,6 +45,34 @@ func run(ctx context.Context, args []string) error {
 	}
 	n, err := lineups.Rebuild(ctx, pool)
 	fmt.Printf("Lineups rebuilt for %d games\n", n)
+	return err
+}
+
+// importPublished loads the encrypted copy in file into the empty database.
+func importPublished(ctx context.Context, file string, out io.Writer) error {
+	password := os.Getenv("SITE_PASSWORD")
+	if password == "" {
+		return errors.New("SITE_PASSWORD is not set")
+	}
+	data, err := os.ReadFile(file) //nolint:gosec // the person running the command names it
+	if err != nil {
+		return err
+	}
+	bundle, err := published.Open(data, password)
+	if err != nil {
+		return err
+	}
+	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	n, err := published.Import(ctx, pool, bundle)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(out, "Imported the copy published at %s: %d squads, %d players, %d builds, %d games (%d voided), %d goals\n",
+		bundle.PublishedAt, n.Squads, n.Players, n.Builds, n.Games, n.Voided, n.Goals)
 	return err
 }
 

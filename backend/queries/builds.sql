@@ -41,3 +41,8 @@ SELECT id, player_id, edition FROM builds WHERE id = ANY (sqlc.arg(ids)::uuid[])
 -- name: ListActiveBuildsOf :many
 SELECT * FROM builds WHERE player_id = ANY (sqlc.arg(player_ids)::uuid[]) AND edition = $1 AND archived_at IS NULL
 ORDER BY lower(nickname), id;
+
+-- name: ImportBuild :one
+INSERT INTO builds (id, player_id, edition, nickname, position, height_in, weight_lb, wingspan_in, overall, ingestion_id, archived_at,
+    created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *;

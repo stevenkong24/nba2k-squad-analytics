@@ -66,6 +66,21 @@ make verify-data
 Restoring works only into an empty database and an empty `data/uploads/`, so it never overwrites anything. Do it before
 `make migrate`.
 
+## Start from the published copy
+
+Without a backup, a second computer can start from the copy on GitHub Pages. Put the site's password in `.env` as `SITE_PASSWORD=`, then
+
+```bash
+make setup && make db-up && make migrate
+make import-published
+make verify-data
+```
+
+It works only while the database has no data, and saves nothing unless every record matches the copy. Players, builds, games, confirmed matchups and goals
+keep their IDs. Screenshots, unfinished imports, former members and the history of corrections are not in the copy; they stay on the first computer.
+
+**Then don't run `make publish` on either computer until their data is combined:** it replaces the site with the data of one computer.
+
 ## Share the statistics
 
 `make publish` puts a read-only copy on GitHub Pages. Run it again whenever the copy should include newer games. It needs `make db-up`

@@ -42,6 +42,62 @@ func (q *Queries) GetPlayer(ctx context.Context, id pgtype.UUID) (Player, error)
 	return i, err
 }
 
+const importGamertag = `-- name: ImportGamertag :exec
+INSERT INTO player_gamertags (player_id, gamertag, is_current, created_at) VALUES ($1, $2, $3, $4)
+`
+
+type ImportGamertagParams struct {
+	PlayerID  pgtype.UUID
+	Gamertag  string
+	IsCurrent bool
+	CreatedAt time.Time
+}
+
+func (q *Queries) ImportGamertag(ctx context.Context, arg ImportGamertagParams) error {
+	_, err := q.db.Exec(ctx, importGamertag,
+		arg.PlayerID,
+		arg.Gamertag,
+		arg.IsCurrent,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const importPlayer = `-- name: ImportPlayer :one
+INSERT INTO players (id, display_name, bio, archived_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, user_id, display_name, bio, archived_at, created_at, updated_at
+`
+
+type ImportPlayerParams struct {
+	ID          pgtype.UUID
+	DisplayName string
+	Bio         *string
+	ArchivedAt  *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (q *Queries) ImportPlayer(ctx context.Context, arg ImportPlayerParams) (Player, error) {
+	row := q.db.QueryRow(ctx, importPlayer,
+		arg.ID,
+		arg.DisplayName,
+		arg.Bio,
+		arg.ArchivedAt,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i Player
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.DisplayName,
+		&i.Bio,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertGamertag = `-- name: InsertGamertag :exec
 INSERT INTO player_gamertags (player_id, gamertag) VALUES ($1, $2)
 `

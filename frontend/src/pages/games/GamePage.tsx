@@ -259,6 +259,7 @@ function BoxScore({ game, side }: { game: Game; side: Side }) {
 
 const actions = {
   confirmed: "Added",
+  imported: "Loaded from the published copy",
   corrected: "Corrected",
   voided: "Voided",
   restored: "Restored",
