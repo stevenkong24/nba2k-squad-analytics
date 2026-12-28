@@ -14,6 +14,7 @@ import { QuickAdd } from "../pages/import/QuickAdd";
 import { sections } from "../sections";
 import { Button } from "./Button";
 import { useUnpublishedDates } from "./DateRange";
+import { Icon } from "./Icon";
 import { Notice } from "./states";
 import { useUrlState } from "../urlState";
 
@@ -25,8 +26,11 @@ function SectionLinks({ squad }: { squad: Squad }) {
       <NavLink
         to={`/squads/${squad.id}/${path}`}
         end={path === ""}
-        className="flex min-h-11 items-center rounded-control px-2.5 text-quiet hover:text-ink aria-[current]:font-semibold aria-[current]:text-accent"
+        className="group flex min-h-11 items-center gap-3 border-l-3 border-transparent px-4 text-quiet hover:bg-raised hover:text-ink aria-[current]:border-accent aria-[current]:bg-raised aria-[current]:font-semibold aria-[current]:text-ink"
       >
+        <span className="group-aria-[current]:text-accent">
+          <Icon name={path} />
+        </span>
         {label}
       </NavLink>
     </li>
@@ -49,7 +53,7 @@ function UnpublishedDates() {
   );
 }
 
-/** Header and navigation around every page of one squad. */
+/** The rail or header, with the navigation, around every page of one squad. */
 export function Shell({ squads }: { squads: Squad[] }) {
   const { squadId } = useParams();
   const { pathname } = useLocation();
@@ -67,20 +71,20 @@ export function Shell({ squads }: { squads: Squad[] }) {
       </main>
     );
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-10 sm:px-6">
+    <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
       <a
         href="#content"
-        className="sr-only rounded-control bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:absolute focus:z-20"
+        className="sr-only rounded-control bg-fill px-4 py-2 text-ink focus:not-sr-only focus:absolute focus:z-20"
       >
         Skip to content
       </a>
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line bg-panel px-4 py-3 sm:px-6 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:justify-start lg:gap-y-5 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-0 lg:py-6">
         {squads.length > 1 ? (
           <select
             aria-label="Squad"
             value={squad.id}
             onChange={(e) => void navigate(`/squads/${e.target.value}`)}
-            className="min-h-11 max-w-60 rounded-control border border-control bg-panel px-3 text-section font-bold"
+            className="min-h-11 figure max-w-60 rounded-control border border-control bg-panel px-3 text-section hover:border-accent lg:mx-4"
           >
             {squads.map((s) => (
               <option key={s.id} value={s.id}>
@@ -89,12 +93,12 @@ export function Shell({ squads }: { squads: Squad[] }) {
             ))}
           </select>
         ) : (
-          <p className="text-title font-bold [font-stretch:78%]">
+          <p className="figure min-w-0 text-title wrap-anywhere lg:px-4">
             {squad.name}
           </p>
         )}
         <nav aria-label="Sections">
-          <ul className="hidden lg:flex">
+          <ul className="hidden lg:block">
             <SectionLinks squad={squad} />
           </ul>
           {/* The key closes the menu after each navigation. */}
@@ -102,25 +106,29 @@ export function Shell({ squads }: { squads: Squad[] }) {
             <summary className="flex min-h-11 cursor-pointer items-center rounded-control border border-control px-4">
               Menu
             </summary>
-            <ul className="absolute right-4 z-10 mt-1 w-48 rounded-control border border-control bg-raised p-2">
+            <ul className="absolute right-4 z-10 mt-1 w-48 rounded-control border border-control bg-panel py-2">
               <SectionLinks squad={squad} />
             </ul>
           </details>
         </nav>
         {/* The import pages have their own upload and their own Add game. */}
         {!readOnly && !pathname.includes("/import") && (
-          <QuickAdd key={squad.id} squad={squad} />
+          <div className="lg:grid lg:px-4">
+            <QuickAdd key={squad.id} squad={squad} />
+          </div>
         )}
       </header>
-      <main id="content" tabIndex={-1} className="outline-none">
-        {unpublished ? <UnpublishedDates /> : <Outlet context={squad} />}
-      </main>
-      {readOnly && (
-        <footer className="border-t border-line pt-3 text-note text-quiet">
-          Published {new Date(publishedAt() ?? "").toLocaleString()}. Newer
-          games appear after the next update.
-        </footer>
-      )}
+      <div className="mx-auto w-full max-w-7xl min-w-0 px-4 pb-10 sm:px-6 xl:px-10">
+        <main id="content" tabIndex={-1} className="outline-none">
+          {unpublished ? <UnpublishedDates /> : <Outlet context={squad} />}
+        </main>
+        {readOnly && (
+          <footer className="border-t border-line pt-3 text-note text-quiet">
+            Published {new Date(publishedAt() ?? "").toLocaleString()}. Newer
+            games appear after the next update.
+          </footer>
+        )}
+      </div>
     </div>
   );
 }

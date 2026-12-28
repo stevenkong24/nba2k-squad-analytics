@@ -10,9 +10,9 @@ export function RecordLine({ record }: { record: WinRecord }) {
   const { value } = record.win_rate;
   if (value === null) return <p className="text-quiet">No games yet.</p>;
   return (
-    <p className="text-title font-bold [font-stretch:78%]">
+    <p className="figure text-title">
       Won {record.wins} of {gamesLabel(record.games)}{" "}
-      <span className="text-section font-normal text-quiet">
+      <span className="data text-value font-normal text-quiet">
         {show(value, "percent")}
       </span>
     </p>

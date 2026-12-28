@@ -40,7 +40,9 @@ export function MetricValue({
   return (
     <span className="inline-block">
       <span
-        className={`${large ? "text-title" : "text-section"} font-semibold tabular-nums`}
+        className={
+          large ? "figure text-title" : "data text-value font-semibold"
+        }
       >
         {show(metric.value, format)}
       </span>

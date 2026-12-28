@@ -44,7 +44,7 @@ const part = (key: string) =>
   parts[key] ?? { label: key, format: "number" as const };
 
 const evidence: Record<EvidenceKind, { label: string; mark: string }> = {
-  historical: { label: "Played result", mark: "bg-win text-on-accent" },
+  historical: { label: "Played result", mark: "bg-win text-on-mark" },
   projection: { label: "Estimate from pairs", mark: "border border-ink" },
   insufficient_evidence: {
     label: "Not enough games",

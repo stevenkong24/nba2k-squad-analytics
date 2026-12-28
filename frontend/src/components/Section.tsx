@@ -20,7 +20,7 @@ export function Section<T>({
     <section className="min-w-0">
       <h2 className="text-section">{title}</h2>
       {note && <div className="max-w-prose text-note text-quiet">{note}</div>}
-      <div className="mt-2">
+      <div className="mt-3">
         {query.data !== undefined ? (
           children(query.data)
         ) : query.error ? (

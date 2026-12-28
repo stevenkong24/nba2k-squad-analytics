@@ -26,7 +26,7 @@ import { TrendChart } from "./TrendChart";
 import { gamesLabel, wins } from "./Record";
 
 export const linkLook =
-  "inline-flex min-h-11 items-center text-accent underline underline-offset-4";
+  "inline-flex min-h-11 items-center text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent";
 
 export function SquadLink({
   to,
@@ -121,7 +121,10 @@ export function MetricList({
         const to = new URLSearchParams(params);
         to.set("metric", key);
         return (
-          <div key={key} className="border-t border-line pt-1">
+          <div
+            key={key}
+            className="border-t border-line pt-1 transition-colors hover:border-accent"
+          >
             <dt>
               <Link
                 to={{ search: `?${to}`, hash: "#trend" }}
@@ -264,7 +267,7 @@ export function GameLinks({ games }: { games: GameResult[] }) {
       {games.map((g) => (
         <li
           key={g.game_id}
-          className="flex flex-wrap items-center gap-x-4 border-t border-line tabular-nums"
+          className="flex flex-wrap items-center gap-x-4 border-t border-line hover:bg-panel"
         >
           <SquadLink to={`games/${g.game_id}`}>
             {played(g.played_at, g.added_at)}
@@ -273,7 +276,9 @@ export function GameLinks({ games }: { games: GameResult[] }) {
             <strong className={g.won ? "text-win" : "text-loss"}>
               {g.won ? "Win" : "Loss"}
             </strong>{" "}
-            {g.scored}–{g.conceded}
+            <span className="data">
+              {g.scored}–{g.conceded}
+            </span>
           </span>
           {g.ended_early && (
             <span className="text-note text-quiet">ended early</span>

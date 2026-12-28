@@ -79,7 +79,7 @@ export function Court({
   const box =
     "absolute w-24 -translate-1/2 rounded-control px-2 py-1.5 transition-[left,top] duration-300 ease-out sm:w-38 sm:px-3 sm:py-2";
   return (
-    <div className="relative overflow-hidden rounded-control">
+    <div className="relative overflow-hidden rounded-control border border-line">
       <Floor />
       {members.length > 0 && (
         <ul aria-label="Lineup on the court">
@@ -89,10 +89,10 @@ export function Court({
             .map((m) => (
               <li
                 key={m.key}
-                className={`${box} bg-ground`}
+                className={`${box} border-l-2 border-accent bg-ground`}
                 style={{ left: `${m.at[0]}%`, top: `${m.at[1]}%` }}
               >
-                <span className="flex items-baseline justify-between gap-2 text-section leading-none font-bold [font-stretch:78%] sm:text-title">
+                <span className="flex items-baseline justify-between gap-2 figure text-section leading-none sm:text-title">
                   <span className="truncate">{m.name}</span>{" "}
                   <span className="text-accent">{m.position}</span>
                 </span>
@@ -108,7 +108,7 @@ export function Court({
             ))}
           {open && spots[open] && (
             <li
-              className={`${box} border-2 border-dashed border-ground bg-floor text-note leading-tight font-medium text-on-accent`}
+              className={`${box} border-2 border-dashed border-control bg-floor text-note leading-tight font-medium`}
               style={{ left: `${spots[open][0]}%`, top: `${spots[open][1]}%` }}
             >
               <span className="flex justify-between gap-2 font-bold">

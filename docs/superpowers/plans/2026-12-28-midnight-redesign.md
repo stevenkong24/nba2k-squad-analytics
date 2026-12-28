@@ -16,8 +16,8 @@
 
 ## Tasks
 
-- [ ] **1. Tokens and type** (`index.css`, `tokens.test.ts`, `package.json`): new palette, `fill`, `prize`, `font-data`, `figure` and `data` utilities.
-- [ ] **2. Frame and shared parts** (`Shell`, `Icon`, `sections`, `Button`, `Tabs`, `Table`, `MetricValue`, `Section`, `Filters`, `Form`, `Dialog`, `Court`, `states`).
+- [x] **1. Tokens and type** (`index.css`, `tokens.test.ts`, `package.json`): new palette, `fill`, `prize`, `font-data`, `figure` and `data` utilities.
+- [x] **2. Frame and shared parts** (`Shell`, `Icon`, `sections`, `Button`, `Tabs`, `Table`, `MetricValue`, `Section`, `Filters`, `Form`, `Dialog`, `Court`, `states`).
 - [ ] **3. Overview** (`pages/overview/*`).
 - [ ] **4. Charts** (`Plot`, `TrendChart`, `PlayersChart`, `SmallLine`), second agent.
 - [ ] **5. Player, build and game pages** (`pages/players`, `pages/builds`, `pages/games`), second agent.

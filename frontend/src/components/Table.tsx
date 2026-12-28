@@ -73,7 +73,10 @@ export function Table<T>({
           className="min-h-11 cursor-pointer hover:text-ink"
         >
           {text}
-          <span aria-hidden="true" className="inline-block w-4 text-center">
+          <span
+            aria-hidden="true"
+            className="inline-block w-4 text-center text-accent"
+          >
             {direction && (direction === "ascending" ? "▲" : "▼")}
           </span>
         </button>
@@ -87,10 +90,10 @@ export function Table<T>({
         role="region"
         aria-label={label}
         tabIndex={0}
-        className="relative overflow-x-auto"
+        className="relative overflow-x-auto border-y border-line"
       >
         <table className="w-full">
-          <thead className="text-note text-quiet">
+          <thead className="bg-panel text-note text-quiet">
             <tr>
               {columns.map((c) => {
                 const { direction, content } = header(c);
@@ -99,7 +102,7 @@ export function Table<T>({
                     key={c.key}
                     scope="col"
                     aria-sort={direction}
-                    className={`px-3 py-2 font-medium whitespace-nowrap first:pl-0 last:pr-0 ${align(c)}`}
+                    className={`px-3 py-2 font-medium whitespace-nowrap ${direction ? "text-ink" : ""} ${align(c)}`}
                   >
                     {content}
                   </th>
@@ -109,12 +112,15 @@ export function Table<T>({
           </thead>
           <tbody>
             {shown.map((row) => (
-              <tr key={rowKey(row)} className="border-t border-line">
+              <tr
+                key={rowKey(row)}
+                className="group border-t border-line hover:bg-panel"
+              >
                 {columns.map((c, i) => {
                   const content = c.cell(row) ?? (
                     <span className="text-quiet">Not recorded</span>
                   );
-                  const look = `px-3 py-2 first:pl-0 last:pr-0 ${align(c)}`;
+                  const look = `px-3 py-2 ${align(c)} ${c.numeric ? "data" : ""} ${i === 0 ? "border-l-2 border-transparent group-hover:border-accent" : ""}`;
                   return i === 0 ? (
                     <th key={c.key} scope="row" className={look}>
                       {content}
@@ -149,7 +155,7 @@ export function Table<T>({
           >
             Next
           </Button>
-          <p role="status" className="text-quiet tabular-nums">
+          <p role="status" className="data text-note text-quiet">
             {rows.length > 0
               ? `${offset + 1}–${offset + rows.length} of ${total}`
               : `Nothing on this page. ${total} in total`}

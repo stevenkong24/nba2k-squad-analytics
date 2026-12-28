@@ -21,7 +21,7 @@ function contrast(a: string, b: string): number {
 }
 
 const surfaces = ["ground", "panel", "raised"];
-const text = ["ink", "quiet", "accent", "win", "loss", "danger"];
+const text = ["ink", "quiet", "accent", "prize", "win", "loss", "danger"];
 // WCAG AA asks 3:1 for control borders and chart marks.
 const marks = ["control", "series-1", "series-2", "series-3", "series-4"];
 
@@ -39,7 +39,16 @@ test.each(surfaces.flatMap((s) => marks.map((m) => [m, s] as const)))(
   },
 );
 
-test("dark text on accent buttons and the court floor meets WCAG AA", () => {
-  expect(contrast("on-accent", "floor")).toBeGreaterThanOrEqual(4.5);
-  expect(contrast("on-accent", "accent")).toBeGreaterThanOrEqual(4.5);
+test.each([
+  ["ink", "fill"],
+  ["ink", "floor"],
+  ["quiet", "floor"],
+  ["on-mark", "win"],
+])("%s text on %s meets WCAG AA", (t, s) => {
+  expect(contrast(t, s)).toBeGreaterThanOrEqual(4.5);
+});
+
+test("the main button and the current section stand out from the page", () => {
+  expect(contrast("fill", "ground")).toBeGreaterThanOrEqual(3);
+  expect(contrast("accent", "panel")).toBeGreaterThanOrEqual(3);
 });
