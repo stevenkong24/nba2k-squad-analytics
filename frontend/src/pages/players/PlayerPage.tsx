@@ -33,12 +33,13 @@ import { RecordLine, gamesLabel, wins } from "../../components/Record";
 import { metric, playerMetrics } from "../../metrics";
 import { useUrlState } from "../../urlState";
 import { Result } from "../games/parts";
-import { matchupLabel, Positions } from "./parts";
+import { Masthead, matchupLabel, Positions } from "./parts";
 
 export function PlayerPage() {
   const { playerId = "" } = useParams();
   const report = useReport<Person>(`players/${playerId}`);
   const dated = useDated();
+  const [params] = useUrlState();
   if (!report.data)
     return (
       <>
@@ -57,7 +58,7 @@ export function PlayerPage() {
     return (
       <div className="grid grid-cols-1 gap-6 py-6">
         {title}
-        <h1 className="text-title">{name}</h1>
+        <Masthead name={name} />
         <DateRange />
         <p className="text-quiet">No games in these dates.</p>
       </div>
@@ -77,17 +78,17 @@ export function PlayerPage() {
     );
   const inDates = (content: ReactNode) => (
     <>
-      <div className="grid gap-3">
-        <DateRange />
-        <RecordLine record={data.record} />
-      </div>
+      <DateRange />
       {content}
     </>
   );
   return (
     <div className="grid grid-cols-1 gap-6 py-6">
       {title}
-      <h1 className="text-title">{name}</h1>
+      <Masthead name={name}>
+        {/* The latest games ignore the dates, so a record for those dates would mislead there. */}
+        {params.get("view") !== "games" && <RecordLine record={data.record} />}
+      </Masthead>
       <Tabs
         label={name}
         keep={["from", "to", "metric"]}
@@ -116,7 +117,7 @@ export function PlayerPage() {
             content: inDates(
               <>
                 <section>
-                  <h2 className="text-section">Builds</h2>
+                  <h2 className="mb-3 text-section">Builds</h2>
                   <Table<Entry>
                     label="Builds"
                     rows={data.builds ?? []}

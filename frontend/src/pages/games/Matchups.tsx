@@ -215,7 +215,7 @@ function Row({
   ) => (
     <label
       key={key}
-      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-control px-3 has-checked:border-accent has-checked:bg-raised has-disabled:cursor-default has-focus-visible:outline-2 has-focus-visible:outline-accent"
+      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-control px-3 transition-colors hover:border-accent has-checked:border-accent has-checked:bg-raised has-disabled:cursor-default has-focus-visible:outline-2 has-focus-visible:outline-accent"
     >
       <input
         type="checkbox"

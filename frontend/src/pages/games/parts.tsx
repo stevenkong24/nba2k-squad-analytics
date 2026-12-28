@@ -19,11 +19,13 @@ export function useGame() {
 export function Result({ game }: { game: Game }) {
   const won = game.result === "win";
   return (
-    <span className="whitespace-nowrap tabular-nums">
-      <strong className={won ? "text-win" : "text-loss"}>
-        {won ? "Win" : "Loss"}
-      </strong>{" "}
-      {game.our_score}–{game.opponent_score}
+    <span className="tabular-nums">
+      <span className="whitespace-nowrap">
+        <strong className={won ? "text-win" : "text-loss"}>
+          {won ? "Win" : "Loss"}
+        </strong>{" "}
+        {game.our_score}–{game.opponent_score}
+      </span>
       {game.ended_early && (
         <span className="text-note text-quiet"> ended early</span>
       )}

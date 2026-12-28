@@ -155,9 +155,7 @@ function Picker({
 }) {
   return (
     <fieldset>
-      <legend className="text-section font-bold [font-stretch:78%]">
-        Pick a lineup
-      </legend>
+      <legend className="text-section figure">Pick a lineup</legend>
       <p className="text-note text-quiet">
         Bars show the likely win rate. The white mark is the adjusted rate used
         for ranking.
@@ -183,7 +181,7 @@ function Picker({
             onChange={() => onSelect(i)}
           />
           <span className="flex items-baseline justify-between gap-3">
-            <span className="flex flex-wrap gap-x-2.5 [font-stretch:85%]">
+            <span className="flex flex-wrap gap-x-2.5 [font-stretch:75%]">
               {names(l).map(([p, player]) => (
                 <span key={p}>
                   <span className="text-note text-quiet">{p}</span>{" "}
@@ -211,7 +209,7 @@ function Evidence({ lineup: l }: { lineup: Lineup }) {
   const ranked = l.adjusted !== null;
   return (
     <div aria-live="polite" className="mt-4 border-t border-line px-3 pt-4">
-      <p className="text-title font-bold [font-stretch:78%]">
+      <p className="text-title figure">
         {ranked
           ? `Won ${l.wins} of ${games} games`
           : `Only ${games} games, so not ranked`}
@@ -320,7 +318,7 @@ function Players() {
                 <th scope="row" className="py-2 text-left">
                   <a
                     href="#top"
-                    className="inline-flex min-h-7 items-center text-section font-bold underline decoration-control underline-offset-4 [font-stretch:78%] hover:decoration-accent"
+                    className="inline-flex min-h-7 items-center text-section figure underline decoration-control underline-offset-4 hover:decoration-accent"
                   >
                     {name}
                   </a>

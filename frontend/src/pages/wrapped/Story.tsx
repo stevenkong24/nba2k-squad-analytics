@@ -81,7 +81,7 @@ export function Story({ cards }: { cards: Card[] }) {
           </p>
           <h2 className="text-title">{card.title}</h2>
           <p
-            className={`mt-3 text-display font-extrabold tabular-nums [font-stretch:70%] ${card.result ? colour[card.result] : ""}`}
+            className={`mt-3 figure text-display ${card.result ? colour[card.result] : ""}`}
           >
             {card.figure}
           </p>

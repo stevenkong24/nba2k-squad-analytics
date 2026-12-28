@@ -124,7 +124,7 @@ export function BestBuilds() {
                     numeric: true,
                     cell: (b) =>
                       b.rating.overall === null ? undefined : (
-                        <span className="text-section font-semibold">
+                        <span className="figure text-section">
                           {show(b.rating.overall, "number")}
                         </span>
                       ),

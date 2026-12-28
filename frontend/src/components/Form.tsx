@@ -146,7 +146,7 @@ function Field({
         "aria-invalid": error !== undefined,
         "aria-describedby": notes.join(" ") || undefined,
         className:
-          "mt-1 min-h-11 w-full rounded-control border border-control bg-ground px-3 aria-invalid:border-danger",
+          "mt-1 min-h-11 w-full rounded-control border border-control bg-ground px-3 hover:border-accent aria-invalid:border-danger",
       })}
       {error && (
         <p id={`${id}-error`} className="mt-1 text-note text-danger">

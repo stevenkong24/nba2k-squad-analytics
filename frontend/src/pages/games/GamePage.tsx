@@ -50,13 +50,19 @@ function Details({ game, path }: { game: Game; path: string }) {
   const voided = game.voided_at !== null;
   return (
     <div className="grid grid-cols-1 gap-6 py-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-title">
-            <Result game={game} />
-            {game.opponent_name && ` against ${game.opponent_name}`}
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 border-b border-line pt-2 pb-6">
+        <div className="min-w-0">
+          <h1>
+            <span className="figure block text-[length:calc(var(--text-display)*0.8)] leading-none">
+              <Result game={game} />
+            </span>{" "}
+            {game.opponent_name && (
+              <span className="mt-1 block text-section wrap-anywhere">
+                against {game.opponent_name}
+              </span>
+            )}
           </h1>
-          <p className="text-quiet">
+          <p className="mt-2 text-quiet">
             {game.played_at &&
               `Played ${new Date(game.played_at).toLocaleString()}. `}
             Added {new Date(game.created_at).toLocaleString()}. {status(game)}.
@@ -90,8 +96,10 @@ function Details({ game, path }: { game: Game; path: string }) {
           }}
         />
       )}
-      {!voided && <Story id={game.id} />}
-      <Quarters game={game} />
+      <div className="grid grid-cols-1 gap-x-12 gap-y-6 xl:grid-flow-col xl:auto-cols-fr">
+        {!voided && <Story id={game.id} />}
+        <Quarters game={game} />
+      </div>
       {sides.map(({ side }) => (
         <BoxScore key={side} game={game} side={side} />
       ))}
@@ -184,8 +192,8 @@ function Quarters({ game }: { game: Game }) {
   if (length === 0)
     return <p className="text-quiet">The quarters were not recorded.</p>;
   return (
-    <section>
-      <h2 className="text-section">By quarter</h2>
+    <section className="min-w-0">
+      <h2 className="mb-3 text-section">By quarter</h2>
       <div className="max-w-xl">
         <Table
           label="Points by quarter"
@@ -217,8 +225,8 @@ function BoxScore({ game, side }: { game: Game; side: Side }) {
   if (Object.values(total).some((v) => v !== null))
     rows.push({ id: "total", stats: total });
   return (
-    <section>
-      <h2 className="text-section">{label}</h2>
+    <section className="min-w-0">
+      <h2 className="mb-3 text-section">{label}</h2>
       <Table
         label={label}
         rows={rows}
@@ -275,7 +283,7 @@ function History({ game, path }: { game: Game; path: string }) {
   });
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="text-section">
+      <h2 id={id} className="mb-3 text-section">
         History
       </h2>
       {history.data ? (

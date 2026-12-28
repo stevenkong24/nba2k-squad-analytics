@@ -79,7 +79,7 @@ export function BuildsPage() {
         <>
           <Link
             to={`/squads/${squad.id}/builds/${b.id}`}
-            className="inline-flex min-h-11 items-center text-section font-bold underline decoration-control underline-offset-4 [font-stretch:78%] hover:decoration-accent"
+            className="inline-flex min-h-11 items-center figure text-section underline decoration-control underline-offset-4 hover:decoration-accent"
           >
             {b.nickname}
           </Link>

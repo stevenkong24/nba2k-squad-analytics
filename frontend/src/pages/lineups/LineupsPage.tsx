@@ -1,3 +1,4 @@
+import { Rank } from "../players/parts";
 import { useState } from "react";
 import { useOutletContext } from "react-router";
 
@@ -81,7 +82,7 @@ export function LineupsPage() {
               key: "rank",
               label: "Rank",
               numeric: true,
-              cell: (l: LineupEntry) => l.rank,
+              cell: (l: LineupEntry) => <Rank>{l.rank}</Rank>,
             },
           ]
         : []),

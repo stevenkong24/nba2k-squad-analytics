@@ -258,7 +258,7 @@ function SideBySide({
 
 function Members({ items, names }: { items: LineupEntry[]; names: Names }) {
   return (
-    <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
       {items.map((l, n) => (
         <div key={l.id}>
           <h3>

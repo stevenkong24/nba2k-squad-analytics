@@ -12,6 +12,10 @@ export const down = (v: number, ticks: number[]) => {
   return (1 - (v - bottom) / ((ticks.at(-1) ?? 1) - bottom)) * 100;
 };
 
+/** The mark of a point. The chosen one is a larger ring, so it doesn't rest on colour. */
+export const markLook = (chosen: boolean) =>
+  `absolute -translate-1/2 rounded-full transition-[width,height] duration-150 ${chosen ? "z-1 size-3.5 border-3 bg-ground" : "size-1.5 border-3"}`;
+
 /** The axes of a chart over time, and the choice of one point by pointer, touch or arrow keys. */
 export function Plot({
   label,
@@ -56,7 +60,7 @@ export function Plot({
     >
       <div
         aria-hidden="true"
-        className="relative h-56 w-14 text-right text-note text-quiet tabular-nums"
+        className="data relative h-56 w-14 text-right text-note text-quiet"
       >
         {ticks.map((t) => (
           <span
@@ -71,7 +75,7 @@ export function Plot({
         ))}
       </div>
       <div
-        className="relative h-56 touch-pan-y has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+        className="group relative h-56 cursor-crosshair touch-pan-y has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
         onPointerMove={move}
         onPointerDown={move}
       >
@@ -97,7 +101,8 @@ export function Plot({
           <path
             d={`M${across(index, count)} 0V100`}
             vectorEffect="non-scaling-stroke"
-            stroke="var(--color-control)"
+            stroke="var(--color-accent)"
+            className="opacity-60 transition-opacity duration-150 group-hover:opacity-100 group-has-focus-visible:opacity-100"
           />
           {lines}
         </svg>
@@ -120,9 +125,9 @@ export function Plot({
         aria-hidden="true"
         className="mt-1 flex justify-between gap-4 text-note text-quiet"
       >
-        <span>{first}</span>
+        <span className="data">{first}</span>
         <span>{middle}</span>
-        <span>{last}</span>
+        <span className="data">{last}</span>
       </div>
     </div>
   );

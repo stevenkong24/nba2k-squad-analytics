@@ -41,10 +41,10 @@ export function ByPlayer({ builds }: { builds: SquadBuild[] }) {
       query={query}
     >
       {() => (
-        <div className="mt-4 grid grid-cols-1 gap-x-12 gap-y-9 lg:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-x-12 gap-y-9 xl:grid-cols-2">
           {players.map(([id, name]) => (
             <section key={id} className="min-w-0">
-              <h3 className="text-section font-semibold">
+              <h3 className="figure text-section">
                 <SquadLink to={`players/${id}`}>{name}</SquadLink>
               </h3>
               <Table<Row>
@@ -129,7 +129,7 @@ export function ByPlayer({ builds }: { builds: SquadBuild[] }) {
 function Rating({ rated }: { rated: BuildRating | undefined }) {
   if (rated && rated.rank !== null && rated.rating.overall !== null)
     return (
-      <span className="text-section font-semibold">
+      <span className="figure text-section">
         {show(rated.rating.overall, "number")}
       </span>
     );

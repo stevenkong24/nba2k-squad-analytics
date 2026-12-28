@@ -1,47 +1,71 @@
 @import "tailwindcss";
 @import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
 
 /* docs/design-system.md explains every token. Tailwind's own palette is removed, so only these colours exist. */
 @theme {
   --color-*: initial;
-  --color-ground: #121314;
-  --color-panel: #1b1d1f;
-  --color-raised: #272a2d;
-  --color-line: #3a3e42;
-  --color-control: #848c92;
-  --color-ink: #f3f1ec;
-  --color-quiet: #b0b5b7;
-  --color-accent: #f5c266;
-  --color-on-accent: #121314;
-  --color-win: #45b8e8;
-  --color-loss: #ff8f73;
-  --color-danger: #ff9c9c;
-  --color-floor: #c58a49;
-  --color-floor-seam: #b47b3d;
-  --color-floor-line: #f8ead3;
-  --color-floor-paint: #1f4a73;
-  --color-series-1: #f5c266;
-  --color-series-2: #45b8e8;
-  --color-series-3: #9a6cf0;
-  --color-series-4: #f3f1ec;
+  --color-ground: #0b0d12;
+  --color-panel: #161a22;
+  --color-raised: #262c38;
+  --color-line: #3a4150;
+  --color-control: #949cab;
+  --color-ink: #fbf7ee;
+  --color-quiet: #bdc2cc;
+  --color-accent: #e6c88a;
+  --color-on-mark: #0b0d12;
+  --color-win: #3ddc84;
+  --color-loss: #ff6b6b;
+  --color-danger: #ffa3ad;
+  --color-floor: #1b202a;
+  --color-floor-seam: #222834;
+  --color-floor-line: #98a0ae;
+  --color-floor-paint: #2f3645;
+  --color-series-1: #e6c88a;
+  --color-series-2: #a88bff;
+  --color-series-3: #d0803c;
+  --color-series-4: #ffffff;
 
   --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-data: "JetBrains Mono Variable", ui-monospace, monospace;
 
   --text-*: initial;
   --text-note: 0.8125rem;
   --text-note--line-height: 1.4;
   --text-body: 0.9375rem;
   --text-body--line-height: 1.5;
-  --text-section: 1.125rem;
-  --text-section--line-height: 1.3;
-  --text-title: 1.75rem;
-  --text-title--line-height: 1.15;
-  --text-display: clamp(3.25rem, 15vw, 7rem);
-  --text-display--line-height: 0.95;
+  --text-value: 1.0625rem;
+  --text-value--line-height: 1.4;
+  --text-section: 1.375rem;
+  --text-section--line-height: 1.2;
+  --text-title: 2.125rem;
+  --text-title--line-height: 1.05;
+  --text-display: clamp(4rem, 17vw, 8.5rem);
+  --text-display--line-height: 0.86;
 
   --radius-*: initial;
   --radius-mark: 2px;
   --radius-control: 4px;
+}
+
+/* Prominent numbers and names: as narrow as the typeface goes. */
+@utility figure {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  font-stretch: 62%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Statistical data: every digit has the same width. Words inside it keep the normal typeface. */
+@utility data {
+  font-family: var(--font-data);
+  font-stretch: 100%;
+  letter-spacing: -0.03em;
+  & :is(.text-note, .text-quiet) {
+    font-family: var(--font-sans);
+    letter-spacing: 0;
+  }
 }
 
 @layer base {
@@ -57,14 +81,27 @@
   }
   h1,
   h2 {
-    font-stretch: 78%;
+    font-stretch: 62%;
     font-weight: 700;
+    letter-spacing: 0.005em;
     text-wrap: balance;
   }
   /* Narrow, equal-width digits keep dense columns aligned. */
   table {
     font-stretch: 88%;
     font-variant-numeric: tabular-nums;
+  }
+  a,
+  button,
+  summary,
+  select,
+  input,
+  tr {
+    transition:
+      color 150ms,
+      background-color 150ms,
+      border-color 150ms,
+      text-decoration-color 150ms;
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);

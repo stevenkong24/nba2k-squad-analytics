@@ -2,7 +2,7 @@ import { drawn } from "./TrendChart";
 
 /**
  * A line without axes beside the number it belongs to, so a screen reader skips it. It always includes zero, and a missing
- * value interrupts it.
+ * value interrupts it. The dot is the latest value.
  */
 export function SmallLine({
   values,
@@ -20,6 +20,7 @@ export function SmallLine({
   const y = (v: number) => (1 - (v - low) / (high - low || 1)) * 100;
   const path = drawn(values, x, y).replace(/M[\d.]+ [\d.]+/g, "$&h0"); // a lone value becomes a dot
   if (path === "") return null;
+  const latest = values.at(-1) ?? null;
   return (
     <svg
       aria-hidden="true"
@@ -42,6 +43,15 @@ export function SmallLine({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      {latest !== null && (
+        <path
+          d={`M${x(values.length - 1)} ${y(latest)}h0`}
+          vectorEffect="non-scaling-stroke"
+          stroke="var(--color-ink)"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+      )}
     </svg>
   );
 }

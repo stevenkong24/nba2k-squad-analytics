@@ -57,7 +57,7 @@ export function WinsAndLosses({ data }: { data: Outcomes }) {
           {count(data.lost.record.games, "loss", "losses")}, number on the right
         </li>
       </ul>
-      <div className="mt-4 grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-x-12 gap-y-6 2xl:grid-cols-2">
         {groups.map((g) => (
           <Dots key={g.title} title={g.title} keys={g.keys} data={data} />
         ))}

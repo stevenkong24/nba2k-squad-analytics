@@ -91,7 +91,7 @@ function Page({
       </>
     );
   return (
-    <div className="flex min-h-[calc(100dvh-8.5rem)] flex-col">
+    <div className="flex min-h-[calc(100dvh-8.5rem)] flex-col pt-4 lg:min-h-[calc(100dvh-2.5rem)]">
       <title>{`${heading} – NBA 2K Squad Analytics`}</title>
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 pb-2">
         <h1 className="text-section">{heading}</h1>

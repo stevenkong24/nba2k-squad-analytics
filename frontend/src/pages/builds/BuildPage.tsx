@@ -27,8 +27,9 @@ import { Tabs } from "../../components/Tabs";
 import { orderNote, RecordLine } from "../../components/Record";
 import { buildMetrics, defenceMetrics, metric } from "../../metrics";
 import { readOnly } from "../../published/mode";
+import { useUrlState } from "../../urlState";
 import { Screenshots } from "../import/review";
-import { matchupLabel, Positions } from "../players/parts";
+import { Masthead, matchupLabel, Positions, Rank } from "../players/parts";
 import { feet } from "./convert";
 import { GameLog } from "./GameLog";
 import { useAttributes } from "./queries";
@@ -42,6 +43,7 @@ export function BuildPage() {
   });
   const report = useReport<Person>(`builds/${buildId}`);
   const dated = useDated();
+  const [params] = useUrlState();
   const b = build.data;
   if (!b)
     return (
@@ -58,10 +60,7 @@ export function BuildPage() {
     <>
       <DateRange />
       {report.data && report.data.data.record.games > 0 ? (
-        <>
-          <RecordLine record={report.data.data.record} />
-          {content(report.data)}
-        </>
+        content(report.data)
       ) : (
         <Section title="Games" query={report}>
           {() =>
@@ -81,10 +80,10 @@ export function BuildPage() {
   return (
     <div className="grid grid-cols-1 gap-6 py-6">
       <title>{`${b.nickname} – NBA 2K Squad Analytics`}</title>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-title">{b.nickname}</h1>
-          <p className="text-quiet">
+      <Masthead
+        name={b.nickname}
+        facts={
+          <p>
             {report.data && (
               <>
                 <PlayerLink names={report.data.names} id={b.player_id} />
@@ -93,13 +92,20 @@ export function BuildPage() {
             )}
             {b.position} build{b.archived_at && ", archived"}
           </p>
-        </div>
+        }
+      >
+        {/* The attributes don't rest on games. */}
+        {params.get("view") !== "attributes" &&
+          report.data &&
+          report.data.data.record.games > 0 && (
+            <RecordLine record={report.data.data.record} />
+          )}
         {!readOnly && !b.archived_at && (
           <LinkButton to={`/squads/${squad.id}/builds/${b.id}/edit`}>
             Edit
           </LinkButton>
         )}
-      </div>
+      </Masthead>
       <Tabs
         label={b.nickname}
         keep={["from", "to", "metric"]}
@@ -169,7 +175,7 @@ function Compatibility({
   return (
     <section>
       <h2 className="text-section">Teammates' builds</h2>
-      <p className="max-w-prose text-note text-quiet">
+      <p className="mb-3 max-w-prose text-note text-quiet">
         How this build did next to each other build. {orderNote}
       </p>
       {(data.compatibility ?? []).length === 0 ? (
@@ -190,7 +196,11 @@ function Compatibility({
               label: "Rank",
               numeric: true,
               cell: (p) =>
-                p.rank ?? <span className="text-quiet">Not ranked</span>,
+                p.rank === null ? (
+                  <span className="text-quiet">Not ranked</span>
+                ) : (
+                  <Rank>{p.rank}</Rank>
+                ),
             },
             ...recordColumns<Pair>((p) => p.record),
           ]}
@@ -221,9 +231,12 @@ function Defence({ buildId }: { buildId: string }) {
               assumed, {item.coverage.unavailable} unavailable.{" "}
               <SquadLink to="defence">All matchups</SquadLink>
             </p>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 xl:grid-cols-5">
               {defenceMetrics.map((key) => (
-                <div key={key} className="border-t border-line pt-1">
+                <div
+                  key={key}
+                  className="border-t border-line pt-1 transition-colors hover:border-accent"
+                >
                   <dt className="text-note text-quiet">{metric(key).label}</dt>
                   <dd>
                     {item.metrics[key] && (
@@ -261,7 +274,7 @@ function Specifications({ build }: { build: Build }) {
           className="flex justify-between gap-4 border-t border-line py-1"
         >
           <dt className="text-quiet">{label}</dt>
-          <dd className="tabular-nums">
+          <dd className="data">
             {value ?? <span className="text-quiet">Not recorded</span>}
           </dd>
         </div>
@@ -271,7 +284,7 @@ function Specifications({ build }: { build: Build }) {
   return (
     <Section title="Body and attributes" query={attributes}>
       {({ items }) => (
-        <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
           <div>
             <h3 className="font-semibold">Body</h3>
             {list(facts)}

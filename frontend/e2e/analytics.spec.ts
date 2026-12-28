@@ -6,7 +6,7 @@ import { people, season } from "./season";
 test("every analytics page works on real games, on a desktop and a phone", async ({
   page,
 }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000); // about 145 seconds on a slow computer
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const { squad, players, builds } = await season(page, 7);
