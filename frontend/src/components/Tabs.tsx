@@ -33,7 +33,7 @@ export function Tabs({
               <Link
                 to={to(view)}
                 aria-current={view === current?.view ? "page" : undefined}
-                className="-mb-px flex min-h-11 items-center border-b-2 border-transparent text-quiet hover:text-ink hover:border-control aria-[current]:border-accent aria-[current]:font-semibold aria-[current]:text-ink"
+                className="-mb-px flex min-h-11 items-center border-b-2 border-transparent forced-colors:not-aria-[current]:border-[Canvas] text-quiet hover:text-ink hover:border-control aria-[current]:border-accent aria-[current]:font-semibold aria-[current]:text-ink"
               >
                 {label}
               </Link>

@@ -28,7 +28,7 @@ function SectionLinks({ squad }: { squad: Squad }) {
         // An address may end in a slash, and the Overview is current only when both agree.
         to={`/squads/${squad.id}${path || pathname.endsWith("/") ? `/${path}` : ""}`}
         end={path === ""}
-        className="group flex min-h-11 items-center gap-3 border-l-3 border-transparent px-4 text-quiet hover:bg-raised hover:text-ink aria-[current]:border-accent aria-[current]:bg-raised aria-[current]:font-semibold aria-[current]:text-ink"
+        className="group flex min-h-11 items-center gap-3 border-l-3 border-transparent focus-visible:-outline-offset-2 forced-colors:not-aria-[current]:border-[Canvas] px-4 text-quiet hover:bg-raised hover:text-ink aria-[current]:border-accent aria-[current]:bg-raised aria-[current]:font-semibold aria-[current]:text-ink"
       >
         <span className="group-aria-[current]:text-accent">
           <Icon name={path} />

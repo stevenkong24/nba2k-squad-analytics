@@ -32,7 +32,7 @@ Put the evidence for a choice directly under the control that changes it.
 | `fill` | Electric cobalt: the main button. Too dark for text or marks on slate |
 | `prize` | Muted champagne: ranks, ratings that rank, and the hall of fame. Never the only sign of a rank |
 | `on-mark` | Text on a light mark |
-| `win`, `loss` | Results |
+| `win`, `loss` | Results: warm gold and coral. No greens, because they clash with the cobalt |
 | `danger` | Errors and destructive actions |
 | `floor`, `floor-seam`, `floor-line`, `floor-paint` | The drawn court only |
 | `series-1` to `series-4` | Chart lines, one per player or build |

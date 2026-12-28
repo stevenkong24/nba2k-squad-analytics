@@ -30,7 +30,7 @@ has a reason to exist. Numbers, formulas, rules, wording and addresses stay as t
 - **Frame:** a slate rail on the left from 1024 pixels, with an icon and a label for each section. The current section has a cobalt edge. Below that width the
   menu stays.
 - **Cobalt twice:** electric cobalt is too dark for text on slate, so it fills buttons and marks, and a lighter tint of it is for links and text.
-- **Win and loss** keep colours of their own, sea green and coral, because cobalt means "selected". Filled and outlined still tell them apart.
+- **Win and loss** keep colours of their own, warm gold and coral, because cobalt means "selected". (Sea green was tried first; the owner found that it clashed with the blue.) Filled and outlined still tell them apart.
 - **Type:** Archivo at its narrowest for figures and headings. JetBrains Mono for tables and values. Sentence case, no labels above headings.
 - **Overview:** the record at display size with the last ten games in one band, the four main numbers in one divided strip, then players, builds and goals
   beside the lineup on its court.

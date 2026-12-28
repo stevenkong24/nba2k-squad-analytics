@@ -87,7 +87,7 @@ export function OverviewPage() {
             <TopGoals />
           </div>
           {/* The lineup stays in view beside the longer column. */}
-          <div className="min-w-0 xl:sticky xl:top-6 xl:self-start xl:border-l xl:border-line xl:pl-10">
+          <div className="min-w-0 xl:top-6 [@media(min-width:80rem)_and_(min-height:44rem)]:sticky xl:self-start xl:border-l xl:border-line xl:pl-10">
             <Lineups />
           </div>
         </div>
@@ -143,9 +143,11 @@ function Summary({
   const margin = o.metrics.margin?.value ?? null;
   return (
     <>
-      <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-[minmax(min-content,2fr)_minmax(0,3fr)]">
         <section aria-label="Record" className="lg:pr-8">
-          <p className="figure text-display">{wins(o.record)}</p>
+          <p className="figure text-display whitespace-nowrap">
+            {wins(o.record)}
+          </p>
           <p className="mt-5 text-quiet">
             <SquadLink to="games">{gamesLabel(o.record.games)}</SquadLink>
             {margin !== null && `, ${show(margin, "signed")} points a game`}.

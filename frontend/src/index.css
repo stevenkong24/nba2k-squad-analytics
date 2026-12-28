@@ -5,27 +5,27 @@
 /* docs/design-system.md explains every token. Tailwind's own palette is removed, so only these colours exist. */
 @theme {
   --color-*: initial;
-  --color-ground: #0a1120;
-  --color-panel: #141d30;
-  --color-raised: #212d45;
-  --color-line: #2c3a55;
-  --color-control: #7c8aa5;
-  --color-ink: #f5efe2;
-  --color-quiet: #a9b4c8;
-  --color-accent: #8aabff;
-  --color-fill: #2456f0;
-  --color-prize: #dcc79c;
-  --color-on-mark: #0a1120;
-  --color-win: #5ccfae;
-  --color-loss: #ff9478;
-  --color-danger: #ffa0a8;
-  --color-floor: #1c2a45;
-  --color-floor-seam: #24344f;
-  --color-floor-line: #8d99b0;
-  --color-floor-paint: #1c3a8f;
-  --color-series-1: #6f98ff;
-  --color-series-2: #dcc79c;
-  --color-series-3: #d46a8c;
+  --color-ground: #060a13;
+  --color-panel: #111a2c;
+  --color-raised: #22304c;
+  --color-line: #35445f;
+  --color-control: #8f9db8;
+  --color-ink: #fbf7ee;
+  --color-quiet: #bcc5d6;
+  --color-accent: #9bb6ff;
+  --color-fill: #2a55ee;
+  --color-prize: #e2cda0;
+  --color-on-mark: #060a13;
+  --color-win: #ffc64d;
+  --color-loss: #ff7f74;
+  --color-danger: #ffa3ad;
+  --color-floor: #162034;
+  --color-floor-seam: #1d2940;
+  --color-floor-line: #93a0b8;
+  --color-floor-paint: #263654;
+  --color-series-1: #7b9fff;
+  --color-series-2: #ffc64d;
+  --color-series-3: #e0709a;
   --color-series-4: #ffffff;
 
   --font-sans: "Archivo Variable", system-ui, sans-serif;
