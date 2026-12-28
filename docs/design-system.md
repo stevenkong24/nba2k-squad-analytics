@@ -76,9 +76,9 @@ pixels. It is for the record on the Overview, the name or score on a player, bui
 
 ## Charts
 
-- The Overview answers in this order: the record, the last ten games, the four main numbers, players, best builds, goals and the lineup. Details are one click
-  away. On a computer the lineup stands beside the players, builds and goals.
-- Builds opens with each player's own builds, and Records with the closest milestones and one line for each record. A build without a rank shows the games
+- The Overview answers in this order: the record, the last ten games, the four main numbers, players, best builds, the lineup and goals. Details are one click
+  away. On a wide screen the lineup and goals stand beside the players and builds.
+- Builds opens with each player's own builds, and Records with the closest milestones and one holder for each record; other tied games open with a click, and everybody who shares the record is named. A build without a rank shows the games
   it still needs instead of its rating wherever it stands beside ranked ones.
 - A chart is only for change over time (`TrendChart`, `PlayersChart`, `SmallLine`) and for wins against losses (`WinsAndLosses`, on *Results*). Use a table for the rest.
 - Wins against losses is a dot chart: a filled dot for wins, an outlined ring for losses, and both numbers written beside them. Percentages and
@@ -108,7 +108,7 @@ In `frontend/src/components/`. Use these before writing a new one.
 | `Section` | A part of a page with its own request. Its failure leaves the rest usable |
 | `RecordLine`, `recordColumns` | A record in words, or as table columns |
 | `Tabs` | The parts of a long page. Only the chosen one loads |
-| `MetricList`, `Trend` | All metrics of a subject, each opening its trend. Keep the two on one tab |
+| `MetricList`, `MetricGroups`, `Trend` | All metrics of a team or lineup; those of a player or build, with the main five large and the rest in groups (`grouped` in `metrics.ts`); and the trend that each name opens. Keep a list and its trend on one tab |
 | `TrendChart` | One metric of one subject over time |
 | `PlayersChart` | One metric of several players over time, matched by game. Never two metrics, because they don't share a scale |
 | `Plot` | The axes and the slider that both charts share |

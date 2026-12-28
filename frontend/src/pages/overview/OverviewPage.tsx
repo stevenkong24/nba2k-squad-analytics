@@ -84,11 +84,10 @@ export function OverviewPage() {
           <div className="grid grid-cols-1 content-start gap-10">
             <Players />
             <BestBuilds />
-            <TopGoals />
           </div>
-          {/* The lineup stays in view beside the longer column. */}
-          <div className="min-w-0 xl:top-6 [@media(min-width:80rem)_and_(min-height:44rem)]:sticky xl:self-start xl:border-l xl:border-line xl:pl-10">
+          <div className="grid min-w-0 grid-cols-1 content-start gap-10 xl:border-l xl:border-line xl:pl-10">
             <Lineups />
+            <TopGoals />
           </div>
         </div>
       )}
@@ -144,36 +143,43 @@ function Summary({
   return (
     <>
       <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-[minmax(min-content,2fr)_minmax(0,3fr)]">
-        <section aria-label="Record" className="lg:pr-8">
+        <section
+          aria-label="Record"
+          className="lg:flex lg:flex-col lg:justify-between lg:pr-8"
+        >
           <p className="figure text-display whitespace-nowrap">
             {wins(o.record)}
           </p>
-          <p className="mt-5 text-quiet">
-            <SquadLink to="games">{gamesLabel(o.record.games)}</SquadLink>
-            {margin !== null && `, ${show(margin, "signed")} points a game`}.
-            {o.streak && ` ${streakText(o.streak)}`}
-          </p>
-          {children}
-          <Notes guests={o.guest_games} early={o.ended_early_games} />
-          {o.conflict_game_ids.length > 0 && (
-            <details className="mt-1">
-              <summary className="inline-flex min-h-11 cursor-pointer items-center text-accent underline underline-offset-4">
-                In {gamesLabel(o.conflict_game_ids.length)} the players' rows
-                don't add up to the team's total
-              </summary>
-              <p className="max-w-prose text-quiet">
-                The total on the screen is used. Check these games for a reading
-                mistake.
-              </p>
-              <ul>
-                {o.conflict_game_ids.map((id, i) => (
-                  <li key={id}>
-                    <SquadLink to={`games/${id}`}>Check game {i + 1}</SquadLink>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
+          <div>
+            <p className="mt-5 text-quiet">
+              <SquadLink to="games">{gamesLabel(o.record.games)}</SquadLink>
+              {margin !== null && `, ${show(margin, "signed")} points a game`}.
+              {o.streak && ` ${streakText(o.streak)}`}
+            </p>
+            {children}
+            <Notes guests={o.guest_games} early={o.ended_early_games} />
+            {o.conflict_game_ids.length > 0 && (
+              <details className="mt-1">
+                <summary className="inline-flex min-h-11 cursor-pointer items-center text-accent underline underline-offset-4">
+                  In {gamesLabel(o.conflict_game_ids.length)} the players' rows
+                  don't add up to the team's total
+                </summary>
+                <p className="max-w-prose text-quiet">
+                  The total on the screen is used. Check these games for a
+                  reading mistake.
+                </p>
+                <ul>
+                  {o.conflict_game_ids.map((id, i) => (
+                    <li key={id}>
+                      <SquadLink to={`games/${id}`}>
+                        Check game {i + 1}
+                      </SquadLink>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
         </section>
         <LastGames games={o.form} />
       </div>

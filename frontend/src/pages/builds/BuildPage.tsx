@@ -11,7 +11,7 @@ import {
 import { api, type Build, type Ingestion, type Squad } from "../../api/client";
 import {
   BuildLink,
-  MetricList,
+  MetricGroups,
   PlayerLink,
   recordColumns,
   SquadLink,
@@ -116,8 +116,8 @@ export function BuildPage() {
             content: withGames(({ data }) => (
               <>
                 <section>
-                  <h2 className="mb-2 text-section">Performance</h2>
-                  <MetricList
+                  <h2 className="mb-3 text-section">Performance</h2>
+                  <MetricGroups
                     values={data.metrics}
                     games={data.record.games}
                     keys={buildMetrics}

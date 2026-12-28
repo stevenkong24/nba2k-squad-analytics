@@ -14,7 +14,7 @@ import {
   BuildLink,
   Difference,
   metricFilter,
-  MetricList,
+  MetricGroups,
   PlayerLink,
   recordColumns,
   SquadLink,
@@ -99,8 +99,8 @@ export function PlayerPage() {
             content: inDates(
               <>
                 <section>
-                  <h2 className="mb-2 text-section">Career averages</h2>
-                  <MetricList
+                  <h2 className="mb-3 text-section">Career averages</h2>
+                  <MetricGroups
                     values={data.metrics}
                     games={data.record.games}
                     keys={playerMetrics}
