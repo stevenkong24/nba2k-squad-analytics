@@ -22,7 +22,7 @@
 - [x] **4. Charts** (`Plot`, `TrendChart`, `PlayersChart`, `SmallLine`), second agent.
 - [x] **5. Player, build and game pages** (`pages/players`, `pages/builds`, `pages/games`), second agent.
 - [x] **6. Other pages:** replace one-off looks that contradict the foundation; check screenshots.
-- [ ] **7. Docs and all checks:** design system, decision 29, `make check`, browser tests.
+- [x] **7. Docs and all checks:** design system, decision 29, `make check`, browser tests.
 
 ## Review focus
 
