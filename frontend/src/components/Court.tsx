@@ -3,8 +3,8 @@ type Spot = [x: number, y: number];
 /** Where each position usually stands, as percentages of the drawn half-court. */
 const spots: Record<string, Spot> = {
   PG: [50, 12],
-  SG: [84, 36],
-  SF: [16, 36],
+  SG: [82, 36],
+  SF: [18, 36],
   PF: [25, 74],
   C: [66, 78],
 };

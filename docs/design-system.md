@@ -1,6 +1,6 @@
 # Design system
 
-**Status:** approved by the owner on 2026-12-19 (#66). To see the sample screen, run `make web` and
+**Status:** palette and direction chosen by the owner on 2026-12-28 (#168); it replaces the look of #66. To see the sample screen, run `make web` and
 open `/design-sample.html`. Its numbers are invented, and it is not part of the production build.
 
 The tokens live in `frontend/src/index.css`. Tailwind's own colours, text sizes and corner radii are switched off, so a
@@ -10,7 +10,8 @@ page cannot use anything else by accident.
 
 The **court** is the main visual. Picking a lineup moves its players to their positions on a half-court, so the choice and
 its result are seen together. The fifth slot shows the AI player with a dashed outline, because it is left out of squad
-totals. Everything else stays dark and plain. Use the court only where a lineup is the subject. The
+totals. It presents lineups and is never decoration. Everything else is midnight navy with
+slate sections, divided by lines instead of cards. The
 overview always shows it: empty until four players have a game together, then with the most used lineup even when it is too early to rank.
 
 Numbers are **plain**. A win rate is won–lost and a percentage, without a prediction of the true rate. The number of games stands once, with
@@ -22,11 +23,15 @@ Put the evidence for a choice directly under the control that changes it.
 
 | Token | Use |
 |---|---|
-| `ground`, `panel`, `raised` | Page, table, hover or selection |
+| `ground` | Midnight navy: the page |
+| `panel`, `raised` | Slate: navigation, table headings and data sections; hover or selection |
 | `line` | Decorative dividers only |
 | `control` | Borders of inputs and dashed outlines |
 | `ink`, `quiet` | Main text, supporting text |
-| `accent` | Links, current section, focus, main button. Never a result |
+| `accent` | Light cobalt: links, current section or tab, focus. Never a result |
+| `fill` | Electric cobalt: the main button. Too dark for text or marks on slate |
+| `prize` | Muted champagne: ranks, ratings that rank, and the hall of fame. Never the only sign of a rank |
+| `on-mark` | Text on a light mark |
 | `win`, `loss` | Results |
 | `danger` | Errors and destructive actions |
 | `floor`, `floor-seam`, `floor-line`, `floor-paint` | The drawn court only |
@@ -49,21 +54,27 @@ The four series colours were chosen by simulating protanopia, deuteranopia and t
 
 ## Type
 
-One typeface, Archivo (OFL licence), served from our own files. Its width is adjustable: headings,
-player names and tables are narrow, and body text is normal. Digits in tables have equal widths.
+Two typefaces, both with the OFL licence and served from our own files.
 
-Sizes: `note` 13, `body` 15, `section` 18, `title` 28 pixels at the default browser setting. `display` grows with the screen from 52 to 112 pixels, and is only for the one figure of a Season Wrapped card and for the record on the Overview. Use sentence case.
+| Utility | Use |
+|---|---|
+| `figure` | Archivo at its narrowest: prominent numbers and names. Headings look the same without it |
+| `data` | JetBrains Mono: statistics in tables and lists. `Table` sets it for numeric columns; notes inside it keep Archivo |
+
+Sizes: `note` 13, `body` 15, `value` 17, `section` 22, `title` 34 pixels at the default browser setting. `display` grows with the screen from 64 to 136
+pixels. It is for the record on the Overview, the name or score on a player, build or game page, and the figure of a Season Wrapped card. Use sentence case.
 
 ## Layout
 
 - Spacing uses Tailwind's 4-pixel steps. Table cells have 12 by 8 pixels of padding.
-- Navigation is one row across the top. It folds into a menu below 1024 pixels.
+- Navigation is a slate rail on the left, with an `Icon` and a name for each section. The current one has a cobalt edge. Below 1024 pixels it is a menu.
+- The rail takes 208 pixels, so columns that need room start at `xl`, not `lg`.
 - A long page is split with `Tabs`: links in a `nav` with the tab in the address (`?view=`). Controls that a tab uses stand inside it, and what
   they chose stays when the tab changes. A link to a list opens its tab, such as `players?view=roster`.
-- Prefer tables. Do not put sections in cards. Corners are 2 pixels on marks and 4 on controls.
+- Prefer tables. Do not put sections in cards; divide them with `line`. Corners are 2 pixels on marks and 4 on controls.
 - Controls are at least 44 pixels high.
 - Wide tables scroll inside their own focusable region; the page itself never scrolls sideways.
-- Focus is a 2-pixel accent outline. Animation is off when the system asks for reduced motion.
+- Focus is a 2-pixel accent outline. Motion only answers an action or shows a change, and is off when the system asks for reduced motion.
 
 ## Charts
 
@@ -105,6 +116,8 @@ In `frontend/src/components/`. Use these before writing a new one.
 | `Plot` | The axes and the slider that both charts share |
 | `SmallLine` | The last ten games beside a number, without axes. Hidden from screen readers |
 | `Court` | A lineup on the floor |
+| `Icon` | The mark of a section, always beside its name |
+| `Masthead`, `Rank` | In `pages/players/parts.tsx`: the head of a player or build page, and a place in a ranking |
 | `Loading`, `Failure`, `Notice`, `Success` | Page states |
 
 Filters, sorting and the page offset live in the address through `useUrlState`, so links and the back button restore them.

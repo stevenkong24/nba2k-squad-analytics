@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import {
   buildName,
   playerName,
@@ -23,6 +25,40 @@ import { Table, type Column } from "../../components/Table";
 import { orderNote, gamesLabel } from "../../components/Record";
 import { metric, playerMetrics } from "../../metrics";
 
+/** The name a page is about, as large as it fits, with its facts and record beside it. */
+export function Masthead({
+  name,
+  facts,
+  children,
+}: {
+  name: string;
+  facts?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 pt-2">
+      <div className="min-w-0">
+        <h1
+          className={`figure wrap-anywhere ${name.length > 10 ? "text-[length:calc(var(--text-display)*0.55)] leading-none" : "text-display"}`}
+        >
+          {name}
+        </h1>
+        {facts && <div className="mt-2 text-quiet">{facts}</div>}
+      </div>
+      {children && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-line empty:hidden sm:border-l sm:pl-5">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A place in a ranking. */
+export const Rank = ({ children }: { children: ReactNode }) => (
+  <span className="figure text-section text-prize">{children}</span>
+);
+
 /** Whom matchup numbers rest on. Shown beside every one of them. */
 export const matchupLabel = (c: Coverage) =>
   `${c.confirmed} confirmed, ${c.assumed} assumed. Points scored minus points by the player guarded; help defence isn't visible, so it doesn't judge one defender.`;
@@ -31,7 +67,7 @@ export function Positions({ positions }: { positions: Person["positions"] }) {
   return (
     <section>
       <h2 className="text-section">Positions played</h2>
-      <p className="max-w-prose text-note text-quiet">
+      <p className="mb-3 max-w-prose text-note text-quiet">
         Where the player stood in the game. The build's own position can differ.
       </p>
       <Table
@@ -169,7 +205,7 @@ export function Ranking({
                     numeric: true,
                     sort: "ascending",
                     value: (e) => e.rank,
-                    cell: (e) => e.rank,
+                    cell: (e) => <Rank>{e.rank}</Rank>,
                   },
                   ...columns(names).slice(1),
                 ]}

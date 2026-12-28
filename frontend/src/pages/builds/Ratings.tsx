@@ -4,6 +4,7 @@ import { show } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table, type Column } from "../../components/Table";
 import { gamesLabel, wins } from "../../components/Record";
+import { Rank } from "../players/parts";
 import { metric } from "../../metrics";
 
 const parts: Record<
@@ -49,7 +50,7 @@ export function Ratings({
       value: (b) => b.rating.overall,
       cell: (b) => (
         <span className="inline-block">
-          <span className="text-section font-semibold tabular-nums">
+          <span className="figure text-section">
             {b.rating.overall === null
               ? quiet("Not available")
               : show(b.rating.overall, "number")}
@@ -102,7 +103,7 @@ export function Ratings({
       numeric: true,
       sort: "ascending",
       value: (b) => b.rank,
-      cell: (b) => b.rank,
+      cell: (b) => <Rank>{b.rank}</Rank>,
     },
     {
       key: "rating_position",

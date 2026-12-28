@@ -26,8 +26,8 @@ export function EmptyCourt({
 }) {
   const players = Object.entries(names.players);
   return (
-    <section className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,8fr)_minmax(20rem,5fr)]">
-      <div className="lg:order-last">
+    <section className="grid gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,8fr)_minmax(20rem,5fr)]">
+      <div className="xl:order-last">
         {children}
         {players.length > 0 && (
           <div className="mt-6">

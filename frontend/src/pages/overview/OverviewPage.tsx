@@ -80,13 +80,16 @@ export function OverviewPage() {
         </>
       )}
       {(overview.error !== null || (games ?? 0) > 0) && (
-        <div className="grid grid-cols-1 gap-x-12 gap-y-9 lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)]">
-          <div className="grid grid-cols-1 content-start gap-9">
+        <div className="grid grid-cols-1 gap-x-10 gap-y-10 xl:grid-cols-[minmax(0,6fr)_minmax(0,7fr)]">
+          <div className="grid grid-cols-1 content-start gap-10">
             <Players />
             <BestBuilds />
             <TopGoals />
           </div>
-          <Lineups />
+          {/* The lineup stays in view beside the longer column. */}
+          <div className="min-w-0 xl:sticky xl:top-6 xl:self-start xl:border-l xl:border-line xl:pl-10">
+            <Lineups />
+          </div>
         </div>
       )}
     </div>
@@ -140,12 +143,10 @@ function Summary({
   const margin = o.metrics.margin?.value ?? null;
   return (
     <>
-      <div className="grid gap-x-12 gap-y-9 lg:grid-cols-[7fr_5fr]">
-        <section aria-label="Record">
-          <p className="text-display font-bold tabular-nums [font-stretch:78%]">
-            {wins(o.record)}
-          </p>
-          <p className="mt-2 text-quiet">
+      <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <section aria-label="Record" className="lg:pr-8">
+          <p className="figure text-display">{wins(o.record)}</p>
+          <p className="mt-5 text-quiet">
             <SquadLink to="games">{gamesLabel(o.record.games)}</SquadLink>
             {margin !== null && `, ${show(margin, "signed")} points a game`}.
             {o.streak && ` ${streakText(o.streak)}`}
@@ -184,12 +185,12 @@ function LastGames({ games }: { games: GameResult[] }) {
   const squad = useOutletContext<Squad>();
   const largest = Math.max(1, ...games.map((g) => Math.abs(g.margin)));
   return (
-    <section>
+    <section className="min-w-0 lg:border-l lg:border-line lg:pl-8">
       <h2 className="text-section">Last {gamesLabel(games.length)}</h2>
       <p className="text-note text-quiet">
         Final margin, newest on the right. Filled is a win, outlined a loss.
       </p>
-      <ol className="mt-3 grid h-44 grid-cols-10 gap-1.5 tabular-nums">
+      <ol className="mt-4 grid h-48 grid-cols-10">
         {games.toReversed().map((g) => {
           const size = `${(Math.abs(g.margin) / largest) * 36}%`;
           const side = g.margin >= 0 ? "bottom" : "top";
@@ -197,20 +198,20 @@ function LastGames({ games }: { games: GameResult[] }) {
             <li key={g.game_id} className="relative">
               <Link
                 to={`/squads/${squad.id}/games/${g.game_id}`}
-                className="absolute inset-0"
+                className="group absolute inset-0 border-t-2 border-transparent hover:border-accent hover:bg-panel"
               >
                 <span className="sr-only">
                   {g.won ? "Won" : "Lost"} {g.scored}–{g.conceded}
                 </span>
-                <span className="absolute -inset-x-1 top-1/2 h-px bg-control" />
+                <span className="absolute inset-x-0 top-1/2 h-px bg-control" />
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-x-0 rounded-mark ${g.won ? "bg-win" : "border-2 border-loss"}`}
+                  className={`absolute inset-x-[14%] rounded-mark ${g.won ? "bg-win" : "border-2 border-loss"}`}
                   style={{ [side]: "50%", height: size }}
                 />
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 text-center text-note"
+                  className="data absolute inset-x-0 text-center text-note group-hover:text-ink"
                   style={{ [side]: `calc(50% + ${size})` }}
                 >
                   {g.margin > 0 ? "+" : g.margin < 0 ? "−" : ""}

@@ -190,7 +190,7 @@ export function OptimiserPage() {
         </p>
       )}
       <section>
-        <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-4">
           {choices.map((c) => (
             <fieldset key={c.n} className="min-w-0">
               <legend className="sr-only">Player {c.n}</legend>
@@ -558,7 +558,7 @@ function Recommendations({
         {data.insufficient_total}{" "}
         {data.insufficient_total === 1 ? "has" : "have"} too few games to judge.
       </p>
-      <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,8fr)_minmax(20rem,5fr)]">
+      <div className="grid gap-x-8 gap-y-6 xl:grid-cols-[minmax(0,8fr)_minmax(20rem,5fr)]">
         <Court members={courtMembers(current, names)} />
         <div className="grid content-start gap-6">
           {group(
@@ -619,7 +619,7 @@ function Details({
         <p className="mb-1">
           <EvidenceMark kind={e.evidence} />
         </p>
-        <p className="text-title font-bold [font-stretch:78%]">
+        <p className="figure text-title">
           {scores?.overall != null
             ? `Scores ${scores.overall.toFixed(1)}${e.evidence === "projection" ? " (est.)" : ""}`
             : "No overall score"}

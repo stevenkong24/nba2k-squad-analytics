@@ -134,8 +134,8 @@ function Review({
   };
 
   return (
-    <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
-      <div className="grid min-w-0 gap-3 lg:sticky lg:top-4">
+    <div className="mt-4 grid items-start gap-6 xl:grid-cols-2">
+      <div className="grid min-w-0 gap-3 xl:sticky xl:top-4">
         <Screenshots ids={ingestion.upload_ids} />
         {payload?.gamertag.value && (
           <p>

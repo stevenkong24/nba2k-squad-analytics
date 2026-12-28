@@ -26,6 +26,11 @@ const heading = async (name: string) =>
 test("opens the first squad and moves between sections", async () => {
   open("/", squad("a", "Alpha"));
   await heading("Overview");
+  expect(
+    screen
+      .getAllByRole("link", { name: "Overview" })
+      .every((l) => l.getAttribute("aria-current") === "page"),
+  ).toBe(true);
   const [settings] = screen.getAllByRole("link", { name: "Settings" });
   if (!settings) throw new Error("no link to Settings");
   fireEvent.click(settings);
@@ -33,6 +38,16 @@ test("opens the first squad and moves between sections", async () => {
   expect(
     screen
       .getAllByRole("link", { name: "Settings" })
+      .every((l) => l.getAttribute("aria-current") === "page"),
+  ).toBe(true);
+});
+
+test("an address that ends in a slash also shows Overview as current", async () => {
+  open("/squads/a/", squad("a", "Alpha"));
+  await heading("Overview");
+  expect(
+    screen
+      .getAllByRole("link", { name: "Overview" })
       .every((l) => l.getAttribute("aria-current") === "page"),
   ).toBe(true);
 });

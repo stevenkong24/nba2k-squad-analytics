@@ -19,12 +19,14 @@ import { Notice } from "./states";
 import { useUrlState } from "../urlState";
 
 function SectionLinks({ squad }: { squad: Squad }) {
+  const { pathname } = useLocation();
   // Add game leads to Import, so the menu leaves it out.
   const shown = sections.filter(({ path }) => path !== "import");
   return shown.map(({ path, label }) => (
     <li key={path}>
       <NavLink
-        to={`/squads/${squad.id}/${path}`}
+        // An address may end in a slash, and the Overview is current only when both agree.
+        to={`/squads/${squad.id}${path || pathname.endsWith("/") ? `/${path}` : ""}`}
         end={path === ""}
         className="group flex min-h-11 items-center gap-3 border-l-3 border-transparent px-4 text-quiet hover:bg-raised hover:text-ink aria-[current]:border-accent aria-[current]:bg-raised aria-[current]:font-semibold aria-[current]:text-ink"
       >
@@ -78,7 +80,7 @@ export function Shell({ squads }: { squads: Squad[] }) {
       >
         Skip to content
       </a>
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line bg-panel px-4 py-3 sm:px-6 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:justify-start lg:gap-y-5 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-0 lg:py-6">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-panel px-4 py-3 sm:px-6 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:justify-start lg:gap-y-5 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-0 lg:py-6">
         {squads.length > 1 ? (
           <select
             aria-label="Squad"

@@ -77,8 +77,8 @@ function Review({
   const home = `/squads/${squad.id}`;
 
   return (
-    <div className="mt-4 grid items-start gap-6 xl:grid-cols-[1fr_2fr]">
-      <div className="grid min-w-0 gap-3 xl:sticky xl:top-4">
+    <div className="mt-4 grid items-start gap-6 2xl:grid-cols-[1fr_2fr]">
+      <div className="grid min-w-0 gap-3 2xl:sticky 2xl:top-4">
         <Screenshots ids={ingestion.upload_ids} />
         {ingestion.extraction.payload?.notes?.map((text) => (
           <p key={text} className="text-quiet">

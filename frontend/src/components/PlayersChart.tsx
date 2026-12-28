@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { Point } from "../api/analytics";
 import { metric as definition } from "../metrics";
 import { MetricValue, show } from "./MetricValue";
-import { across, down, Plot } from "./Plot";
+import { across, down, markLook, Plot } from "./Plot";
 import { gamesLabel } from "./Record";
 import { Table } from "./Table";
 import { drawn, scale } from "./TrendChart";
@@ -142,11 +142,11 @@ export function PlayersChart({
                 <span
                   key={`${series[i]?.id}:${n}`}
                   aria-hidden="true"
-                  className="absolute size-1.5 -translate-1/2 rounded-full"
+                  className={markLook(n === index)}
                   style={{
                     left: `${x(n)}%`,
                     top: `${y(v)}%`,
-                    background: look(i).stroke,
+                    borderColor: look(i).stroke,
                   }}
                 />
               ),
@@ -210,7 +210,7 @@ export function PlayersChart({
         </div>
       )}
       <details className="mt-2">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-accent underline underline-offset-4">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent">
           Show as a table
         </summary>
         <Table

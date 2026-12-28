@@ -194,8 +194,8 @@ function Editor({
   return (
     <div className="py-6">
       <h1 className="text-title">Correct game</h1>
-      <div className="mt-4 grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_2fr]">
-        <div className="min-w-0 xl:sticky xl:top-4">
+      <div className="mt-4 grid grid-cols-1 items-start gap-6 2xl:grid-cols-[1fr_2fr]">
+        <div className="min-w-0 2xl:sticky 2xl:top-4">
           <Screenshots ids={game.upload_ids} />
         </div>
         <form
@@ -258,7 +258,7 @@ function Editor({
               }}
               aria-invalid={problems.some((f) => f.field === "reason")}
               aria-describedby={`${id}-hint`}
-              className="mt-1 min-h-11 w-full rounded-control border border-control bg-ground px-3 aria-invalid:border-danger"
+              className="mt-1 min-h-11 w-full rounded-control border border-control bg-ground px-3 hover:border-accent aria-invalid:border-danger"
             />
           </div>
           {save.error && warnings.length === 0 && (

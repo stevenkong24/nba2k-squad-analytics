@@ -26,11 +26,11 @@ export function MainNumbers({ overview: o }: { overview: Overview }) {
           ? `${gamesLabel(missing)} more until the last 5 can be compared with those before.`
           : "The change is the last 5 games against all games before them."}
       </p>
-      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-4">
+      <dl className="mt-4 grid grid-cols-2 gap-px border-y border-line bg-line xl:grid-cols-4">
         {main.map((key, i) => {
           const value = o.metrics[key];
           return (
-            <div key={key} className="border-t border-line pt-1">
+            <div key={key} className="min-w-0 bg-panel px-3 pt-2 pb-4 sm:px-5">
               <dt>
                 <SquadLink to={`results?view=averages&metric=${key}`}>
                   {metric(key).label}
@@ -50,7 +50,7 @@ export function MainNumbers({ overview: o }: { overview: Overview }) {
                 {missing <= 0 && (
                   <Change name={key} value={o.recent_change[key]} />
                 )}
-                <div className="mt-2">
+                <div className="mt-3">
                   <LastTen line={lines[i]} />
                 </div>
               </dd>

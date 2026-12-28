@@ -244,7 +244,7 @@ export function BuildFields({
       <div className="grid gap-x-6 gap-y-8 border-t border-line pt-4 @lg:grid-cols-2 @2xl:grid-cols-3 @6xl:grid-cols-6">
         {categories.map((category) => (
           <fieldset key={category} className="grid content-start gap-3">
-            <legend className="mb-2 text-section font-bold [font-stretch:78%] first-letter:uppercase">
+            <legend className="mb-2 figure text-section first-letter:uppercase">
               {category}
             </legend>
             {ratings

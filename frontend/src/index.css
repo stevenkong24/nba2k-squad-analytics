@@ -52,6 +52,8 @@
 
 /* Prominent numbers and names: as narrow as the typeface goes. */
 @utility figure {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
   font-stretch: 62%;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

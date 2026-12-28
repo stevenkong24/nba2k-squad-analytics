@@ -45,7 +45,7 @@ export function LineupPage() {
         <h1 className="mb-4 text-title">
           {l.members.map((m) => playerName(names, m.player_id)).join(", ")}
         </h1>
-        <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,8fr)_minmax(20rem,5fr)]">
+        <div className="grid gap-x-8 gap-y-6 xl:grid-cols-[minmax(0,8fr)_minmax(20rem,5fr)]">
           <Court
             ai={size === 4 && l.guest_games === 0}
             members={courtMembers(l, names, (id) => {

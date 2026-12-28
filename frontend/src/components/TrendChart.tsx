@@ -4,7 +4,7 @@ import type { Point } from "../api/analytics";
 import type { Metric } from "../api/client";
 import { metric as definition } from "../metrics";
 import { MetricValue, show } from "./MetricValue";
-import { across, down, Plot } from "./Plot";
+import { across, down, markLook, Plot } from "./Plot";
 import { gamesLabel } from "./Record";
 import { Table } from "./Table";
 
@@ -129,7 +129,7 @@ export function TrendChart({
                     <span
                       key={i}
                       aria-hidden="true"
-                      className="absolute size-1.5 -translate-1/2 rounded-full bg-quiet"
+                      className={`absolute -translate-1/2 rounded-full transition-[width,height] duration-150 ${i === index ? "size-2.5 bg-ink" : "size-1 bg-quiet"}`}
                       style={{
                         left: `${x(i)}%`,
                         top: `${y(p.metric.value)}%`,
@@ -144,7 +144,7 @@ export function TrendChart({
                   <span
                     key={i}
                     aria-hidden="true"
-                    className="absolute size-2 -translate-1/2 rounded-full bg-series-1"
+                    className={`${markLook(i === index)} border-series-1`}
                     style={{ left: `${x(i)}%`, top: `${y(m.value)}%` }}
                   />
                 ),
@@ -153,7 +153,7 @@ export function TrendChart({
         }
       />
       {current && (
-        <div className="mt-3 flex min-h-18 flex-wrap gap-x-8 gap-y-2">
+        <div className="mt-3 flex min-h-18 flex-wrap gap-x-8 gap-y-2 border-t border-line pt-3">
           <p className="min-w-36 font-semibold">{when(current)}</p>
           <div>
             <span className="text-note text-quiet">
@@ -178,7 +178,7 @@ export function TrendChart({
         </div>
       )}
       <details className="mt-2">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-accent underline underline-offset-4">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent">
           Show as a table
         </summary>
         <Table

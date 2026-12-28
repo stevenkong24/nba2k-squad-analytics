@@ -172,3 +172,10 @@ On 2026-12-26 the owner chose this over a USB stick, a direct connection and One
 merge compares with, and refuses an upload that would replace another. Files are encrypted before they reach it, with a password of their own, because everybody who can open the
 site knows that one and screenshots are never published.
 **Cost:** every version stays in the repository, so it grows with each sync, and a new source column must also be added to the synced data.
+
+## 29. A midnight look with a rail
+
+On 2026-12-28 the owner asked for a premium command center with an editorial side and chose the palette: midnight navy, slate, electric cobalt, muted
+champagne and warm ivory (`docs/superpowers/specs/2026-12-28-midnight-redesign-design.md`). It replaces the look of #66. Wins and losses keep colours of their own, because cobalt
+means "selected". Statistics use a second typeface, JetBrains Mono, because Archivo has no monospaced form.
+**Cost:** one more font to download, and the rail takes 208 pixels, so side-by-side columns start on wider screens.

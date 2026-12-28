@@ -18,10 +18,10 @@
 
 - [x] **1. Tokens and type** (`index.css`, `tokens.test.ts`, `package.json`): new palette, `fill`, `prize`, `font-data`, `figure` and `data` utilities.
 - [x] **2. Frame and shared parts** (`Shell`, `Icon`, `sections`, `Button`, `Tabs`, `Table`, `MetricValue`, `Section`, `Filters`, `Form`, `Dialog`, `Court`, `states`).
-- [ ] **3. Overview** (`pages/overview/*`).
-- [ ] **4. Charts** (`Plot`, `TrendChart`, `PlayersChart`, `SmallLine`), second agent.
-- [ ] **5. Player, build and game pages** (`pages/players`, `pages/builds`, `pages/games`), second agent.
-- [ ] **6. Other pages:** replace one-off looks that contradict the foundation; check screenshots.
+- [x] **3. Overview** (`pages/overview/*`).
+- [x] **4. Charts** (`Plot`, `TrendChart`, `PlayersChart`, `SmallLine`), second agent.
+- [x] **5. Player, build and game pages** (`pages/players`, `pages/builds`, `pages/games`), second agent.
+- [x] **6. Other pages:** replace one-off looks that contradict the foundation; check screenshots.
 - [ ] **7. Docs and all checks:** design system, decision 29, `make check`, browser tests.
 
 ## Review focus

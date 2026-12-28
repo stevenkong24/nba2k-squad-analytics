@@ -165,7 +165,9 @@ function Holders({
                   <p className="text-note font-semibold">
                     {recordLabel(r.key)}
                   </p>
-                  <p className="text-title font-bold tabular-nums [font-stretch:78%]">
+                  <p
+                    className={`figure text-title ${kind === "fame" ? "text-prize" : ""}`}
+                  >
                     {held[0] && recordValue(r.key, held[0].value)}
                   </p>
                 </div>
@@ -238,7 +240,7 @@ function NextMilestones() {
               {next.map((t) => (
                 <li key={t.player} className="border-t border-line pt-1">
                   <PlayerLink names={names} id={t.player} />
-                  <p className="text-section font-bold tabular-nums [font-stretch:78%] sm:text-title">
+                  <p className="figure text-section sm:text-title">
                     {t.remaining} short of {t.next}
                   </p>
                   <p className="text-note text-quiet">
@@ -280,7 +282,7 @@ export function RecordBook({
   return (
     <>
       {!dated && <NextMilestones />}
-      <div className="grid grid-cols-1 gap-x-12 gap-y-9 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-12 gap-y-9 xl:grid-cols-2">
         {hall(
           "fame",
           "The best single game for each statistic. A game with a value not recorded is left out of that record.",

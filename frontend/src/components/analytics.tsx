@@ -115,7 +115,7 @@ export function MetricList({
 }) {
   const [params] = useSearchParams();
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 xl:grid-cols-5">
       {keys.map((key) => {
         const value = values[key];
         const to = new URLSearchParams(params);
