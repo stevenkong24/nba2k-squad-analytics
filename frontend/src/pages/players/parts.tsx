@@ -56,7 +56,7 @@ export function Masthead({
 
 /** A place in a ranking. */
 export const Rank = ({ children }: { children: ReactNode }) => (
-  <span className="figure text-section text-prize">{children}</span>
+  <span className="figure text-section">{children}</span>
 );
 
 /** Whom matchup numbers rest on. Shown beside every one of them. */

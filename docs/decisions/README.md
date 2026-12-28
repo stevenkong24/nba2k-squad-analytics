@@ -173,9 +173,9 @@ merge compares with, and refuses an upload that would replace another. Files are
 site knows that one and screenshots are never published.
 **Cost:** every version stays in the repository, so it grows with each sync, and a new source column must also be added to the synced data.
 
-## 29. A midnight look with a rail
+## 29. A dark look with a rail, where green and red mean results
 
-On 2026-12-28 the owner asked for a premium command center with an editorial side and chose the palette: midnight navy, slate, electric cobalt, muted
-champagne and warm ivory (`docs/superpowers/specs/2026-12-28-midnight-redesign-design.md`). It replaces the look of #66. Wins and losses keep colours of their own, because cobalt
-means "selected". Statistics use a second typeface, JetBrains Mono, because Archivo has no monospaced form.
-**Cost:** one more font to download, and the rail takes 208 pixels, so side-by-side columns start on wider screens.
+On 2026-12-28 the owner asked for a premium command center with an editorial side (`docs/superpowers/specs/2026-12-28-midnight-redesign-design.md`). It replaces the look of
+#66. The first palette was navy and cobalt, but the blue clashed with green wins, and the owner wants positive to be green and negative red. So the page is charcoal, the one
+accent is champagne, and green and red are kept for results, besides messages and destructive buttons. Statistics use a second typeface, JetBrains Mono, because Archivo has no monospaced form.
+**Cost:** red and green are the hardest pair for colour-blind people, so every result also needs a word or a filled or outlined mark. One more font to download, and the rail takes 208 pixels, so side-by-side columns start on wider screens.

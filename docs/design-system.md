@@ -10,8 +10,8 @@ page cannot use anything else by accident.
 
 The **court** is the main visual. Picking a lineup moves its players to their positions on a half-court, so the choice and
 its result are seen together. The fifth slot shows the AI player with a dashed outline, because it is left out of squad
-totals. It presents lineups and is never decoration. Everything else is midnight navy with
-slate sections, divided by lines instead of cards. The
+totals. It presents lineups and is never decoration. Everything else is near-black with
+charcoal sections, divided by lines instead of cards. The
 overview always shows it: empty until four players have a game together, then with the most used lineup even when it is too early to rank.
 
 Numbers are **plain**. A win rate is won–lost and a percentage, without a prediction of the true rate. The number of games stands once, with
@@ -23,16 +23,14 @@ Put the evidence for a choice directly under the control that changes it.
 
 | Token | Use |
 |---|---|
-| `ground` | Midnight navy: the page |
-| `panel`, `raised` | Slate: navigation, table headings and data sections; hover or selection |
+| `ground` | Near-black: the page |
+| `panel`, `raised` | Charcoal: navigation, table headings and data sections; hover or selection |
 | `line` | Decorative dividers only |
 | `control` | Borders of inputs and dashed outlines |
 | `ink`, `quiet` | Main text, supporting text |
-| `accent` | Light cobalt: links, current section or tab, focus. Never a result |
-| `fill` | Electric cobalt: the main button. Too dark for text or marks on slate |
-| `prize` | Muted champagne: ranks, ratings that rank, and the hall of fame. Never the only sign of a rank |
+| `accent` | Champagne: links, main button, current section or tab, focus. Never a result |
 | `on-mark` | Text on a light mark |
-| `win`, `loss` | Results: warm gold and coral. No greens, because they clash with the cobalt |
+| `win`, `loss` | Positive is green and negative is red. Besides these, only `danger` is reddish, and a success message is green. Filled against outlined, or a word, tells them apart without colour |
 | `danger` | Errors and destructive actions |
 | `floor`, `floor-seam`, `floor-line`, `floor-paint` | The drawn court only |
 | `series-1` to `series-4` | Chart lines, one per player or build |
@@ -67,7 +65,7 @@ pixels. It is for the record on the Overview, the name or score on a player, bui
 ## Layout
 
 - Spacing uses Tailwind's 4-pixel steps. Table cells have 12 by 8 pixels of padding.
-- Navigation is a slate rail on the left, with an `Icon` and a name for each section. The current one has a cobalt edge. Below 1024 pixels it is a menu.
+- Navigation is a charcoal rail on the left, with an `Icon` and a name for each section. The current one has a champagne edge. Below 1024 pixels it is a menu.
 - The rail takes 208 pixels, so columns that need room start at `xl`, not `lg`.
 - A long page is split with `Tabs`: links in a `nav` with the tab in the address (`?view=`). Controls that a tab uses stand inside it, and what
   they chose stays when the tab changes. A link to a list opens its tab, such as `players?view=roster`.

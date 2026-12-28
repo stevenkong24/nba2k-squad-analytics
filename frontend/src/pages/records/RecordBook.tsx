@@ -165,9 +165,7 @@ function Holders({
                   <p className="text-note font-semibold">
                     {recordLabel(r.key)}
                   </p>
-                  <p
-                    className={`figure text-title ${kind === "fame" ? "text-prize" : ""}`}
-                  >
+                  <p className="figure text-title">
                     {held[0] && recordValue(r.key, held[0].value)}
                   </p>
                 </div>

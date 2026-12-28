@@ -76,7 +76,7 @@ export function Shell({ squads }: { squads: Squad[] }) {
     <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
       <a
         href="#content"
-        className="sr-only rounded-control bg-fill px-4 py-2 text-ink focus:not-sr-only focus:absolute focus:z-20"
+        className="sr-only rounded-control bg-accent px-4 py-2 text-on-mark focus:not-sr-only focus:absolute focus:z-20"
       >
         Skip to content
       </a>

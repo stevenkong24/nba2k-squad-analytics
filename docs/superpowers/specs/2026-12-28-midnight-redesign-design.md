@@ -2,6 +2,9 @@
 
 Status: direction and palette chosen by the owner on 2026-12-28. Issue #168.
 
+**Palette changed by the owner later that day:** near-black and charcoal, champagne for everything that can be selected, green for positive and red for negative. Where this
+document says navy, slate or cobalt, `docs/design-system.md` holds the current colours. Ranks are ivory.
+
 ## Why
 
 The owner wants the app to feel premium and immersive: a command center crossed with a basketball editorial, dark and sophisticated, where everything

@@ -2,12 +2,12 @@ import type { ComponentProps } from "react";
 import { Link } from "react-router";
 
 const looks = {
-  main: "bg-fill font-semibold text-ink hover:bg-ink hover:text-on-mark",
+  main: "bg-accent font-semibold text-on-mark hover:bg-ink",
   plain: "border border-control hover:border-accent hover:bg-raised",
   danger: "border border-danger text-danger hover:bg-raised",
 };
 
-/** A disabled main button looks plain, because quiet text on cobalt cannot be read. */
+/** A disabled main button looks plain, because quiet text on champagne cannot be read. */
 export function Button({
   look = "plain",
   className = "",
