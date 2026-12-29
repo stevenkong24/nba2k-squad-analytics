@@ -50,8 +50,8 @@ function Details({ game, path }: { game: Game; path: string }) {
   const voided = game.voided_at !== null;
   return (
     <div className="grid grid-cols-1 gap-6 py-6">
-      {/* One block, so the empty line for a message leaves no extra gap. */}
-      <div>
+      {/* The line for a message is always there to be announced, but takes no room while empty. */}
+      <div className="[&>[role=status]:empty]:my-0 [&>[role=status]:empty]:min-h-0">
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 border-b border-line pt-2 pb-6">
           <div className="min-w-0">
             <h1>
