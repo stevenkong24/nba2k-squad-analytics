@@ -7,8 +7,9 @@ export
 GOOSE := go run github.com/pressly/goose/v3/cmd/goose@v3.30.2
 SQLC  := CGO_ENABLED=0 go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 LINT  := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+VULN  := go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
 
-.PHONY: help setup db-up db-down migrate migrate-status generate api web fmt lint test test-integration measure rebuild-lineups verify-data benchmark backup restore test-backup publish import-published sync e2e check
+.PHONY: help setup db-up db-down migrate migrate-status generate api web fmt lint test test-integration measure rebuild-lineups verify-data benchmark backup restore test-backup publish import-published sync e2e vuln check
 
 help: ## List commands
 	@grep -hE '^[a-z-]+:.*##' Makefile | awk -F ':.*## ' '{printf "%-16s %s\n", $$1, $$2}'
@@ -86,6 +87,9 @@ sync: ## Combine the data of two computers through the private repository in SYN
 
 e2e: ## Run browser tests on their own ports and database
 	cd frontend && npx playwright install --only-shell chromium && npx playwright test
+
+vuln: ## Check the backend for known vulnerabilities; needs a network
+	cd backend && $(VULN) ./...
 
 check: lint test ## Everything that must pass before a commit
 	cd frontend && npm run build

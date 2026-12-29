@@ -1,6 +1,6 @@
 module github.com/stevenkong24/nba2k-squad-analytics/backend
 
-go 1.26.8
+go 1.26.12
 
 require (
 	github.com/jackc/pgx/v5 v5.13.0
