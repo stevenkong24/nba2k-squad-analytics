@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import {
   api,
@@ -193,6 +193,7 @@ function Row({
   disabled: boolean;
   onAnswer: (answer: Answer) => void;
 }) {
+  const id = useId();
   const chosen = Array.isArray(answer) ? answer : [];
   const assumed = d.classification === "assumed" ? d.opponent_ids?.[0] : null;
   const marked = opponents.find((o) => o.id === d.marked_opponent_id);
@@ -208,45 +209,49 @@ function Row({
             ? "Back to what can be assumed"
             : `Unavailable: ${why[d.reason] ?? "nothing is recorded"}`;
   const option = (
-    label: string,
+    label: ReactNode,
     checked: boolean,
     onChange: () => void,
     key: string,
   ) => (
     <label
       key={key}
-      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-control px-3 transition-colors hover:border-accent has-checked:border-accent has-checked:bg-raised has-disabled:cursor-default has-focus-visible:outline-2 has-focus-visible:outline-accent"
+      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-control px-2 py-1 text-note leading-tight wrap-anywhere transition-colors hover:border-accent has-checked:border-accent has-checked:bg-raised has-disabled:cursor-default has-focus-visible:outline-2 has-focus-visible:outline-accent"
     >
       <input
         type="checkbox"
         checked={checked}
         disabled={disabled}
         onChange={onChange}
-        className="accent-accent"
+        className="shrink-0 accent-accent"
       />
-      {label}
+      <span className="min-w-0">{label}</span>
     </label>
   );
   return (
-    <fieldset className="border-t border-line py-3">
-      <legend className="float-left w-full pt-3">
+    <div
+      role="group"
+      aria-labelledby={id}
+      className="grid grid-cols-1 items-center gap-x-6 gap-y-2 border-t border-line py-2.5 xl:grid-cols-[11rem_minmax(0,1fr)]"
+    >
+      <p id={id}>
         <strong>{player?.player_name}</strong>{" "}
         {player?.position_played && (
           <span className="text-quiet">at {player.position_played}</span>
         )}{" "}
         · {status}
         {changed && <span className="text-accent"> · not saved yet</span>}
-      </legend>
-      <div className="clear-both flex flex-wrap gap-2 pt-2">
+      </p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-6">
         {opponents.map((o) =>
           option(
-            [
-              opponentName(o),
-              o.position_played && `(${o.position_played})`,
-              o.id === assumed && "assumed",
-            ]
-              .filter(Boolean)
-              .join(" "),
+            <>
+              {opponentName(o)}{" "}
+              <span className="text-quiet">
+                {o.position_played && `(${o.position_played})`}
+                {o.id === assumed && " assumed"}
+              </span>
+            </>,
             chosen.includes(o.id),
             () => {
               const next = chosen.includes(o.id)
@@ -268,13 +273,13 @@ function Row({
         marked &&
         marked.id !== assumed &&
         !chosen.includes(marked.id) && (
-          <p className="mt-2 flex flex-wrap items-center gap-3 text-quiet">
+          <p className="flex flex-wrap items-center gap-3 text-quiet xl:col-start-2">
             The arrow on the screenshot marks {opponentName(marked)}.
             <Button disabled={disabled} onClick={() => onAnswer([marked.id])}>
               Use {opponentName(marked)}
             </Button>
           </p>
         )}
-    </fieldset>
+    </div>
   );
 }

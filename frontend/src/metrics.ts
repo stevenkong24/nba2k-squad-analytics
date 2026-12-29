@@ -143,6 +143,43 @@ export const buildMetrics = playerMetrics.flatMap((key) =>
       : [key],
 );
 
+/** What a player or build page shows first and largest. */
+export const mainMetrics = [
+  "points",
+  "rebounds",
+  "assists",
+  "game_score",
+  "efg_pct",
+];
+
+/** Plus/minus is no measure of one defender, so it never stands under defence. */
+const groups = [
+  {
+    title: "Passing and ball control",
+    keys: ["ast_to", "turnovers"],
+  },
+  {
+    title: "Rebounds and defence",
+    keys: ["rebound_share", "steals", "blocks", "fouls"],
+  },
+  {
+    title: "Role and matchup",
+    keys: ["usage_proxy", "scoring_share", "matchup_plus_minus"],
+  },
+];
+
+/** The metrics that aren't main ones, by what they are about. What no other group names is about shooting. */
+export function grouped(keys: string[]) {
+  const named = [...mainMetrics, ...groups.flatMap((g) => g.keys)];
+  return [
+    { title: "Shooting", keys: keys.filter((k) => !named.includes(k)) },
+    ...groups.map((g) => ({
+      ...g,
+      keys: g.keys.filter((k) => keys.includes(k)),
+    })),
+  ];
+}
+
 export const teamMetrics = [
   "margin",
   "points_scored",

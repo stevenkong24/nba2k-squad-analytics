@@ -14,7 +14,7 @@ import {
   type WinRecord,
 } from "../api/analytics";
 import type { Squad } from "../api/client";
-import { metric } from "../metrics";
+import { grouped, mainMetrics, metric } from "../metrics";
 import { readOnly } from "../published/mode";
 import { useUrlState } from "../urlState";
 import type { CourtMember } from "./Court";
@@ -100,62 +100,127 @@ export function recordColumns<T>(record: (row: T) => WinRecord): Column<T>[] {
   ];
 }
 
-/** Every metric of one subject. Its name opens its trend, which is on the same tab. */
-export function MetricList({
-  values,
-  games,
-  keys,
-  notes = {},
-}: {
+/** The name of a metric, which opens its trend on the same tab. */
+function MetricLink({ name }: { name: string }) {
+  const [params] = useSearchParams();
+  const to = new URLSearchParams(params);
+  to.set("metric", name);
+  return (
+    <Link
+      to={{ search: `?${to}`, hash: "#trend" }}
+      onClick={() =>
+        document.getElementById("trend")?.scrollIntoView({ block: "start" })
+      }
+      className="inline-flex min-h-7 items-center text-note text-quiet underline decoration-control underline-offset-4 hover:text-ink"
+    >
+      {metric(name).label}
+    </Link>
+  );
+}
+
+type MetricsProps = {
   values: Metrics;
   /** How many games the subject has. */
   games: number;
   keys: string[];
   notes?: Record<string, ReactNode>;
-}) {
-  const [params] = useSearchParams();
+};
+
+function MetricOf({
+  name,
+  values,
+  games,
+  large = false,
+}: Pick<MetricsProps, "values" | "games"> & { name: string; large?: boolean }) {
+  const value = values[name];
+  return value ? (
+    <MetricValue
+      large={large}
+      metric={value}
+      format={metric(name).format}
+      games={games}
+    />
+  ) : (
+    <span className="text-quiet">Not available</span>
+  );
+}
+
+/** Every metric of a team or lineup. */
+export function MetricList({ values, games, keys, notes = {} }: MetricsProps) {
   return (
     <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 xl:grid-cols-5">
-      {keys.map((key) => {
-        const value = values[key];
-        const to = new URLSearchParams(params);
-        to.set("metric", key);
-        return (
+      {keys.map((key) => (
+        <div
+          key={key}
+          className="border-t border-line pt-1 transition-colors hover:border-accent"
+        >
+          <dt>
+            <MetricLink name={key} />
+          </dt>
+          <dd>
+            <MetricOf name={key} values={values} games={games} />
+            {notes[key] && (
+              <span className="block text-note text-quiet">{notes[key]}</span>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Every metric of a player or build: the main ones large, the rest in groups. */
+export function MetricGroups({
+  values,
+  games,
+  keys,
+  notes = {},
+}: MetricsProps) {
+  return (
+    <>
+      <dl className="grid grid-cols-2 gap-px border-y border-line bg-line sm:grid-cols-5">
+        {mainMetrics.map((key) => (
           <div
             key={key}
-            className="border-t border-line pt-1 transition-colors hover:border-accent"
+            className="min-w-0 bg-panel px-3 pt-2 pb-3 max-sm:first:col-span-2 xl:px-5"
           >
             <dt>
-              <Link
-                to={{ search: `?${to}`, hash: "#trend" }}
-                onClick={() =>
-                  document
-                    .getElementById("trend")
-                    ?.scrollIntoView({ block: "start" })
-                }
-                className="inline-flex min-h-7 items-center text-note text-quiet underline decoration-control underline-offset-4 hover:text-ink"
-              >
-                {metric(key).label}
-              </Link>
+              <MetricLink name={key} />
             </dt>
             <dd>
-              {value ? (
-                <MetricValue
-                  metric={value}
-                  format={metric(key).format}
-                  games={games}
-                />
-              ) : (
-                <span className="text-quiet">Not available</span>
-              )}
-              {notes[key] && (
-                <span className="block text-note text-quiet">{notes[key]}</span>
-              )}
+              <MetricOf large name={key} values={values} games={games} />
             </dd>
           </div>
-        );
-      })}
-    </dl>
+        ))}
+      </dl>
+      <div className="mt-7 gap-x-10 sm:columns-2 xl:columns-3">
+        {grouped(keys).map((group) => (
+          <section key={group.title} className="mb-6 break-inside-avoid">
+            <h3 className="mb-1 font-semibold">{group.title}</h3>
+            <dl>
+              {group.keys.map((key) => (
+                <div
+                  key={key}
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-line py-1 transition-colors hover:border-accent"
+                >
+                  <dt>
+                    <MetricLink name={key} />
+                  </dt>
+                  <dd className="text-right">
+                    <MetricOf name={key} values={values} games={games} />
+                  </dd>
+                  {notes[key] && (
+                    <dd className="basis-full text-note text-quiet">
+                      {notes[key]}
+                    </dd>
+                  )}
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+    </>
   );
 }
 

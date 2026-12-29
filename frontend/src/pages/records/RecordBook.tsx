@@ -121,8 +121,6 @@ function Hall({
   );
 }
 
-const shown = 2; // holders of one record before the rest are only counted
-
 /** One line for each record: who holds it, and who came next. */
 function Holders({
   data,
@@ -146,6 +144,30 @@ function Holders({
         <ul>
           {rows.map((r) => {
             const held = r.entries.filter((e) => e.place === 1);
+            const [first, ...tied] = held;
+            if (!first) return null;
+            const others = new Set(
+              tied
+                .filter((e) => e.player_id !== first.player_id)
+                .map((e) => playerName(names, e.player_id)),
+            );
+            const holder = (e: typeof first) => {
+              const line = lines.get(`${e.game_id}:${e.player_id}`);
+              return (
+                <p
+                  key={`${e.game_id}:${e.player_id}`}
+                  className="flex flex-wrap items-center gap-x-3"
+                >
+                  <PlayerLink names={names} id={e.player_id} />
+                  <SquadLink to={`games/${e.game_id}`}>
+                    {line ? played(line.played_at, line.added_at) : "The game"}
+                  </SquadLink>
+                  <span className="text-note text-quiet">
+                    {buildName(names, e.build_id)}
+                  </span>
+                </p>
+              );
+            };
             const next = [2, 3].flatMap((place) => {
               const entries = r.entries.filter((e) => e.place === place);
               const [first] = entries;
@@ -159,40 +181,28 @@ function Holders({
             return (
               <li
                 key={r.key}
-                className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 border-t border-line py-2"
+                className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 border-t border-line py-1.5"
               >
                 <div>
-                  <p className="text-note font-semibold">
+                  <p className="text-note leading-tight font-semibold">
                     {recordLabel(r.key)}
                   </p>
                   <p className="figure text-title">
-                    {held[0] && recordValue(r.key, held[0].value)}
+                    {recordValue(r.key, first.value)}
                   </p>
                 </div>
                 <div>
-                  {held.slice(0, shown).map((e) => {
-                    const line = lines.get(`${e.game_id}:${e.player_id}`);
-                    return (
-                      <div key={`${e.game_id}:${e.player_id}`}>
-                        <p className="flex flex-wrap gap-x-3">
-                          <PlayerLink names={names} id={e.player_id} />
-                          <SquadLink to={`games/${e.game_id}`}>
-                            {line
-                              ? played(line.played_at, line.added_at)
-                              : "The game"}
-                          </SquadLink>
-                        </p>
-                        <p className="text-note text-quiet">
-                          {buildName(names, e.build_id)}
-                        </p>
-                      </div>
-                    );
-                  })}
-                  {held.length > shown && (
-                    <p className="text-note text-quiet">
-                      and {held.length - shown} more{" "}
-                      {held.length - shown === 1 ? "game" : "games"}
-                    </p>
+                  {holder(first)}
+                  {tied.length > 0 && (
+                    <details>
+                      <summary className="min-h-6 cursor-pointer text-note text-quiet hover:text-ink">
+                        and {tied.length} more{" "}
+                        {tied.length === 1 ? "game" : "games"}
+                        {others.size > 0 &&
+                          `, shared with ${[...others].join(" and ")}`}
+                      </summary>
+                      {tied.map(holder)}
+                    </details>
                   )}
                   {next.length > 0 && (
                     <p className="text-note text-quiet">

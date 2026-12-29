@@ -70,7 +70,7 @@ Nothing is deleted. The game's history shows each change with its old and new va
   before, once you have 10 games. Below are everybody's Game Score, your three best builds by rating, up to three goals and your most used lineup; the
   dropdown shows another one. Click a number to see its trend.
 - **Tabs** split the long pages, and your dates and filters stay when you change tab. *Players* has Performance, Trends (everybody in one chart), Consistency and Roster; *Builds* has
-  By player, Rating, Performance, Shooting and All builds. A player's page has Averages (with the trend), Builds and positions, Teammates and Latest games.
+  By player, Rating, Performance, Shooting and All builds. A player's page has Averages (five main numbers, the rest in groups, and the trend), Builds and positions, Teammates and Latest games.
   A build's page has Averages, Game log, Matchups (with positions played), Teammates and Attributes.
   *Defence* has Defenders, By position and Trend. *Records* has Record book, Milestones (with running totals), Awards and Every game line.
 - **Click a column header** under *Performance* to sort by it, and again to turn the order. Ranks stay as they are.

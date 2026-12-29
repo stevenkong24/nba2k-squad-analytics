@@ -152,7 +152,7 @@ test("records name the best and worst games, and every line sorts and filters", 
   expect(all.textContent).toContain("Glass");
 });
 
-test("a record with many holders names two, and who came next", async () => {
+test("a record with many holders names them all, and who came next", async () => {
   const entry = (
     place: number,
     value: number,
@@ -197,7 +197,11 @@ test("a record with many holders names two, and who came next", async () => {
   const fame = await screen.findByRole("region", { name: "Hall of fame" });
   const row = (name: string) =>
     within(fame).getByText(name).closest("li")?.textContent;
-  expect(row("Steals")).toContain("and 1 more game");
+  expect(row("Steals")).toContain("and 2 more games, shared with Bea");
+  const tied = within(fame)
+    .getByText(/and 2 more games/)
+    .closest("details");
+  expect(tied?.querySelectorAll("p")).toHaveLength(2);
   expect(row("Blocks")).toContain("Then 5 by Bea and Ayo");
 });
 
