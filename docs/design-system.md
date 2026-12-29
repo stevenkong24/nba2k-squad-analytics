@@ -118,7 +118,8 @@ In `frontend/src/components/`. Use these before writing a new one.
 | `Masthead`, `Rank` | In `pages/players/parts.tsx`: the head of a player or build page, and a place in a ranking |
 | `Loading`, `Failure`, `Notice`, `Success` | Page states |
 
-Filters, sorting and the page offset live in the address through `useUrlState`, so links and the back button restore them.
+Filters, sorting and the page offset live in the address through `useUrlState`, so links and the back button restore them. `AppRouter` turns
+the router's transitions off, so that a quick second change never overwrites the first.
 
 `selectLook` in `select.ts` is the look of a dropdown outside a `Form`. A disabled `main` button looks plain.
 
