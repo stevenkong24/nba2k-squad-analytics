@@ -26,6 +26,7 @@ Docker Compose.
 | `make import-published` | Load the published copy into an empty database on another computer |
 | `make sync` | Combine the data of two computers through a private, encrypted repository |
 | `make benchmark` | Time the reads with 5,000 invented games in a throwaway database; about two minutes |
+| `make vuln` | Check Go and its dependencies for known vulnerabilities; needs a network, also runs weekly in CI |
 | `make fmt`, `make check` | Format; lint, test and build before every commit |
 
 ## Where to look
