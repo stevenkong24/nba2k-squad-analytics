@@ -144,7 +144,9 @@ function Summary({
     <>
       <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-[minmax(min-content,2fr)_minmax(0,3fr)]">
         <section aria-label="Record" className="lg:pr-8">
-          <p className="figure text-display whitespace-nowrap">
+          <h2 className="text-section">Record</h2>
+          <p className="text-note text-quiet">Games won and lost.</p>
+          <p className="mt-4 figure text-display whitespace-nowrap">
             {wins(o.record)}
           </p>
           <p className="mt-5 text-quiet">
