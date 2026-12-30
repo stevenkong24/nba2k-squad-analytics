@@ -16,6 +16,7 @@ import {
 import { Button, LinkButton } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Form, TextField } from "../../components/Form";
+import { LeftEarlyMark } from "../../components/LeftEarly";
 import { show } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Failure, Loading, Success } from "../../components/states";
@@ -246,6 +247,7 @@ function BoxScore({ game, side }: { game: Game; side: Side }) {
                   <span className="block text-note font-normal text-quiet">
                     {who(player)}
                   </span>
+                  <LeftEarlyMark reason={player.left_early} />
                 </span>
               ) : (
                 "Total on the screen"
@@ -303,8 +305,8 @@ function History({ game, path }: { game: Game; path: string }) {
                 <ul className="text-quiet">
                   {e.changes.map((c) => (
                     <li key={c.field}>
-                      {changedField(c.field, game)}: {shown(c.before)} →{" "}
-                      {shown(c.after)}
+                      {changedField(c.field, game)}: {shown(c.before, c.field)}{" "}
+                      → {shown(c.after, c.field)}
                     </li>
                   ))}
                 </ul>

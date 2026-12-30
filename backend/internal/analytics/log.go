@@ -5,6 +5,7 @@ type LogEntry struct {
 	Result
 	BuildID   string   `json:"build_id"`
 	Position  string   `json:"position_played"`
+	LeftEarly *string  `json:"left_early"` // graded_out or fouled_out
 	Line      Line     `json:"line"`
 	GameScore *float64 `json:"game_score"` // null unless every input was recorded
 	// Shooting splits of this one game; a percentage is null when not recorded or with no attempts.
@@ -24,7 +25,7 @@ type LogEntry struct {
 func GameLog(list []Appearance) []LogEntry {
 	out := make([]LogEntry, len(list))
 	for i, a := range list {
-		e := LogEntry{Result: resultOf(a.Game), BuildID: a.Member.BuildID, Position: a.Member.Position, Line: a.Member.Line,
+		e := LogEntry{Result: resultOf(a.Game), BuildID: a.Member.BuildID, Position: a.Member.Position, LeftEarly: a.Member.LeftEarly, Line: a.Member.Line,
 			GameScore: GameScore([]Line{a.Member.Line}).Value, Matchup: a.Member.Guarded.Classification}
 		one := []Line{a.Member.Line}
 		e.TwoMade, e.TwoAttempts = TwoMade(a.Member.Line), TwoAttempts(a.Member.Line)

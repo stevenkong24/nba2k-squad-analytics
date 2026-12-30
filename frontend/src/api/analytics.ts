@@ -3,7 +3,13 @@ import { useOutletContext, useSearchParams } from "react-router";
 
 import { rangeQuery } from "../components/DateRange";
 
-import { api, type Metric, type Squad, type Stats } from "./client";
+import {
+  api,
+  type LeftEarly,
+  type Metric,
+  type Squad,
+  type Stats,
+} from "./client";
 
 export type WinRecord = {
   games: number;
@@ -34,6 +40,7 @@ export type GameResult = {
 export type LogEntry = GameResult & {
   build_id: string;
   position_played: string;
+  left_early: LeftEarly | null;
   line: Stats;
   game_score: number | null;
   two_pm: number | null;
@@ -74,6 +81,16 @@ export type Lines = {
     triple_doubles: number;
     thirty_point_games: number;
     forty_point_games: number;
+  }[];
+  /** Who left early most often, by reason; no holders when it never happened. */
+  exits: {
+    reason: LeftEarly;
+    holders: {
+      place: number;
+      player_id: string;
+      count: number;
+      game_ids: string[];
+    }[];
   }[];
 };
 
@@ -309,6 +326,7 @@ export type Person = Summary & {
   positions: (Summary & { position: string; out_of_position_games: number })[];
   builds?: Entry[];
   matchups: Coverage;
+  left_early: Record<LeftEarly, number>;
   compatibility?: {
     build_id: string;
     rank: number | null;

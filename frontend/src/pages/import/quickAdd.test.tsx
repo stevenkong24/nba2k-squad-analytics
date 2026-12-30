@@ -232,6 +232,12 @@ test("a pasted game is checked, added and followed by the next", async () => {
   fireEvent.change(screen.getByLabelText("Build, Guard_One"), {
     target: { value: "b" },
   });
+  // Only our own player has the choice, not the AI players or opponents.
+  const [left, ...others] =
+    screen.getAllByLabelText<HTMLSelectElement>(/^Left early/);
+  expect(others).toHaveLength(0);
+  expect(left?.value).toBe("");
+  fireEvent.change(left as HTMLElement, { target: { value: "graded_out" } });
   fireEvent.click(screen.getByRole("checkbox", { name: /I checked these/ }));
   expect(add.disabled).toBe(false);
   fireEvent.click(add);
@@ -248,7 +254,11 @@ test("a pasted game is checked, added and followed by the next", async () => {
   const saved = sent.find((s) => s.request.startsWith("PUT"))?.body as {
     draft: GameDraft;
   };
-  expect(saved.draft.participants[0]).toMatchObject({ build_id: "b" });
+  expect(saved.draft.participants[0]).toMatchObject({
+    build_id: "b",
+    left_early: "graded_out",
+  });
+  expect(saved.draft.participants[1]?.left_early).toBeNull();
   expect(saved.draft.participants[0]?.stats.fga).toBe(9);
   expect(saved.draft.team_stats.ours.tov).toBeNull(); // blank is never 0
 

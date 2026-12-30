@@ -26,6 +26,7 @@ const line = (pts: number, score: number): GameLine => ({
   player_id: "1",
   build_id: "b1",
   position_played: "PG",
+  left_early: null,
   line: {
     ...{ pts, reb: 1, ast: 7, stl: 0, blk: 0, tov: 2, pf: 0 },
     ...{ fgm: 5, fga: 10, tpm: 0, tpa: 0, ftm: 0, fta: 0 },

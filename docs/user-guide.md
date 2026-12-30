@@ -25,6 +25,7 @@ Everyone needs at least one build before you add a game, because every game row 
    Use the original Xbox file: its name says when you played. A copied picture has no date, and the panel warns you.
 3. Check the score, everyone's position and **build**, and the values that were blank or doubtful. When the totals on the screen don't fit the rows, look
    at the picture and tick **I checked these**.
+   If somebody left before the end, choose **Graded out** (their teammate grade fell to F and the game disconnected them) or **Fouled out** in their row.
 4. Press **Add game**, then **Add the next game** or **Close**. Until you press it nothing counts, and **Finish later** keeps what you typed. The number
    on the button says how many screenshots are waiting.
 
@@ -58,6 +59,7 @@ stays *assumed* and is always shown separately.
 | What | How |
 |---|---|
 | A wrong number, player or build | Open the game, press **Correct**, change it and give a reason |
+| Somebody graded out or fouled out in an older game | Open the game, press **Correct** and choose it under *Your players* |
 | A game that should not count | Open it and press **Void**. **Restore** brings it back |
 
 Nothing is deleted. The game's history shows each change with its old and new value, and every statistic is worked out again.
@@ -110,10 +112,11 @@ Nothing is deleted. The game's history shows each change with its old and new va
   Titles such as *Sniper* are for fun: each goes to whoever stands out most. Teammates see it after you run `make publish` once the season is over.
 - **How it went**, on a game's page, tells the game in a few sentences from its quarter scores and names the best line.
 - **Records** opens with the milestone each player is closest to. It holds the hall of fame and hall of shame (the best and worst single game for each
-  statistic; **Show the top three** adds second and third place), each player's
+  statistic; **Show the top three** adds second and third place, and the hall of shame says who graded out and fouled out most often), each player's
   double-doubles, triple-doubles and 30 and 40 point games, awards for each month (5 games needed), running totals with the next milestone, and every game line. Click a column there to find team highs and lows.
 - **Lists by win rate** let a short record count for less, so 2–0 doesn't beat 30–15.
 - **Not recorded** is not zero. Averages use only games in which the value is known.
+- **Graded out** and **Fouled out**, in red, mark a player who left before the end. The game still counts in every average. A player's page says how often it happened.
 - **(est.)** marks a number that rests on an assumption.
 - **With and without a teammate** shows what happened together, not what caused it.
 - **Matchup plus/minus** is your points minus the points of the opponent you guarded. It doesn't measure your defence alone,

@@ -10,8 +10,8 @@ SELECT * FROM games WHERE squad_id = $1 AND id = $2;
 SELECT * FROM games WHERE squad_id = $1 AND ingestion_id = $2;
 
 -- name: InsertParticipant :one
-INSERT INTO game_participants (game_id, side, slot, gamertag, is_ai, player_id, build_id, position_played)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id;
+INSERT INTO game_participants (game_id, side, slot, gamertag, is_ai, player_id, build_id, position_played, left_early)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id;
 
 -- name: InsertPlayerStats :exec
 INSERT INTO player_game_stats (participant_id, pts, reb, ast, stl, blk, pf, tov, fgm, fga, tpm, tpa, ftm, fta, extra)
@@ -79,10 +79,10 @@ UPDATE games SET our_score = $2, opponent_score = $3, result = $4, ended_early =
     fingerprint = $8, revision = revision + 1, updated_at = now() WHERE id = $1;
 
 -- name: ClearPlayers :exec
-UPDATE game_participants SET player_id = NULL, build_id = NULL WHERE game_id = $1 AND player_id IS NOT NULL;
+UPDATE game_participants SET player_id = NULL, build_id = NULL, left_early = NULL WHERE game_id = $1 AND player_id IS NOT NULL;
 
 -- name: UpdateParticipant :exec
-UPDATE game_participants SET gamertag = $2, is_ai = $3, player_id = $4, build_id = $5, position_played = $6 WHERE id = $1;
+UPDATE game_participants SET gamertag = $2, is_ai = $3, player_id = $4, build_id = $5, position_played = $6, left_early = $7 WHERE id = $1;
 
 -- name: DeleteParticipants :exec
 DELETE FROM game_participants WHERE id = ANY (sqlc.arg(ids)::uuid[]);
@@ -114,5 +114,5 @@ ON CONFLICT (id) DO UPDATE SET our_score = excluded.our_score, opponent_score = 
     updated_at = excluded.updated_at;
 
 -- name: ImportParticipant :exec
-INSERT INTO game_participants (id, game_id, side, slot, gamertag, is_ai, player_id, build_id, position_played)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);
+INSERT INTO game_participants (id, game_id, side, slot, gamertag, is_ai, player_id, build_id, position_played, left_early)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10);

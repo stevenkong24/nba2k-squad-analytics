@@ -15,6 +15,8 @@
 | Extraction | One run of a vision provider for an ingestion. Immutable once finished. |
 | Draft | The human-edited working copy of an extraction. Not verified data. |
 | Session | A run of games with at most 4 hours between one and the next. Derived when read, never stored; an undated game belongs to none. |
+| Graded out | Left before the end because the teammate grade fell to F and the game disconnected the player. |
+| Fouled out | Left before the end because of too many fouls. |
 | Lineup | A set of 2, 3 or 4 registered teammates, each with build and position played. |
 
 Rec is five against five and the squad is four people. The fifth teammate is normally computer-controlled and appears as
@@ -64,6 +66,7 @@ erDiagram
 | 11 | Any change to verified data invalidates derived analytics | Trigger on `squads.data_revision` |
 | 12 | Assumed matchups are never stored or shown as confirmed | Check constraint; derived at read time |
 | 13 | Comparative statistics always carry a sample size; the interface shows it once, and again where a value has fewer games | API response types; `MetricValue` |
+| 14 | Graded out and fouled out are set by a person, only for our registered players, and never concluded from a grade or fouls. The game counts like any other | Check constraints; validation |
 
 ## Lineup identity
 

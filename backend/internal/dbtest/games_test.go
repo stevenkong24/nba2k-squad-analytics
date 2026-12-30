@@ -44,6 +44,14 @@ func TestGameConstraints(t *testing.T) {
 	exec(t, pool, insertParticipant, game, "ours", 4, false, nil, nil, nil)
 	exec(t, pool, insertParticipant, game, "opponent", 1, false, nil, nil, nil)
 
+	const leave = "UPDATE game_participants SET left_early = $3 WHERE game_id = $1 AND side || slot = $2"
+	exec(t, pool, leave, game, "ours1", "graded_out")
+	exec(t, pool, leave, game, "ours1", "fouled_out")
+	rejects(t, pool, checkViolation, leave, game, "ours1", "bored")
+	rejects(t, pool, checkViolation, leave, game, "ours3", "fouled_out")     // an AI player
+	rejects(t, pool, checkViolation, leave, game, "ours4", "graded_out")     // a guest
+	rejects(t, pool, checkViolation, leave, game, "opponent1", "graded_out") // an opponent
+
 	const stats = `INSERT INTO player_game_stats (participant_id, fgm, fga, tpm)
 		SELECT id, $2, $3, $4 FROM game_participants WHERE game_id = $1 AND side = 'ours' AND slot = 1`
 	rejects(t, pool, checkViolation, stats, game, 5, 4, nil)

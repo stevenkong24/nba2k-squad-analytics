@@ -19,6 +19,12 @@ const (
 	Loss = "loss"
 )
 
+// Why a player left before the end.
+const (
+	GradedOut = "graded_out" // the teammate grade fell to F and the game disconnected them
+	FouledOut = "fouled_out"
+)
+
 var positions = []string{"PG", "SG", "SF", "PF", "C"}
 
 // Input is everything a person can enter about a game. Nil means not recorded, which is never zero.
@@ -48,6 +54,7 @@ type Participant struct {
 	PlayerID       pgtype.UUID `json:"player_id"`
 	BuildID        pgtype.UUID `json:"build_id"`
 	PositionPlayed *string     `json:"position_played"`
+	LeftEarly      *string     `json:"left_early"` // graded_out or fouled_out, only for our players; nil when they stayed
 	Grade          *string     `json:"grade"`
 	Stats          StatLine    `json:"stats"`
 }

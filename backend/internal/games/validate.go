@@ -68,6 +68,14 @@ func Validate(in Input, edition string, known Roster) []fault.Finding {
 			add(fault.Block(field+".position_played", "unknown_position", "Must be one of: "+strings.Join(positions, ", ")))
 		}
 		checkPerson(field, p, edition, known, add)
+		if p.LeftEarly != nil {
+			if *p.LeftEarly != GradedOut && *p.LeftEarly != FouledOut {
+				add(fault.Block(field+".left_early", "unknown_reason", "Must be graded_out or fouled_out"))
+			}
+			if p.Side != Ours || !p.PlayerID.Valid {
+				add(fault.Block(field+".left_early", "not_our_player", "Only one of your players can be marked as graded out or fouled out"))
+			}
+		}
 		if p.PlayerID.Valid {
 			if first, again := players[p.PlayerID]; again {
 				add(fault.Block(field+".player_id", "duplicate_player", fmt.Sprintf("Already chosen for row %d", in.Participants[first].Slot)))

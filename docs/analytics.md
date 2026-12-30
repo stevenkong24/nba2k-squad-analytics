@@ -188,6 +188,9 @@ placed 3rd or better is listed, the newer first among equals.
 | Fame, highest | Points, rebounds, assists, steals, blocks, 3PM, FGM, Game Score, matchup plus/minus, FG% |
 | Shame | Lowest Game Score, matchup plus/minus and FG%; most turnovers, fouls and missed shots (`FGA − FGM`) |
 
+The hall of shame also counts, for each player, the games in which they **graded out** or **fouled out**, most first; equal counts share a
+place. It is a count over the chosen games and not a rate. Such games count in every other statistic, although the player's line is shorter.
+
 FG% records need at least 10 attempts in the game, so one shot made is not a record.
 A **double-double** is 10 or more in two of points, rebounds, assists, steals and blocks, and a **triple-double** in three. They,
 and 30 and 40 point games, are milestones. A higher one counts as the lower too, and a value not recorded never counts.

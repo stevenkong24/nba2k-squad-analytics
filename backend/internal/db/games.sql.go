@@ -13,7 +13,7 @@ import (
 )
 
 const clearPlayers = `-- name: ClearPlayers :exec
-UPDATE game_participants SET player_id = NULL, build_id = NULL WHERE game_id = $1 AND player_id IS NOT NULL
+UPDATE game_participants SET player_id = NULL, build_id = NULL, left_early = NULL WHERE game_id = $1 AND player_id IS NOT NULL
 `
 
 func (q *Queries) ClearPlayers(ctx context.Context, gameID pgtype.UUID) error {
@@ -264,8 +264,8 @@ func (q *Queries) ImportGame(ctx context.Context, arg ImportGameParams) error {
 }
 
 const importParticipant = `-- name: ImportParticipant :exec
-INSERT INTO game_participants (id, game_id, side, slot, gamertag, is_ai, player_id, build_id, position_played)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO game_participants (id, game_id, side, slot, gamertag, is_ai, player_id, build_id, position_played, left_early)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 `
 
 type ImportParticipantParams struct {
@@ -278,6 +278,7 @@ type ImportParticipantParams struct {
 	PlayerID       pgtype.UUID
 	BuildID        pgtype.UUID
 	PositionPlayed *string
+	LeftEarly      *string
 }
 
 func (q *Queries) ImportParticipant(ctx context.Context, arg ImportParticipantParams) error {
@@ -291,6 +292,7 @@ func (q *Queries) ImportParticipant(ctx context.Context, arg ImportParticipantPa
 		arg.PlayerID,
 		arg.BuildID,
 		arg.PositionPlayed,
+		arg.LeftEarly,
 	)
 	return err
 }
@@ -333,8 +335,8 @@ func (q *Queries) InsertGame(ctx context.Context, arg InsertGameParams) (pgtype.
 }
 
 const insertParticipant = `-- name: InsertParticipant :one
-INSERT INTO game_participants (game_id, side, slot, gamertag, is_ai, player_id, build_id, position_played)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
+INSERT INTO game_participants (game_id, side, slot, gamertag, is_ai, player_id, build_id, position_played, left_early)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id
 `
 
 type InsertParticipantParams struct {
@@ -346,6 +348,7 @@ type InsertParticipantParams struct {
 	PlayerID       pgtype.UUID
 	BuildID        pgtype.UUID
 	PositionPlayed *string
+	LeftEarly      *string
 }
 
 func (q *Queries) InsertParticipant(ctx context.Context, arg InsertParticipantParams) (pgtype.UUID, error) {
@@ -358,6 +361,7 @@ func (q *Queries) InsertParticipant(ctx context.Context, arg InsertParticipantPa
 		arg.PlayerID,
 		arg.BuildID,
 		arg.PositionPlayed,
+		arg.LeftEarly,
 	)
 	var id pgtype.UUID
 	err := row.Scan(&id)
@@ -607,7 +611,7 @@ func (q *Queries) ListGamesWithScore(ctx context.Context, arg ListGamesWithScore
 }
 
 const listParticipants = `-- name: ListParticipants :many
-SELECT p.id, p.game_id, p.side, p.slot, p.gamertag, p.is_ai, p.player_id, p.build_id, p.position_played, s.participant_id, s.pts, s.fgm, s.fga, s.tpm, s.tpa, s.ftm, s.fta, s.reb, s.ast, s.stl, s.blk, s.tov, s.pf, s.extra, pl.display_name AS player_name, b.nickname AS build_nickname
+SELECT p.id, p.game_id, p.side, p.slot, p.gamertag, p.is_ai, p.player_id, p.build_id, p.position_played, p.left_early, s.participant_id, s.pts, s.fgm, s.fga, s.tpm, s.tpa, s.ftm, s.fta, s.reb, s.ast, s.stl, s.blk, s.tov, s.pf, s.extra, pl.display_name AS player_name, b.nickname AS build_nickname
 FROM game_participants p JOIN player_game_stats s ON s.participant_id = p.id
 LEFT JOIN players pl ON pl.id = p.player_id LEFT JOIN builds b ON b.id = p.build_id
 WHERE p.game_id = ANY ($1::uuid[]) ORDER BY p.game_id, p.side DESC, p.slot
@@ -639,6 +643,7 @@ func (q *Queries) ListParticipants(ctx context.Context, gameIds []pgtype.UUID) (
 			&i.GameParticipant.PlayerID,
 			&i.GameParticipant.BuildID,
 			&i.GameParticipant.PositionPlayed,
+			&i.GameParticipant.LeftEarly,
 			&i.PlayerGameStat.ParticipantID,
 			&i.PlayerGameStat.Pts,
 			&i.PlayerGameStat.Fgm,
@@ -786,7 +791,7 @@ func (q *Queries) UpdateGame(ctx context.Context, arg UpdateGameParams) error {
 }
 
 const updateParticipant = `-- name: UpdateParticipant :exec
-UPDATE game_participants SET gamertag = $2, is_ai = $3, player_id = $4, build_id = $5, position_played = $6 WHERE id = $1
+UPDATE game_participants SET gamertag = $2, is_ai = $3, player_id = $4, build_id = $5, position_played = $6, left_early = $7 WHERE id = $1
 `
 
 type UpdateParticipantParams struct {
@@ -796,6 +801,7 @@ type UpdateParticipantParams struct {
 	PlayerID       pgtype.UUID
 	BuildID        pgtype.UUID
 	PositionPlayed *string
+	LeftEarly      *string
 }
 
 func (q *Queries) UpdateParticipant(ctx context.Context, arg UpdateParticipantParams) error {
@@ -806,6 +812,7 @@ func (q *Queries) UpdateParticipant(ctx context.Context, arg UpdateParticipantPa
 		arg.PlayerID,
 		arg.BuildID,
 		arg.PositionPlayed,
+		arg.LeftEarly,
 	)
 	return err
 }

@@ -129,6 +129,7 @@ type GameParticipant struct {
 	PlayerID       pgtype.UUID
 	BuildID        pgtype.UUID
 	PositionPlayed *string
+	LeftEarly      *string
 }
 
 type GameTeamStat struct {

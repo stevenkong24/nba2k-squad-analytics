@@ -30,6 +30,7 @@ const game = (change: Partial<Game> = {}): Game => {
     build_id: "b",
     build_nickname: "Sniper",
   });
+  first.left_early = "fouled_out";
   first.stats.pts = 0;
   second.gamertag = "Guest";
   Object.assign(third, { gamertag: "AI Player", is_ai: true });
@@ -103,6 +104,7 @@ test("a game shows who played, what is missing and what was changed", async () =
       event("corrected", "Typo", [
         { field: "ours[1].stats.pts", before: 12, after: 0 },
         { field: "opponent_name", before: null, after: "Rivals" },
+        { field: "ours[1].left_early", before: null, after: "fouled_out" },
       ]),
     ),
   });
@@ -119,6 +121,10 @@ test("a game shows who played, what is missing and what was changed", async () =
   expect(screen.getByText("Loaded from the published copy")).toBeTruthy();
   expect(
     screen.getByText("Opponent's name: not recorded → Rivals"),
+  ).toBeTruthy();
+  expect(within(table).getAllByText("Fouled out")).toHaveLength(1);
+  expect(
+    screen.getByText("Left early, Guard_One: no → fouled out"),
   ).toBeTruthy();
   expect(screen.getByText("Reason: Typo")).toBeTruthy();
   const when = new Date("2027-01-01T05:36:01Z").toLocaleString();
@@ -235,6 +241,12 @@ test("a correction lists old and new values, needs a reason and warns first", as
   fireEvent.change(build, { target: { value: "c" } });
   expect(screen.getByText("Points, Guard_One: 0 → 12")).toBeTruthy();
   expect(screen.getByText("Build, Guard_One: Sniper → Slasher")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Left early, Guard_One"), {
+    target: { value: "graded_out" },
+  });
+  expect(
+    screen.getByText("Left early, Guard_One: fouled out → graded out"),
+  ).toBeTruthy();
 
   fireEvent.click(save());
   expect(await screen.findByText(/Say why/)).toBeTruthy();
@@ -255,7 +267,11 @@ test("a correction lists old and new values, needs a reason and warns first", as
   });
   const row = (body as { game: { participants: object[] } }).game
     .participants[0];
-  expect(row).toMatchObject({ build_id: "c", stats: { pts: 12, reb: null } });
+  expect(row).toMatchObject({
+    build_id: "c",
+    left_early: "graded_out",
+    stats: { pts: 12, reb: null },
+  });
   expect(row).not.toHaveProperty("player_name"); // the API refuses unknown fields
 });
 

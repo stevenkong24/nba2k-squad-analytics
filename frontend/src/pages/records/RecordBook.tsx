@@ -12,6 +12,7 @@ import {
 } from "../../api/analytics";
 import { PlayerLink, played, SquadLink } from "../../components/analytics";
 import { useDated } from "../../components/DateRange";
+import { leftEarlyLabels } from "../../components/LeftEarly";
 import { show } from "../../components/MetricValue";
 import { gamesLabel } from "../../components/Record";
 import { Section } from "../../components/Section";
@@ -136,7 +137,9 @@ function Holders({
   const rows = data.records.filter(
     (r) => r.kind === kind && r.entries.length > 0,
   );
-  if (rows.length === 0)
+  const exits =
+    kind === "shame" ? data.exits.filter((e) => e.holders.length > 0) : [];
+  if (rows.length + exits.length === 0)
     return <p className="py-3 text-quiet">No complete box scores yet.</p>;
   return (
     <>
@@ -213,6 +216,9 @@ function Holders({
               </li>
             );
           })}
+          {exits.map((e) => (
+            <ExitRow key={e.reason} exit={e} names={names} lines={lines} />
+          ))}
         </ul>
       </div>
       <details>
@@ -222,6 +228,57 @@ function Holders({
         <Hall data={data} names={names} lines={lines} kind={kind} />
       </details>
     </>
+  );
+}
+
+/** Who graded out or fouled out most often, with each of those games, and who came next. */
+function ExitRow({
+  exit,
+  names,
+  lines,
+}: {
+  exit: Lines["exits"][number];
+  names: Names;
+  lines: Map<string, GameLine>;
+}) {
+  const first = exit.holders.filter((h) => h.place === 1);
+  const next = exit.holders.filter((h) => h.place > 1);
+  const count = first[0]?.count ?? 0;
+  return (
+    <li className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 border-t border-line py-1.5">
+      <div>
+        <p className="text-note leading-tight font-semibold">
+          {leftEarlyLabels[exit.reason]} most often
+        </p>
+        <p className="figure text-title">
+          {count}{" "}
+          <span className="text-note">{count === 1 ? "time" : "times"}</span>
+        </p>
+      </div>
+      <div>
+        {first.map((h) => (
+          <p key={h.player_id} className="flex flex-wrap items-center gap-x-3">
+            <PlayerLink names={names} id={h.player_id} />
+            {h.game_ids.map((game) => {
+              const line = lines.get(`${game}:${h.player_id}`);
+              return (
+                <SquadLink key={game} to={`games/${game}`}>
+                  {line ? played(line.played_at, line.added_at) : "The game"}
+                </SquadLink>
+              );
+            })}
+          </p>
+        ))}
+        {next.length > 0 && (
+          <p className="text-note text-quiet">
+            Then{" "}
+            {next
+              .map((h) => `${h.count} by ${playerName(names, h.player_id)}`)
+              .join(", ")}
+          </p>
+        )}
+      </div>
+    </li>
   );
 }
 
@@ -297,7 +354,7 @@ export function RecordBook({
         )}
         {hall(
           "shame",
-          "The lowest Game Score, field goal % and matchup plus/minus, and the most turnovers, fouls and missed shots.",
+          "The lowest Game Score, field goal % and matchup plus/minus, the most turnovers, fouls and missed shots, and who graded out or fouled out most often.",
         )}
       </div>
     </>

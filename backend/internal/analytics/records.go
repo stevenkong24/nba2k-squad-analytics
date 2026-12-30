@@ -45,6 +45,7 @@ type Lines struct {
 	Items      []GameLine   `json:"items"`
 	Records    []GameRecord `json:"records"`
 	Milestones []Milestones `json:"milestones"`
+	Exits      []Exits      `json:"exits"`
 }
 
 const (
@@ -163,6 +164,7 @@ func AllLines(list []Appearance) Lines {
 		}
 		out.Milestones = append(out.Milestones, m)
 	}
+	out.Exits = exitsOf(out.Items)
 	return out
 }
 

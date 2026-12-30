@@ -38,6 +38,7 @@ const line = (
   player_id: player,
   build_id: `b${player}`,
   position_played: "PG",
+  left_early: null,
   line: stats(pts, reb),
   game_score: pts === null ? null : pts / 2,
   two_pm: null,
@@ -89,6 +90,10 @@ const lines: Lines = {
       thirty_point_games: 1,
       forty_point_games: 0,
     },
+  ],
+  exits: [
+    { reason: "graded_out", holders: [] },
+    { reason: "fouled_out", holders: [] },
   ],
 };
 const report = {
@@ -150,6 +155,50 @@ test("records name the best and worst games, and every line sorts and filters", 
   });
   expect(points()).toEqual(["Not recorded"]);
   expect(all.textContent).toContain("Glass");
+});
+
+test("the hall of shame says who left early most often, with the games", async () => {
+  const holder = (place: number, player_id: string, game_ids: string[]) => ({
+    place,
+    player_id,
+    count: game_ids.length,
+    game_ids,
+  });
+  const [newest, ...rest] = lines.items;
+  if (!newest) throw new Error("no lines");
+  open("/records", {
+    "GET /squads/s/analytics/lines": () => ({
+      ...report,
+      data: {
+        ...lines,
+        items: [{ ...newest, left_early: "graded_out" }, ...rest],
+        records: [], // an exit counts even when no statistic was recorded
+        exits: [
+          {
+            reason: "graded_out",
+            holders: [holder(1, "1", ["12", "10"]), holder(2, "2", ["11"])],
+          },
+          { reason: "fouled_out", holders: [] },
+        ],
+      },
+    }),
+  });
+  const shame = await screen.findByRole("region", { name: "Hall of shame" });
+  const row = within(shame)
+    .getByText("Graded out most often")
+    .closest("li") as HTMLElement;
+  expect(row.textContent).toContain("2 times");
+  expect(within(row).getByRole("link", { name: "Ayo" })).toBeTruthy();
+  expect(
+    within(row).getAllByRole("link", { name: /12\/1[02]\/26/ }),
+  ).toHaveLength(2);
+  expect(row.textContent).toContain("Then 1 by Bea");
+  expect(within(shame).queryByText(/Fouled out most/)).toBeNull(); // it never happened
+  expect(screen.queryByRole("region", { name: "Hall of fame" })).toBeNull();
+
+  tab("Every game line");
+  const all = screen.getByRole("region", { name: "Every game line" });
+  expect(within(all).getAllByText("Graded out")).toHaveLength(1);
 });
 
 test("a record with many holders names them all, and who came next", async () => {

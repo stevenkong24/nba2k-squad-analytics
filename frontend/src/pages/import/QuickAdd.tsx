@@ -14,6 +14,7 @@ import {
 import { Button, LinkButton } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Form } from "../../components/Form";
+import { leftEarlyOptions } from "../../components/LeftEarly";
 import { selectLook } from "../../components/select";
 import { Failure, Loading } from "../../components/states";
 import {
@@ -370,7 +371,7 @@ export function valuesToCheck(now: GameIngestion, texts: Texts): string[] {
   return Object.keys(texts).filter(
     (field) =>
       !fullOnly.test(field) &&
-      !/\.(build_id|position_played)$/.test(field) && // these have their own controls
+      !/\.(build_id|position_played|left_early)$/.test(field) && // these have their own controls
       (wanted.has(field) ||
         (texts[field] === "" &&
           (field === "result" ||
@@ -448,7 +449,9 @@ function Check({
             save={async () => added(await draft.confirm<Game>(checks.codes))}
           >
             <fieldset className="min-w-0">
-              <legend className="font-semibold">Position and build</legend>
+              <legend className="font-semibold">
+                Position, build and who left early
+              </legend>
               <ul>
                 {shape.participants.map((p, i) => {
                   if (p.side !== "ours" || p.is_ai) return null;
@@ -458,6 +461,7 @@ function Check({
                     field: string,
                     what: string,
                     options: { value: string; label: string }[],
+                    none = "Choose",
                   ) => (
                     <select
                       name={field}
@@ -467,7 +471,7 @@ function Check({
                       onChange={(e) => change({ [field]: e.target.value })}
                       className={`${selectLook} w-full`}
                     >
-                      <option value="">Choose</option>
+                      <option value="">{none}</option>
                       {options.map((o) => (
                         <option key={o.value} value={o.value}>
                           {o.label}
@@ -492,6 +496,14 @@ function Check({
                             label: buildLabel(o),
                           })),
                         )}
+                        <div className="col-span-2">
+                          {select(
+                            `${row}.left_early`,
+                            "Left early",
+                            leftEarlyOptions,
+                            "Played to the end",
+                          )}
+                        </div>
                       </div>
                       {build && build.reasons.length > 0 && (
                         <p className="mt-1 text-note text-quiet">
