@@ -49,6 +49,7 @@ export const emptyGame: GameDraft = {
       player_id: null,
       build_id: null,
       position_played: position,
+      left_early: null,
       grade: null,
       stats: noStats(),
     })),
@@ -122,7 +123,7 @@ export function toDraft(shape: GameDraft, texts: Record<string, string>) {
   return draft;
 }
 
-/** Exchanges the two teams. Players and builds are cleared, because they belong to our side only. */
+/** Exchanges the two teams. Players, builds and who left early are cleared, because they belong to our side only. */
 export function swapSides(texts: Record<string, string>) {
   const other = { ours: "opponent", opponent: "ours" } as const;
   return Object.fromEntries(
@@ -132,7 +133,7 @@ export function swapSides(texts: Record<string, string>) {
       if (field === "result")
         return [field, { win: "loss", loss: "win" }[text] ?? ""];
       if (field.endsWith(".side")) return [field, other[text as Side]];
-      if (/\.(player_id|build_id)$/.test(field)) return [field, ""];
+      if (/\.(player_id|build_id|left_early)$/.test(field)) return [field, ""];
       return [
         field.replace(
           /^(quarters|team_stats)\.(ours|opponent)/,

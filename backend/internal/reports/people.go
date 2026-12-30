@@ -34,6 +34,7 @@ type Person struct {
 	Positions []analytics.PositionSplit `json:"positions"`
 	Builds    []analytics.Entry         `json:"builds,omitempty"` // of a player
 	Matchups  analytics.Coverage        `json:"matchups"`         // behind matchup_plus_minus
+	LeftEarly analytics.LeftEarly       `json:"left_early"`
 	// Compatibility lists teammates' builds by the adjusted win rate of the pair. Only for a build.
 	Compatibility []Pair `json:"compatibility,omitempty"`
 }
@@ -69,7 +70,7 @@ func (s *Service) Person(ctx context.Context, squadID pgtype.UUID, kind, id stri
 			return nil, err
 		}
 		out := Person{Summary: analytics.PlayerSummary(list, src.winRate), Positions: analytics.ByPosition(list, src.winRate),
-			Matchups: analytics.CoverageOf(list)}
+			Matchups: analytics.CoverageOf(list), LeftEarly: analytics.LeftEarlyOf(list)}
 		if kind == playerKind {
 			out.Builds = analytics.By(list, buildOf, src.winRate)
 			return out, nil

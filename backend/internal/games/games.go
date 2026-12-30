@@ -205,7 +205,7 @@ type extra struct {
 
 func insertParticipant(ctx context.Context, q *db.Queries, gameID pgtype.UUID, p Participant) error {
 	id, err := q.InsertParticipant(ctx, db.InsertParticipantParams{GameID: gameID, Side: p.Side, Slot: p.Slot, Gamertag: p.Gamertag,
-		IsAi: p.IsAI, PlayerID: p.PlayerID, BuildID: p.BuildID, PositionPlayed: p.PositionPlayed})
+		IsAi: p.IsAI, PlayerID: p.PlayerID, BuildID: p.BuildID, PositionPlayed: p.PositionPlayed, LeftEarly: p.LeftEarly})
 	if err != nil {
 		return fmt.Errorf("insert participant: %w", err)
 	}
@@ -303,7 +303,7 @@ func complete(ctx context.Context, q *db.Queries, rows ...db.Game) ([]Game, erro
 		g := at[p.GameID]
 		g.Participants = append(g.Participants, Player{ID: p.ID, PlayerName: r.PlayerName, BuildNickname: r.BuildNickname,
 			Participant: Participant{Side: p.Side, Slot: p.Slot, Gamertag: p.Gamertag, IsAI: p.IsAi, PlayerID: p.PlayerID, BuildID: p.BuildID,
-				PositionPlayed: p.PositionPlayed, Grade: e.Grade,
+				PositionPlayed: p.PositionPlayed, LeftEarly: p.LeftEarly, Grade: e.Grade,
 				Stats: StatLine{s.Pts, s.Reb, s.Ast, s.Stl, s.Blk, s.Pf, s.Tov, s.Fgm, s.Fga, s.Tpm, s.Tpa, s.Ftm, s.Fta}}})
 	}
 	for _, u := range uploads {

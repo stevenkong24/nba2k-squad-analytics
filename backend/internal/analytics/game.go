@@ -33,6 +33,7 @@ type Member struct {
 	PlayerID, BuildID string
 	Position          string // played
 	BuildPosition     string
+	LeftEarly         *string // graded_out or fouled_out
 	Line              Line
 	Guarded           Guarded
 }

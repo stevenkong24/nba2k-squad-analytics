@@ -209,6 +209,8 @@ func TestCorrectGame(t *testing.T) {
 	}
 	a, b := &in.Participants[1], &in.Participants[2]
 	a.PlayerID, b.PlayerID, a.BuildID, b.BuildID = b.PlayerID, a.PlayerID, b.BuildID, a.BuildID
+	fouledOut := games.FouledOut
+	b.LeftEarly = &fouledOut // while the same request swaps the players
 	points := int16(12)
 	in.Participants[0].Stats.Pts = &points
 
@@ -241,7 +243,7 @@ func TestCorrectGame(t *testing.T) {
 	events := c.do("GET", game+"/history", "", 200)["items"].([]any)
 	last := events[len(events)-1].(map[string]any)
 	if got := fmt.Sprint(last["changes"]); last["reason"] != "Wrong build" || got != "[map[after:Second before:Main field:ours[1].build_nickname] "+
-		"map[after:12 before:0 field:ours[1].stats.pts] map[after:P2 before:P1 field:ours[2].player_name] map[after:P1 before:P2 field:ours[3].player_name]]" {
+		"map[after:12 before:0 field:ours[1].stats.pts] map[after:P2 before:P1 field:ours[2].player_name] map[after:fouled_out before:<nil> field:ours[3].left_early] map[after:P1 before:P2 field:ours[3].player_name]]" {
 		t.Errorf("history %v", last)
 	}
 

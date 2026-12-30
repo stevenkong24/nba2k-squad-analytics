@@ -88,7 +88,7 @@ func (q *Queries) ListAssignments(ctx context.Context, gameID pgtype.UUID) ([]De
 }
 
 const listGameRows = `-- name: ListGameRows :many
-SELECT id, game_id, side, slot, gamertag, is_ai, player_id, build_id, position_played FROM game_participants WHERE game_id = $1 ORDER BY side DESC, slot
+SELECT id, game_id, side, slot, gamertag, is_ai, player_id, build_id, position_played, left_early FROM game_participants WHERE game_id = $1 ORDER BY side DESC, slot
 `
 
 func (q *Queries) ListGameRows(ctx context.Context, gameID pgtype.UUID) ([]GameParticipant, error) {
@@ -110,6 +110,7 @@ func (q *Queries) ListGameRows(ctx context.Context, gameID pgtype.UUID) ([]GameP
 			&i.PlayerID,
 			&i.BuildID,
 			&i.PositionPlayed,
+			&i.LeftEarly,
 		); err != nil {
 			return nil, err
 		}

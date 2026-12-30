@@ -91,6 +91,7 @@ const editable = (g: Game): GameDraft =>
       player_id: p.player_id,
       build_id: p.build_id,
       position_played: p.position_played,
+      left_early: p.left_early,
       grade: p.grade,
       stats: p.stats,
     })),
@@ -165,7 +166,7 @@ function Editor({
       return builds.find((b) => b.id === text)?.nickname ?? "no build";
     if (field === "ended_early" || field.endsWith(".is_ai"))
       return text ? "yes" : "no";
-    return shown(text);
+    return shown(text, field);
   };
   const suggestions = shape.participants.map((p, i) => {
     const player = texts[`participants[${i}].player_id`];

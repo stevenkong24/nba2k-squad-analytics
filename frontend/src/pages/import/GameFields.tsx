@@ -2,6 +2,7 @@ import { useId, type ReactNode } from "react";
 
 import type { GameDraft, Member, Side, Suggestion } from "../../api/client";
 import { Button } from "../../components/Button";
+import { leftEarlyOptions } from "../../components/LeftEarly";
 import { feet } from "../builds/convert";
 import { counts, positions, sides } from "./gameDraft";
 
@@ -45,6 +46,7 @@ export function gameLabel(texts: Record<string, string>) {
     player_id: "Player",
     build_id: "Build",
     position_played: "Position played",
+    left_early: "Left early",
     grade: "Grade",
     ...Object.fromEntries(counts.map((c) => [c.key, c.label])),
   };
@@ -138,7 +140,9 @@ export function GameFields(props: Props) {
         value={texts[field] ?? ""}
         onChange={(e) => change(values(e.target.value))}
         className={`min-h-11 w-full rounded-control border bg-ground px-2 aria-invalid:border-danger ${
-          texts[field] ? "border-line" : "border-dashed border-control"
+          texts[field] || field.endsWith(".left_early") // empty is an answer there
+            ? "border-line"
+            : "border-dashed border-control"
         }`}
       >
         <option value="">{none}</option>
@@ -290,6 +294,7 @@ export function GameFields(props: Props) {
                                       [`${row}.is_ai`]: "true",
                                       [`${row}.player_id`]: "",
                                       [`${row}.build_id`]: "",
+                                      [`${row}.left_early`]: "",
                                     }
                                   : { [`${row}.is_ai`]: "" },
                               )
@@ -370,6 +375,7 @@ function Squad({
           const choose = (value: string) => ({
             [`${row}.player_id`]: value,
             [`${row}.build_id`]: "",
+            [`${row}.left_early`]: "",
           });
           if (texts[`${row}.is_ai`] === "true")
             return (
@@ -395,7 +401,7 @@ function Squad({
                 <strong>{name}</strong>{" "}
                 <span className="text-note text-quiet">{match?.reason}</span>
               </p>
-              <div className="mt-1 grid gap-2 sm:grid-cols-[1fr_1.5fr_6rem]">
+              <div className="mt-1 grid gap-2 sm:grid-cols-[1fr_1.5fr_6rem_11.5rem]">
                 <div>
                   {pick(
                     `${row}.player_id`,
@@ -427,6 +433,16 @@ function Squad({
                     "Position",
                   )}
                 </div>
+                {player && (
+                  <div>
+                    {pick(
+                      `${row}.left_early`,
+                      `Left early, ${name}`,
+                      leftEarlyOptions,
+                      "Played to the end",
+                    )}
+                  </div>
+                )}
               </div>
               {people.length > 0 && (
                 <div className="mt-2 flex flex-wrap items-center gap-2">

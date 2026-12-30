@@ -3,7 +3,7 @@ SELECT * FROM games WHERE squad_id = $1 AND voided_at IS NULL AND (sqlc.narg(edi
 ORDER BY coalesce(played_at, created_at), id;
 
 -- name: ListCountedRows :many
-SELECT p.game_id, p.id, p.side, p.is_ai, p.player_id, p.build_id, p.position_played, b.position AS build_position,
+SELECT p.game_id, p.id, p.side, p.is_ai, p.player_id, p.build_id, p.position_played, p.left_early, b.position AS build_position,
     s.pts, s.reb, s.ast, s.stl, s.blk, s.pf, s.tov, s.fgm, s.fga, s.tpm, s.tpa, s.ftm, s.fta
 FROM game_participants p JOIN games g ON g.id = p.game_id JOIN player_game_stats s ON s.participant_id = p.id
 LEFT JOIN builds b ON b.id = p.build_id

@@ -76,7 +76,7 @@ func publish(t *testing.T, pool *pgxpool.Pool) (*Bundle, pgtype.UUID) {
 		for i, position := range []string{"PG", "SG", "C"} {
 			in.Participants = append(in.Participants,
 				games.Participant{Side: "ours", Slot: int16(i + 1), Gamertag: ptr("Tag_" + position), PlayerID: people[i].ID, BuildID: own[i].ID,
-					PositionPlayed: ptr(position), Grade: ptr("A-"), Stats: games.StatLine{Pts: ptr(int16(10 + i)), Reb: ptr(int16(0))}},
+					PositionPlayed: ptr(position), LeftEarly: ptr(games.GradedOut), Grade: ptr("A-"), Stats: games.StatLine{Pts: ptr(int16(10 + i)), Reb: ptr(int16(0))}},
 				games.Participant{Side: "opponent", Slot: int16(i + 1), Gamertag: ptr("Them_" + position), PositionPlayed: ptr(position),
 					Stats: games.StatLine{Pts: ptr(int16(5))}})
 		}

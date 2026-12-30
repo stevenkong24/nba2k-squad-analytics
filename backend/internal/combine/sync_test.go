@@ -124,7 +124,7 @@ func (c *computer) input(score int16) games.Input {
 	for i, position := range []string{"PG", "C"} {
 		in.Participants = append(in.Participants,
 			games.Participant{Side: "ours", Slot: int16(i + 1), Gamertag: ptr("Tag_" + position), PlayerID: c.people[i].ID, BuildID: c.own[i].ID, //nolint:gosec // at most 2
-				PositionPlayed: ptr(position), Grade: ptr("A-"), Stats: games.StatLine{Pts: ptr(int16(10 + i)), Reb: ptr(int16(0))}}, //nolint:gosec // small
+				PositionPlayed: ptr(position), LeftEarly: ptr(games.GradedOut), Grade: ptr("A-"), Stats: games.StatLine{Pts: ptr(int16(10 + i)), Reb: ptr(int16(0))}}, //nolint:gosec // small
 			games.Participant{Side: "opponent", Slot: int16(i + 1), Gamertag: ptr("Them_" + position), PositionPlayed: ptr(position), //nolint:gosec // at most 2
 				Stats: games.StatLine{Pts: ptr(int16(5))}})
 	}

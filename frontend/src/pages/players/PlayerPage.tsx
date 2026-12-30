@@ -24,6 +24,7 @@ import {
 } from "../../components/analytics";
 import { DateRange, useDated } from "../../components/DateRange";
 import { Filters } from "../../components/Filters";
+import { LeftEarlyMark, leftEarlyLabels } from "../../components/LeftEarly";
 import { MetricValue } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Failure, Loading, Notice } from "../../components/states";
@@ -87,7 +88,12 @@ export function PlayerPage() {
       {title}
       <Masthead name={name}>
         {/* The latest games ignore the dates, so a record for those dates would mislead there. */}
-        {params.get("view") !== "games" && <RecordLine record={data.record} />}
+        {params.get("view") !== "games" && (
+          <>
+            <RecordLine record={data.record} />
+            <Exits counts={data.left_early} />
+          </>
+        )}
       </Masthead>
       <Tabs
         label={name}
@@ -169,6 +175,15 @@ export function PlayerPage() {
       />
     </div>
   );
+}
+
+/** How often the player did not finish a game, or nothing when they always did. */
+function Exits({ counts }: { counts: Person["left_early"] }) {
+  const text = (["graded_out", "fouled_out"] as const)
+    .filter((reason) => counts[reason] > 0)
+    .map((reason) => `${leftEarlyLabels[reason]} ${counts[reason]}`)
+    .join(" · ");
+  return text && <p className="text-loss">{text}</p>;
 }
 
 /** How the subject did with and without each teammate, for the metric chosen in the address. */
@@ -317,7 +332,12 @@ function PlayedGames({ playerId }: { playerId: string }) {
               {
                 key: "result",
                 label: "Result",
-                cell: (g) => <Result game={g} />,
+                cell: (g) => (
+                  <>
+                    <Result game={g} />
+                    <LeftEarlyMark reason={rowOf(g, playerId)?.left_early} />
+                  </>
+                ),
               },
               ...(
                 [

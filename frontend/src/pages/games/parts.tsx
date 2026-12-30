@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useOutletContext, useParams } from "react-router";
 
 import { api, type Game, type GamePlayer, type Squad } from "../../api/client";
+import { isLeftEarly, leftEarlyLabels } from "../../components/LeftEarly";
 import { counts } from "../import/gameDraft";
 
 export function useGame() {
@@ -65,6 +66,7 @@ const names: Record<string, string> = {
   player_name: "Player",
   build_nickname: "Build",
   position_played: "Position played",
+  left_early: "Left early",
   grade: "Grade",
   ...Object.fromEntries(counts.map((c) => [c.key, c.label])),
 };
@@ -89,11 +91,15 @@ export function changedField(field: string, game: Game) {
   return names[last] ?? last;
 }
 
-export const shown = (value: unknown) =>
+export const shown = (value: unknown, field = "") =>
   value === null || value === undefined || value === ""
-    ? "not recorded"
-    : typeof value === "boolean"
-      ? value
-        ? "yes"
-        : "no"
-      : String(value);
+    ? field.endsWith(".left_early")
+      ? "no"
+      : "not recorded"
+    : isLeftEarly(value) && field.endsWith(".left_early")
+      ? leftEarlyLabels[value].toLowerCase()
+      : typeof value === "boolean"
+        ? value
+          ? "yes"
+          : "no"
+        : String(value);

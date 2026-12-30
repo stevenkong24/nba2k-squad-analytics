@@ -131,7 +131,7 @@ func put(ctx context.Context, q *db.Queries, g Game) error {
 	}
 	for _, p := range g.Participants {
 		if err := q.ImportParticipant(ctx, db.ImportParticipantParams{ID: p.ID, GameID: g.ID, Side: p.Side, Slot: p.Slot, Gamertag: p.Gamertag,
-			IsAi: p.IsAI, PlayerID: p.PlayerID, BuildID: p.BuildID, PositionPlayed: p.PositionPlayed}); err != nil {
+			IsAi: p.IsAI, PlayerID: p.PlayerID, BuildID: p.BuildID, PositionPlayed: p.PositionPlayed, LeftEarly: p.LeftEarly}); err != nil {
 			return fmt.Errorf("import participant: %w", err)
 		}
 		if err := insertStats(ctx, q, p.ID, p.Participant); err != nil {

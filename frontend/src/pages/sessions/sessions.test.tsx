@@ -59,6 +59,7 @@ const line: GameLine = {
   player_id: "1",
   build_id: "b1",
   position_played: "PG",
+  left_early: null,
   line: stats,
   game_score: 21.4,
   two_pm: 4,

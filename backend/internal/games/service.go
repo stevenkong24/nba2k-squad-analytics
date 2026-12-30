@@ -163,7 +163,7 @@ func replace(ctx context.Context, q *db.Queries, before Game, in Input, kept map
 			continue
 		}
 		if err := q.UpdateParticipant(ctx, db.UpdateParticipantParams{ID: row, Gamertag: p.Gamertag, IsAi: p.IsAI, PlayerID: p.PlayerID,
-			BuildID: p.BuildID, PositionPlayed: p.PositionPlayed}); err != nil {
+			BuildID: p.BuildID, PositionPlayed: p.PositionPlayed, LeftEarly: p.LeftEarly}); err != nil {
 			return fmt.Errorf("update participant: %w", err)
 		}
 		if err := q.DeletePlayerStats(ctx, row); err != nil {

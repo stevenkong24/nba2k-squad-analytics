@@ -130,7 +130,7 @@ func loadGames(ctx context.Context, q *db.Queries, squadID pgtype.UUID, edition 
 		}
 		for _, m := range r.members {
 			g.Members = append(g.Members, analytics.Member{PlayerID: m.PlayerID.String(), BuildID: m.BuildID.String(),
-				Position: text(m.PositionPlayed), BuildPosition: text(m.BuildPosition), Line: r.lines[m.ID], Guarded: guarded(m, r, stored)})
+				Position: text(m.PositionPlayed), BuildPosition: text(m.BuildPosition), LeftEarly: m.LeftEarly, Line: r.lines[m.ID], Guarded: guarded(m, r, stored)})
 		}
 		for _, o := range r.rivals {
 			if o.Position != nil {

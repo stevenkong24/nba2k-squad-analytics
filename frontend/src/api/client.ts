@@ -212,6 +212,9 @@ export type Stats = Record<
 
 export type Side = "ours" | "opponent";
 
+/** Why a player left before the end. */
+export type LeftEarly = "graded_out" | "fouled_out";
+
 export type Participant = {
   side: Side;
   slot: number;
@@ -220,6 +223,7 @@ export type Participant = {
   player_id: string | null;
   build_id: string | null;
   position_played: string | null;
+  left_early: LeftEarly | null;
   grade: string | null;
   stats: Stats;
 };

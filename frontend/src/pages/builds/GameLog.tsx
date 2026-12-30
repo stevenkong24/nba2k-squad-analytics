@@ -1,5 +1,6 @@
 import { useReport, type LogEntry } from "../../api/analytics";
 import { played, SquadLink } from "../../components/analytics";
+import { LeftEarlyMark } from "../../components/LeftEarly";
 import { show } from "../../components/MetricValue";
 import { Section } from "../../components/Section";
 import { Table, type Column } from "../../components/Table";
@@ -38,6 +39,7 @@ export const logColumns: Column<LogEntry>[] = [
         {e.ended_early && (
           <span className="text-note text-quiet"> ended early</span>
         )}
+        <LeftEarlyMark reason={e.left_early} />
       </span>
     ),
   },

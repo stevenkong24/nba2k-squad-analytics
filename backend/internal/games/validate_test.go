@@ -89,9 +89,14 @@ func TestValidate(t *testing.T) {
 		"same player": {func(in *Input) {
 			in.Participants[2].PlayerID, in.Participants[2].BuildID = id(0), id(10)
 		}, "blocking participants[2].player_id duplicate_player"},
-		"AI player":     {func(in *Input) { in.Participants[0].IsAI = true }, "blocking participants[0].player_id ai_player"},
-		"build only":    {func(in *Input) { in.Participants[4].BuildID = id(10) }, "blocking participants[4].build_id no_player"},
-		"rival we know": {func(in *Input) { in.Participants[1].PlayerID = id(60) }, ""},
+		"AI player":          {func(in *Input) { in.Participants[0].IsAI = true }, "blocking participants[0].player_id ai_player"},
+		"build only":         {func(in *Input) { in.Participants[4].BuildID = id(10) }, "blocking participants[4].build_id no_player"},
+		"graded out":         {func(in *Input) { in.Participants[0].LeftEarly = text(GradedOut) }, ""},
+		"fouled out":         {func(in *Input) { in.Participants[0].LeftEarly = text(FouledOut) }, ""},
+		"left for lunch":     {func(in *Input) { in.Participants[0].LeftEarly = text("lunch") }, "blocking participants[0].left_early unknown_reason"},
+		"AI player left":     {func(in *Input) { in.Participants[4].LeftEarly = text(FouledOut) }, "blocking participants[4].left_early not_our_player"},
+		"rival we know left": {func(in *Input) { in.Participants[1].PlayerID, in.Participants[1].LeftEarly = id(60), text(FouledOut) }, "blocking participants[1].left_early not_our_player"},
+		"rival we know":      {func(in *Input) { in.Participants[1].PlayerID = id(60) }, ""},
 	} {
 		in, known := valid()
 		known.Builds[id(99)], known.Builds[id(51)] = BuildOwner{id(0), "old"}, BuildOwner{id(50), "e"}

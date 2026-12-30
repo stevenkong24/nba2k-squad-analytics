@@ -308,5 +308,10 @@ test("the teams can be swapped without losing a number", () => {
   expect(swapped.team_stats.opponent.pts).toBe(50);
   expect(swapped.participants[0]?.side).toBe("opponent");
   expect(toDraft(draft, swapSides(swapSides(texts)))).toEqual(draft);
+  // An opponent can't be marked, so the mark goes with the player.
+  const marked = { ...texts, "participants[0].left_early": "fouled_out" };
+  expect(
+    toDraft(draft, swapSides(marked)).participants[0]?.left_early,
+  ).toBeNull();
   expect(() => toDraft(draft, { ...texts, our_score: "5O" })).toThrow();
 });

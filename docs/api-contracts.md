@@ -71,10 +71,10 @@ Every metric has the same shape:
 | Every `GET S/analytics/…` | Also takes `from` and `to`, RFC 3339 times such as `2026-12-01T00:00:00-05:00`: only games played from `from` until before `to` count, and games without `played_at` are left out. Such a result is computed for the request and never stored. `422` with `invalid_time`, or `before_from` when `to` is not after `from` |
 | `GET S/analytics/overview` | Record, team metrics, `recent_change` (the last 5 games minus all before them, without a metric that has fewer than 5 games on either side), form, streak, and games whose totals disagree |
 | `GET S/analytics/trends` | `subject` (`squad`, `player`, `build`, `lineup`, `defender`), `id`, `metric`, `bucket` (`game` or `week`, which needs `tz`) |
-| `GET S/analytics/players`, `…/players/{id}` | Ranked list; detail with `positions`, `builds` and `matchups` |
+| `GET S/analytics/players`, `…/players/{id}` | Ranked list; detail with `positions`, `builds`, `matchups` and `left_early`, the number of games by reason |
 | `GET S/analytics/builds`, `…/builds/{id}` | Ranked list; detail with `positions`, `matchups` and `compatibility` |
 | `GET S/analytics/ratings` | Every build with `rating` (`overall` and `components`, as in the optimiser), `rank`, `position_rank` of `position_total`, `record` and `matchups` |
-| `GET S/analytics/lines` | Every game line of the squad's players, newest first: the game log's fields with `player_id` and `milestones`. Also `records`, each `{key, kind: fame or shame, entries}` with every game placed 3rd or better (`place`, `game_id`, `player_id`, `build_id`, `value`); equal values share a `place` and the next skips as many, newest first among them, and `milestones` counted for each player |
+| `GET S/analytics/lines` | Every game line of the squad's players, newest first: the game log's fields with `player_id` and `milestones`. Also `records`, each `{key, kind: fame or shame, entries}` with every game placed 3rd or better (`place`, `game_id`, `player_id`, `build_id`, `value`); equal values share a `place` and the next skips as many, newest first among them, `milestones` counted for each player, and `exits`, each `{reason, holders}` for `graded_out` and `fouled_out` with who left early (`place`, `player_id`, `count`, `game_ids` newest first), most often first |
 | `GET S/analytics/sessions` | Sessions, newest first: `id`, `start`, `end`, `games`, `wins` and `losses`; and `undated_games`, which belong to none |
 | `GET S/analytics/sessions/{id}` | The session with the game `id`: also `results` in order, `players` with `totals` and `metrics`, `lines`, `best` and `worst` by Game Score, the `records` its games hold, and `lineups` |
 | `GET POST S/analytics/sessions/{id}/recap` | `GET` returns the `text` for Discord with days in the zone `tz` (UTC without it), and `ready`, whether a webhook is set up. `POST` sends it: `text` must be what `GET` returned, or it returns `revision_conflict`; without a webhook `invalid_state`. Returns 204 when Discord confirms the message. Neither takes `from`, `to` or `edition` |
@@ -90,7 +90,7 @@ Every metric has the same shape:
 | `GET S/analytics/goals` | Every active goal in `items`, then up to three with `automatic: true`, which are worked out from wins and losses: `met`, the share of games as a metric, `when_met` and `when_missed` records, `missing_games` without a value, and the `last` ten games with `value` and `met`, which are `null` without a value; also `guest_games` and `ended_early_games`. Automatic goals need `needed` wins and as many losses; `wins` and `losses` are what there is, without games that ended early. Never stored |
 | `GET S/analytics/quarters` | `quarters` 1 to 4 with the metrics `scored`, `conceded` and `margin` and the counts `won`, `tied` and `lost`; `checkpoints` after 2 and 3 quarters with a record for `leading`, `tied` and `trailing`, and the games of `comebacks` and `lost_leads`; the `overtime` record; `games` used, and `ended_early_games`, `conflict_games` and `not_recorded_games` left out |
 | `GET S/analytics/games/{id}/story` | How one game went: `sentences`, and `best` with the `player_id`, `game_score` and `line` of the highest Game Score, more than one when shared. 404 for a voided game |
-| `GET S/analytics/players/{id}/games`, `…/builds/{id}/games` | Game log, newest first: `items` with the fields of a `form` result, `build_id`, `position_played`, `line` (the thirteen counts, `null` when not recorded), `game_score`, `two_pm`, `two_pa`, `two_pct`, `three_pct`, `ft_pct` (that game's shooting splits; a percentage is `null` when not recorded or with no attempts), `matchup` (`confirmed`, `assumed`, `unavailable`), and `opponent`, `opponent_position` and `matchup_plus_minus`, which are `null` unless exactly one known opponent was guarded |
+| `GET S/analytics/players/{id}/games`, `…/builds/{id}/games` | Game log, newest first: `items` with the fields of a `form` result, `build_id`, `position_played`, `left_early`, `line` (the thirteen counts, `null` when not recorded), `game_score`, `two_pm`, `two_pa`, `two_pct`, `three_pct`, `ft_pct` (that game's shooting splits; a percentage is `null` when not recorded or with no attempts), `matchup` (`confirmed`, `assumed`, `unavailable`), and `opponent`, `opponent_position` and `matchup_plus_minus`, which are `null` unless exactly one known opponent was guarded |
 | `GET S/analytics/players/{id}/teammates`, `…/builds/{id}/teammates` | With and without each teammate, or each teammate's build with `by=build` |
 | `GET S/analytics/lineups`, `…/lineups/{id}` | `size` 2–4 (default 4), `group=players`, `player_id`, `build_id`, `position`. The last three must fit one member |
 | `GET S/analytics/combinations` | `by` (`build` or `position`) and `size` |
@@ -172,7 +172,7 @@ The draft of a game has the same shape without `id`s, names, `revision` and time
   "quarters": { "ours": [22, 14, 17, 17], "opponent": [14, 16, 12, 20] },
   "participants": [{
     "id": "…", "side": "ours", "slot": 1, "gamertag": "Guard_One", "is_ai": false, "player_id": "…", "build_id": "…",
-    "position_played": "PG", "grade": "A", "stats": { "pts": 12, "reb": 0, "fgm": 6, "fga": 10 },
+    "position_played": "PG", "left_early": null, "grade": "A", "stats": { "pts": 12, "reb": 0, "fgm": 6, "fga": 10 },
     "player_name": "Ayo", "build_nickname": "Sniper"
   }],
   "team_stats": { "ours": { "pts": 70 }, "opponent": { "pts": 62 } },
@@ -183,7 +183,8 @@ The draft of a game has the same shape without `id`s, names, `revision` and time
 `played_at` comes from the screenshot's name and is null when the name has no time. Games are listed by it, newest first, and by
 `created_at` where it is null; a result in `form` has `played_at` and `added_at` too.
 `revision` above 1 means the game was changed after confirming. In `history`, a field names the side and slot, such as
-`ours[1].stats.pts`. A statistics line always has all thirteen counts: `pts`, `reb`, `ast`, `stl`, `blk`, `pf`, `tov`, `fgm`, `fga`, `tpm`, `tpa`,
+`ours[1].stats.pts`. `left_early` is `graded_out`, `fouled_out` or `null`, and only
+for one of our registered players. A statistics line always has all thirteen counts: `pts`, `reb`, `ast`, `stl`, `blk`, `pf`, `tov`, `fgm`, `fga`, `tpm`, `tpa`,
 `ftm` and `fta`.
 
 ### Assignments

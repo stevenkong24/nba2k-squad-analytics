@@ -107,6 +107,7 @@ const person = (games: number) => ({
   ],
   builds: [entry("b1", null, 1, 3)],
   matchups: coverage,
+  left_early: { graded_out: 0, fouled_out: 0 },
   compatibility: [{ build_id: "b2", rank: null, record: record(1, 3) }],
 });
 const LINE = {
@@ -158,6 +159,7 @@ const rated = (id: string, rank: number | null, games: number) => ({
   position_total: 2,
   record: record(1, games),
   matchups: coverage,
+  left_early: { graded_out: 0, fouled_out: 0 },
   rating: {
     overall: 56.2,
     available_weight: 1,
@@ -490,7 +492,10 @@ test("one point and no points are both drawn honestly", async () => {
 
 test("a profile labels estimates, samples and play out of position", async () => {
   open("/players/1", {
-    [`${base}players/1`]: report(person(5)),
+    [`${base}players/1`]: report({
+      ...person(5),
+      left_early: { graded_out: 2, fouled_out: 0 },
+    }),
     [`${base}players/1/teammates`]: report({
       items: [
         {
@@ -506,6 +511,7 @@ test("a profile labels estimates, samples and play out of position", async () =>
   });
   expect(await screen.findByRole("heading", { name: "Ayo" })).toBeTruthy();
   expect(text()).toContain("(est.)");
+  expect(screen.getByText("Graded out 2")).toBeTruthy();
   expect(text()).toContain("2 confirmed, 5 assumed");
   expect(
     await screen.findByText(/was not recorded in these games/),
@@ -606,6 +612,7 @@ test("a build with games shows positions, compatibility and labelled matchups", 
           played_at: "2027-01-02T05:36:01Z",
           build_id: "b1",
           position_played: "PG",
+          left_early: null,
           line: { ...LINE, fga: null, pts: null },
           game_score: null,
           two_pm: 6,
@@ -625,6 +632,7 @@ test("a build with games shows positions, compatibility and labelled matchups", 
           conceded: 55,
           build_id: "b1",
           position_played: "SG",
+          left_early: null,
           line: LINE,
           game_score: 14.3,
           two_pm: 6,
