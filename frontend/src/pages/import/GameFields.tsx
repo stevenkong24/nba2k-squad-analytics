@@ -140,7 +140,9 @@ export function GameFields(props: Props) {
         value={texts[field] ?? ""}
         onChange={(e) => change(values(e.target.value))}
         className={`min-h-11 w-full rounded-control border bg-ground px-2 aria-invalid:border-danger ${
-          texts[field] ? "border-line" : "border-dashed border-control"
+          texts[field] || field.endsWith(".left_early") // empty is an answer there
+            ? "border-line"
+            : "border-dashed border-control"
         }`}
       >
         <option value="">{none}</option>
@@ -399,7 +401,7 @@ function Squad({
                 <strong>{name}</strong>{" "}
                 <span className="text-note text-quiet">{match?.reason}</span>
               </p>
-              <div className="mt-1 grid gap-2 sm:grid-cols-[1fr_1.5fr_6rem_9rem]">
+              <div className="mt-1 grid gap-2 sm:grid-cols-[1fr_1.5fr_6rem_11.5rem]">
                 <div>
                   {pick(
                     `${row}.player_id`,
